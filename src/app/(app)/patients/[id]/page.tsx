@@ -32,7 +32,7 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
       {allergies.length > 0 && (
         <p role="alert" className="mt-3 rounded-sm border border-danger px-3 py-2 text-sm"><strong className="text-danger">Allergies:</strong> {allergies.map((a) => a.label).join(", ")}</p>
       )}
-      {detail?.medical === undefined && <p className="mt-3 text-sm text-muted">Medical history and insurance are hidden for your role.</p>}
+      {detail && detail.medical === undefined && <p className="mt-3 text-sm text-muted">{detail.insurance === undefined ? "Medical history and insurance are hidden for your role." : "Medical history is hidden for your role."}</p>}
       {chart.verification && (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
           <Badge tone={chart.verification.status === "verified" ? "ok" : chart.verification.status === "failed" ? "error" : "warn"}>

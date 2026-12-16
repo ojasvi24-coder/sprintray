@@ -46,8 +46,8 @@ export async function getToday(actor: Actor, now = new Date()): Promise<TodaySec
   }
 
   if (can(actor.role, "billing.read")) {
-    const open = (await listClaims(actor, {})).filter((c) => c.status === "rejected" || c.status === "draft");
-    open.sort((a, b) => Number(b.status === "rejected") - Number(a.status === "rejected"));
+    // Asked for by status, so an old denial is not pushed off the page by newer claims.
+    const open = [...(await listClaims(actor, { status: "rejected" })), ...(await listClaims(actor, { status: "draft" }))];
     out.push(section({ id: "claims", title: "Denied and unsent claims", empty: "No denied or unsent claims." }, open.map((c) => ({
       key: c.id, title: c.patient, tone: c.status === "rejected" ? "error" : "warn",
       detail: c.status === "rejected" ? `Denied by ${c.carrier}: ${c.rejectReason ?? "no reason given"}` : `${usd(c.feeCents)} to ${c.carrier}. ${c.blockers ? `${c.blockers} to fix before sending.` : "Ready to send."}`,

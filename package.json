@@ -9,6 +9,7 @@
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "db:setup": "tsx scripts/setup-db.ts",
+    "db:migrate": "tsx scripts/migrate-db.ts",
     "data:fetch": "bash scripts/fetch-data.sh",
     "test": "vitest run"
   },
