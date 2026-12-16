@@ -5,6 +5,8 @@ import { can } from "@/auth/permissions";
 import { getChart } from "@/data/chart";
 import { getPatient } from "@/data/patients";
 import { ChartWorkspace } from "@/components/ChartWorkspace";
+import { Badge, DemoBadge } from "@/components/ui";
+import { usd } from "@/domain/money";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +33,15 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
         <p role="alert" className="mt-3 rounded-sm border border-danger px-3 py-2 text-sm"><strong className="text-danger">Allergies:</strong> {allergies.map((a) => a.label).join(", ")}</p>
       )}
       {detail?.medical === undefined && <p className="mt-3 text-sm text-muted">Medical history and insurance are hidden for your role.</p>}
+      {chart.verification && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+          <Badge tone={chart.verification.status === "verified" ? "ok" : chart.verification.status === "failed" ? "error" : "warn"}>
+            {chart.verification.status === "verified" ? "Benefits verified" : chart.verification.issues.join(", ")}
+          </Badge>
+          <span className="text-muted">{usd(chart.verification.remaining)} left this year. Check v{chart.verification.version}.</span>
+          <DemoBadge />
+        </div>
+      )}
       <ChartWorkspace
         patientId={id} conditions={chart.conditions.map((c) => ({ id: c.id, tooth: c.tooth, condition: c.condition }))}
         plan={chart.plan.map((i) => ({ id: i.id, tooth: i.tooth, cdtCode: i.cdtCode, label: i.label, status: i.status, feeCents: i.feeCents, estimate: i.estimate }))}

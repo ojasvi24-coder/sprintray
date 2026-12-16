@@ -2,9 +2,12 @@ import { and, eq, gte, lt } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { appointments, operatories, patients, providers } from "@/db/schema";
 import { audit, type Actor } from "@/auth/audit";
-import { assertCan } from "@/auth/permissions";
+import { assertCan, can } from "@/auth/permissions";
+import { latestSnapshots, snapshotIssues } from "@/data/eligibility";
 import { findConflict } from "@/domain/schedule";
 import { ValidationError } from "@/data/chart";
+
+const isUpcoming = (iso: string) => new Date(iso).getTime() > Date.now() - 12 * 3600_000;
 
 /** Appointments from 10 days back to 20 days ahead; the board filters to the chosen day in the browser. */
 export async function getScheduleWindow(actor: Actor) {
@@ -16,11 +19,13 @@ export async function getScheduleWindow(actor: Actor) {
   const pr = await db.select().from(providers);
   const rows = await db.select({ a: appointments, f: patients.firstName, l: patients.lastName }).from(appointments)
     .innerJoin(patients, eq(patients.id, appointments.patientId)).where(and(gte(appointments.startsAt, fromIso), lt(appointments.startsAt, toIso)));
+  const benefits = can(actor.role, "patient.insurance.read") ? await latestSnapshots(db, [...new Set(rows.map((r) => r.a.patientId))]) : new Map();
+  const badge = (patientId: string) => { const s = benefits.get(patientId); return s && s.status !== "verified" ? snapshotIssues(s)[0] ?? "Check benefits" : null; };
   await audit(db, actor, "read", "schedule", undefined, `rows=${rows.length}`);
   return {
     operatories: ops.map((o) => ({ id: o.id, name: o.name })),
     providers: Object.fromEntries(pr.map((p) => [p.id, p.name])),
-    appointments: rows.map(({ a, f, l }) => ({ id: a.id, patientId: a.patientId, patient: `${f} ${l}`, providerId: a.providerId, operatoryId: a.operatoryId, startsAt: a.startsAt, endsAt: a.endsAt, kind: a.kind, status: a.status, caseId: a.caseId })),
+    appointments: rows.map(({ a, f, l }) => ({ id: a.id, patientId: a.patientId, patient: `${f} ${l}`, providerId: a.providerId, operatoryId: a.operatoryId, startsAt: a.startsAt, endsAt: a.endsAt, kind: a.kind, status: a.status, caseId: a.caseId, benefitAlert: isUpcoming(a.startsAt) ? badge(a.patientId) : null })),
   };
 }
 

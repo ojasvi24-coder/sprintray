@@ -1,10 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { getDb } from "@/db/client";
-import { appointments, cases, caseEvents, events, imagingAssets, insurancePolicies, patients, toothConditions, treatmentItems } from "@/db/schema";
+import { appointments, cases, caseEvents, events, imagingAssets, insurancePolicies, patients, procedureHistory, toothConditions, treatmentItems } from "@/db/schema";
 import { audit, type Actor } from "@/auth/audit";
 import { assertCan, can } from "@/auth/permissions";
-import { estimate, getCdt, type Estimate } from "@/domain/cdt";
+import { estimate, getCdt } from "@/domain/cdt";
+import { estimatePlan, type Benefits } from "@/domain/estimate";
+import { latestSnapshots, snapshotIssues } from "@/data/eligibility";
 import { KIT_FOR_INDICATION, MATERIAL_FOR_INDICATION } from "@/domain/config";
 import { CONDITION_CHOICES, isTooth, toDatasetNotation } from "@/domain/teeth";
 import meshes from "@/data/meshes.json";
@@ -22,9 +24,17 @@ export async function getChart(actor: Actor, patientId: string) {
   const [pano] = patient.imagingAssetId ? await db.select().from(imagingAssets).where(eq(imagingAssets.id, patient.imagingAssetId)) : [];
   const showMoney = can(actor.role, "patient.insurance.read");
   const [policy] = showMoney ? await db.select().from(insurancePolicies).where(eq(insurancePolicies.patientId, patientId)) : [];
-  const plan = items.map((i) => ({ ...i, estimate: showMoney ? estimate(i.cdtCode, policy ?? null) : (null as Estimate | null) }));
+  // Verified benefits win over the policy on file. Recomputed on every load, so editing the plan re-estimates it.
+  const snap = showMoney ? (await latestSnapshots(db, [patientId])).get(patientId) : undefined;
+  const benefits: Benefits | null = !policy ? null : snap
+    ? { active: snap.active, remaining: snap.remaining, deductible: snap.deductible, deductibleMet: snap.deductibleMet, coverageBasic: policy.coverageBasic, coverageMajor: policy.coverageMajor, waitingMajorUntil: snap.waitingMajorUntil }
+    : { active: true, remaining: Math.max(0, policy.annualMax - policy.usedYtd), deductible: 0, deductibleMet: 0, coverageBasic: policy.coverageBasic, coverageMajor: policy.coverageMajor, waitingMajorUntil: null };
+  const history = showMoney ? await db.select().from(procedureHistory).where(eq(procedureHistory.patientId, patientId)) : [];
+  const priced = showMoney ? estimatePlan(items.filter((i) => i.status !== "completed").map((i) => ({ id: i.id, code: i.cdtCode, tooth: i.tooth, phase: i.phase })), benefits, history) : null;
+  const plan = items.map((i) => ({ ...i, estimate: priced?.lines.get(i.id) ?? null }));
+  const verification = snap ? { status: snap.status, verifiedAt: snap.verifiedAt, version: snap.version, issues: snapshotIssues(snap), remaining: snap.remaining } : null;
   await audit(db, actor, "read", "chart", patientId, `conditions=${conditions.length} plan=${items.length}`);
-  return { patient: { ...patient, syntheaId: undefined }, conditions, plan, cases: patientCases, pano: pano ?? null };
+  return { patient: { ...patient, syntheaId: undefined }, conditions, plan, cases: patientCases, pano: pano ?? null, verification };
 }
 
 export async function addCondition(actor: Actor, patientId: string, tooth: string, condition: string) {
