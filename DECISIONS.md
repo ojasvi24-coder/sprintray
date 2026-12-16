@@ -16,3 +16,7 @@ Format: decision, options considered, choice and why.
 12. **Auth.** Seeded demo accounts per role with signed session cookie, plus a one-click role switcher in demo mode. Not production auth.
 13. **Synthea.** Cut. Java dependency and medical (not dental) focus; Faker plus a hand-written history generator is enough.
 14. **Naming.** "SprintRay Practice" shown with a concept-prototype footer; text wordmark, no SprintRay assets.
+
+15. **Next.js Cache Components off.** The scaffold enabled `cacheComponents`; it forbids `dynamic = "force-dynamic"` and needs Suspense around all cookie-based reads. Every screen here is per-user live data, so the feature buys nothing. Revisit for static marketing pages (privacy, credits).
+16. **CDT codes.** CDT is copyrighted by the ADA, so the demo ships eight code numbers with my own paraphrased labels, not a copied code list. Fees, coverage percentages and resin costs are my assumptions.
+17. **Seed data provenance.** Patient identity, payer, conditions, medications and allergies come from the public Synthea sample (MITRE). No public dental PMS dataset exists, so appointments, plans, cases, claims and resin use are generated from a seeded RNG and labeled as such. Clinical images come from DENTEX (CC BY 4.0) and AlphaDent (Apache-2.0).

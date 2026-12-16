@@ -1,0 +1,21 @@
+import { cookies } from "next/headers";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/db/client";
+import { users } from "@/db/schema";
+import { signToken, verifyToken } from "./token";
+import type { Actor } from "./audit";
+import type { Role } from "./permissions";
+
+export const COOKIE = "sp_session";
+
+export async function getActor(): Promise<(Actor & { homePath: string }) | null> {
+  const uid = verifyToken((await cookies()).get(COOKIE)?.value);
+  if (!uid) return null;
+  const [u] = await getDb().select().from(users).where(eq(users.id, uid));
+  return u ? { id: u.id, name: u.name, role: u.role as Role, homePath: u.homePath } : null;
+}
+
+export async function startSession(userId: string) {
+  (await cookies()).set(COOKIE, signToken(userId), { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 12 * 3600 });
+}
+export async function endSession() { (await cookies()).delete(COOKIE); }

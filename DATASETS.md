@@ -31,3 +31,13 @@ I am proceeding with option 1 unless you say otherwise.
 - Strip EXIF/PNG text chunks on ingest, re-encode, verify with a test.
 - In-app Image credits page: dataset, DOI/URL, license, attribution text. Images attach to synthetic patients at random; UI says "sample image, not this patient".
 - AI findings on images: labeled demo output, not diagnosis.
+
+## Phase 2 update (verified by running)
+| Source | What was pulled | Verification |
+|---|---|---|
+| Synthea 100-patient CSV sample (MITRE; Apache-2.0 code, data "free from cost, privacy, and security restrictions" per synthea.mitre.org/downloads) | 30 patients extracted: name, birth date, sex, city, state, payer, up to 3 conditions, 3 medications, 2 allergies. SSN, driver's license, passport, street address and phone are dropped. | `data/seed/synthea-extract.json`; grep for ssn/passport/driver returns 0 |
+| DENTEX validation zip (CC BY 4.0, Zenodo 7812323) | 149.5 MB downloaded, 28 of 51 panoramics shipped | md5 matches Zenodo (b2a13267...). Edges cropped 4 percent left and bottom, metadata stripped (checked with sharp), ids opaque |
+| AlphaDent (Apache-2.0; ethics approval and written consent per arXiv 2507.22512) | 12 intraoral photos pulled from the 4.9 GB remote zip via HTTP range requests | Contact sheet reviewed: lips and cheeks only, no faces. Original filenames encode sex and age, so they are discarded |
+| Scan meshes | None pulled | NC/ND only. Pending your decision on FDI 16 (CC BY-NC-SA). Default: generated synthetic meshes |
+
+Unverified: AlphaDent image-level license beyond the repository and Hugging Face card; STS-Tooth not opened.

@@ -17,8 +17,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Demo data, not for clinical use. Synthetic patients only. AI and printer output are simulated and labeled.
         </div>
         <div className="flex-1">{children}</div>
-        <footer className="border-t border-line px-4 py-3 text-sm text-muted">
-          Concept prototype built for the SprintRay engineering challenge. Not an official SprintRay product.
+        <footer className="border-t border-line px-4 py-3 text-sm text-muted flex flex-wrap gap-x-4 gap-y-1">
+          <span>Concept prototype built for the SprintRay engineering challenge. Not an official SprintRay product.</span>
+          <a className="underline" href="/privacy">Data and privacy</a>
+          <a className="underline" href="/credits">Image credits</a>
         </footer>
       </body>
     </html>

@@ -1,0 +1,1234 @@
+{
+ "source": "Synthea sample (MITRE) 100-patient CSV, latest",
+ "patients": [
+  {
+   "syntheaId": "185bac72-df51-5270-a4b9-82150092bfe1",
+   "first": "Glayds",
+   "last": "Hammes",
+   "birth": "2024-01-02",
+   "sex": "F",
+   "city": "Boston",
+   "state": "Massachusetts",
+   "payer": "UnitedHealthcare",
+   "conditions": [
+    {
+     "label": "Acute bronchitis",
+     "since": "2024-02-27"
+    },
+    {
+     "label": "Viral sinusitis",
+     "since": "2024-09-17"
+    }
+   ],
+   "medications": [
+    {
+     "label": "Acetaminophen 325 MG Oral Tablet",
+     "since": "2024-02-27"
+    },
+    {
+     "label": "Acetaminophen 21.7 MG/ML / Dextromethorphan Hydrobromide 1 MG/ML / doxylamine succinate 0.417 MG/ML Oral Solution",
+     "since": "2025-02-06"
+    },
+    {
+     "label": "Amoxicillin 250 MG / Clavulanate 125 MG Oral Tablet",
+     "since": "2025-03-12"
+    }
+   ],
+   "allergies": [
+    {
+     "label": "Allergic disposition",
+     "since": "2025-04-07"
+    },
+    {
+     "label": "Mold (organism)",
+     "since": "2025-04-07"
+    }
+   ]
+  },
+  {
+   "syntheaId": "723fc86c-78db-4cda-e3c6-a7ff781ef547",
+   "first": "Richard",
+   "last": "Torp",
+   "birth": "2020-10-23",
+   "sex": "M",
+   "city": "Dighton",
+   "state": "Massachusetts",
+   "payer": "UnitedHealthcare",
+   "conditions": [
+    {
+     "label": "Acute allergic reaction",
+     "since": "2022-01-01"
+    },
+    {
+     "label": "Otitis media",
+     "since": "2022-05-16"
+    },
+    {
+     "label": "Sinusitis",
+     "since": "2023-03-17"
+    }
+   ],
+   "medications": [
+    {
+     "label": "predniSONE 5 MG Oral Tablet",
+     "since": "2022-01-01"
+    },
+    {
+     "label": "Loratadine 5 MG Chewable Tablet",
+     "since": "2022-01-15"
+    },
+    {
+     "label": "NDA020800 0.3 ML Epinephrine 1 MG/ML Auto-Injector",
+     "since": "2022-01-15"
+    }
+   ],
+   "allergies": [
+    {
+     "label": "Allergic disposition",
+     "since": "2022-01-15"
+    },
+    {
+     "label": "Mold (organism)",
+     "since": "2022-01-15"
+    }
+   ]
+  },
+  {
+   "syntheaId": "1de1434f-b0c9-eb34-66a1-b68a35cf1d4a",
+   "first": "Numbers",
+   "last": "Kuhic",
+   "birth": "2017-05-08",
+   "sex": "F",
+   "city": "Gloucester",
+   "state": "Massachusetts",
+   "payer": "Anthem",
+   "conditions": [
+    {
+     "label": "Acute viral pharyngitis",
+     "since": "2017-07-12"
+    },
+    {
+     "label": "Atopic dermatitis",
+     "since": "2018-01-21"
+    },
+    {
+     "label": "Acute allergic reaction",
+     "since": "2018-07-25"
+    }
+   ],
+   "medications": [
+    {
+     "label": "Loratadine 5 MG Chewable Tablet",
+     "since": "2018-02-10"
+    },
+    {
+     "label": "NDA020800 0.3 ML Epinephrine 1 MG/ML Auto-Injector",
+     "since": "2018-02-10"
+    },
+    {
+     "label": "predniSONE 5 MG Oral Tablet",
+     "since": "2018-07-25"
+    }
+   ],
+   "allergies": [
+    {
+     "label": "Allergic disposition",
+     "since": "2018-02-10"
+    },
+    {
+     "label": "Latex (substance)",
+     "since": "2018-02-10"
+    }
+   ]
+  },
+  {
+   "syntheaId": "cb805b6f-208c-3b0d-46d7-b3545f165b4b",
+   "first": "Brad",
+   "last": "Will",
+   "birth": "2017-05-15",
+   "sex": "M",
+   "city": "Worcester",
+   "state": "Massachusetts",
+   "payer": "Medicaid",
+   "conditions": [
+    {
+     "label": "Otitis media",
+     "since": "2018-07-09"
+    },
+    {
+     "label": "Acute bronchitis",
+     "since": "2020-01-01"
+    },
+    {
+     "label": "Concussion injury of brain",
+     "since": "2020-10-24"
+    }
+   ],
+   "medications": [
+    {
+     "label": "Ibuprofen 100 MG Oral Tablet",
+     "since": "2018-07-09"
+    },
+    {
+     "label": "Acetaminophen 325 MG Oral Tablet",
+     "since": "2020-01-01"
+    },
+    {
+     "label": "Loratadine 5 MG Chewable Tablet",
+     "since": "2022-05-05"
+    }
+   ],
+   "allergies": [
+    {
+     "label": "Allergic disposition",
+     "since": "2022-05-14"
+    },
+    {
+     "label": "Penicillin V",
+     "since": "2022-05-14"
+    }
+   ]
+  },
+  {
+   "syntheaId": "023d1fdc-faa0-dd49-bb75-95de866a3c67",
+   "first": "Gabriel",
+   "last": "Turner",
+   "birth": "1968-06-21",
+   "sex": "M",
+   "city": "Walpole",
+   "state": "Massachusetts",
+   "payer": "Blue Cross Blue Shield",
+   "conditions": [
+    {
+     "label": "Diabetes mellitus type 2",
+     "since": "2010-07-02"
+    },
+    {
+     "label": "Anemia",
+     "since": "2010-07-02"
+    },
+    {
+     "label": "Hypertriglyceridemia",
+     "since": "2012-07-06"
+    }
+   ],
+   "medications": [
+    {
+     "label": "Vitamin B12 5 MG/ML Injectable Solution",
+     "since": "2010-07-09"
+    },
+    {
+     "label": "24 HR Metformin hydrochloride 500 MG Extended Release Oral Tablet",
+     "since": "2016-07-29"
+    },
+    {
+     "label": "Simvastatin 10 MG Oral Tablet",
+     "since": "2016-08-19"
+    }
+   ],
+   "allergies": []
+  },
+  {
+   "syntheaId": "b6fd2527-228d-3c82-96ea-158bbb8186c7",
+   "first": "Edwardo",
+   "last": "Ruecker",
+   "birth": "1973-12-19",
+   "sex": "M",
+   "city": "Raynham Center",
+   "state": "Massachusetts",
+   "payer": "Humana",
+   "conditions": [
+    {
+     "label": "Chronic sinusitis",
+     "since": "2008-12-16"
+    },
+    {
+     "label": "Gingivitis",
+     "since": "2018-01-18"
+    },
+    {
+     "label": "Gingival disease",
+     "since": "2018-02-01"
+    }
+   ],
+   "medications": [
+    {
+     "label": "Acetaminophen 325 MG Oral Tablet [Tylenol]",
+     "since": "2016-01-06"
+    },
+    {
+     "label": "sodium fluoride 0.0272 MG/MG Oral Gel",
+     "since": "2017-01-26"
+    },
+    {
+     "label": "Acetaminophen 325 MG Oral Tablet",
+     "since": "2020-05-19"
+    }
+   ],
+   "allergies": []
+  },
+  {
+   "syntheaId": "383d3d0a-ae73-0904-9305-7faed49d61fc",
+   "first": "Gabriel",
+   "last": "Corwin",
+   "birth": "1956-05-25",
+   "sex": "M",
+   "city": "Westwood",
+   "state": "Massachusetts",
+   "payer": "Medicare",
+   "conditions": [
+    {
+     "label": "Adolescent idiopathic scoliosis",
+     "since": "1967-03-29"
+    },
+    {
+     "label": "Essential hypertension",
+     "since": "2000-06-09"
+    },
+    {
+     "label": "Osteoporosis",
+     "since": "2016-09-09"
+    }
+   ],
+   "medications": [
+    {
+     "label": "Hydrochlorothiazide 25 MG Oral Tablet",
+     "since": "2016-09-09"
+    },
+    {
+     "label": "lisinopril 10 MG Oral Tablet",
+     "since": "2016-09-09"
+    },
+    {
+     "label": "amLODIPine 2.5 MG Oral Tablet",
+     "since": "2016-09-09"
+    }
+   ],
+   "allergies": []
+  },
+  {
+   "syntheaId": "843db947-4ffd-6f60-2ed0-8c1bbb286070",
+   "first": "Wilbur",
+   "last": "Goldner",
+   "birth": "1971-03-04",
+   "sex": "M",
+   "city": "Norton",
+   "state": "Massachusetts",
+   "payer": "UnitedHealthcare",
+   "conditions": [
+    {
+     "label": "Essential hypertension",
+     "since": "1991-05-09"
+    },
+    {
+     "label": "Disorder of kidney due to diabetes mellitus",
+     "since": "1992-05-21"
+    },
+    {
+     "label": "Microalbuminuria due to type 2 diabetes mellitus",
+     "since": "1993-04-29"
+    }
+   ],
+   "medications": [
+    {
+     "label": "insulin isophane  human 70 UNT/ML / insulin  regular  human 30 UNT/ML Injectable Suspension [Humulin]",
+     "since": "2016-10-13"
+    },
+    {
+     "label": "24 HR tacrolimus 1 MG Extended Release Oral Tablet [Envarsus]",
+     "since": "2016-10-13"
+    },
+    {
+     "label": "amLODIPine 2.5 MG Oral Tablet",
+     "since": "2016-10-13"
+    }
+   ],
+   "allergies": []
+  },
+  {
+   "syntheaId": "40d21d8c-1b90-731e-ff08-b28e2da96950",
+   "first": "Sharyl",
+   "last": "Williamson",
+   "birth": "1983-10-23",
+   "sex": "F",
+   "city": "Walpole",
+   "state": "Massachusetts",
+   "payer": "Humana",
+   "conditions": [
+    {
+     "label": "Contact dermatitis",
+     "since": "2016-06-28"
+    },
+    {
+     "label": "Viral sinusitis",
+     "since": "2016-12-12"
+    },
+    {
+     "label": "Primary dental caries",
+     "since": "2018-01-28"
+    }
+   ],
+   "medications": [
+    {
+     "label": "Ibuprofen 200 MG Oral Tablet",
+     "since": "2020-04-11"
+    },
+    {
+     "label": "Acetaminophen 325 MG / oxyCODONE Hydrochloride 5 MG Oral Tablet",
+     "since": "2020-04-18"
+    },
+    {
+     "label": "{28 (norethindrone 0.35 MG Oral Tablet) } Pack [Errin 28 Day]",
+     "since": "2022-03-09"
+    }
+   ],
+   "allergies": []
+  },
+  {
+   "syntheaId": "bbd222f5-64c8-c53d-4a2d-e7c11081c0fe",
+   "first": "Johnie",
+   "last": "Durgan",
+   "birth": "1962-10-26",
+   "sex": "M",
+   "city": "Lynn",
+   "state": "Massachusetts",
+   "payer": "Blue Cross Blue Shield",
+   "conditions": [
+    {
+     "label": "Anemia",
+     "since": "1988-01-01"
+    },
+    {
+     "label": "Chronic sinusitis",
+     "since": "2006-07-28"
+    },
+    {
+     "label": "Gingivitis",
+     "since": "2017-11-24"
+    }
+   ],
+   "medications": [
+    {
+     "label": "Acetaminophen 300 MG / Hydrocodone Bitartrate 5 MG Oral Tablet",
+     "since": "2016-11-18"
+    },
+    {
+     "label": "sodium fluoride 0.0272 MG/MG Oral Gel",
+     "since": "2018-12-14"
+    },
+    {
+     "label": "Simvastatin 10 MG Oral Tablet",
+     "since": "2021-01-01"
+    }
+   ],
+   "allergies": []
+  },
+  {
+   "syntheaId": "4444ba29-2c37-094c-228a-f9a42a443f7e",
+   "first": "Abby",
+   "last": "Muller",
+   "birth": "1999-04-26",
+   "sex": "F",
+   "city": "Boston",
+   "state": "Massachusetts",
+   "payer": "Humana",
+   "conditions": [
+    {
+     "label": "Gingivitis",
+     "since": "2018-06-25"
+    },
+    {
+     "label": "Laceration - injury",
+     "since": "2019-08-17"
+    },
+    {
+     "label": "Laceration of forearm",
+     "since": "2019-08-17"
+    }
+   ],
+   "medications": [
+    {
+     "label": "Ibuprofen 200 MG Oral Tablet",
+     "since": "2019-08-17"
+    },
+    {
+     "label": "Naproxen sodium 220 MG Oral Tablet",
+     "since": "2024-10-24"
+    },
+    {
+     "label": "{5 (dienogest 2 MG / estradiol valerate 2 MG Oral Tablet) / 17 (dienogest 3 MG / estradiol valerate 2 MG Oral Tablet) / 2 (estradiol valerate 1 MG Oral Tablet) / 2 (estradiol valerate 3 MG Oral Tablet) / 2 (inert ingredients 1 MG Oral Tablet) } Pack [Natazia 28 Day]",
+     "since": "2025-02-21"
+    }
+   ],
+   "allergies": []
+  },
+  {
+   "syntheaId": "03aa8b43-e563-2b30-550b-1a5f43b30b9c",
+   "first": "Pauline",
+   "last": "Macejkovic",
+   "birth": "2011-08-28",
+   "sex": "F",
+   "city": "Ocean Grove",
+   "state": "Massachusetts",
+   "payer": "Humana",
+   "conditions": [
+    {
+     "label": "Acute viral pharyngitis",
+     "since": "2017-07-14"
+    },
+    {
+     "label": "Viral sinusitis",
+     "since": "2017-12-20"
+    },
+    {
+     "label": "Streptococcal sore throat",
+     "since": "2018-06-24"
+    }
+   ],
+   "medications": [
+    {
+     "label": "Penicillin V Potassium 250 MG Oral Tablet",
+     "since": "2018-06-24"
+    },
+    {
+     "label": "sodium fluoride 0.0272 MG/MG Oral Gel",
+     "since": "2019-09-01"
+    },
+    {
+     "label": "Acetaminophen 160 MG Chewable Tablet",
+     "since": "2020-09-18"
+    }
+   ],
+   "allergies": []
+  },
+  {
+   "syntheaId": "ea724e3b-d4d0-cba3-4813-5469a5b779ae",
+   "first": "Georgia",
+   "last": "Leffler",
+   "birth": "2003-07-26",
+   "sex": "F",
+   "city": "Westfield",
+   "state": "Massachusetts",
+   "payer": "Aetna",
+   "conditions": [
+    {
+     "label": "Viral sinusitis",
+     "since": "2020-07-26"
+    },
+    {
+     "label": "Gingivitis",
+     "since": "2020-09-12"
+    },
+    {
+     "label": "Epidermal burn of skin",
+     "since": "2022-03-21"
+    }
+   ],
+   "medications": [
+    {
+     "label": "Fexofenadine hydrochloride 30 MG Oral Tablet",
+     "since": "2004-04-19"
+    },
+    {
+     "label": "NDA020800 0.3 ML Epinephrine 1 MG/ML Auto-Injector",
+     "since": "2004-04-19"
+    },
+    {
+     "label": "{28 (norethindrone 0.35 MG Oral Tablet) } Pack [Camila 28 Day]",
+     "since": "2017-07-25"
+    }
+   ],
+   "allergies": [
+    {
+     "label": "Allergic disposition",
+     "since": "2004-04-19"
+    },
+    {
+     "label": "Sulfamethoxazole / Trimethoprim",
+     "since": "2004-04-19"
+    }
+   ]
+  },
+  {
+   "syntheaId": "a2b61c0a-6085-ca0f-dacd-7aa144f79583",
+   "first": "Saundra",
+   "last": "Lowe",
+   "birth": "1998-04-13",
+   "sex": "F",
+   "city": "Haverhill",
+   "state": "Massachusetts",
+   "payer": "Anthem",
+   "conditions": [
+    {
+     "label": "Viral sinusitis",
+     "since": "2019-03-24"
+    },
+    {
+     "label": "Gingivitis",
+     "since": "2020-06-15"
+    },
+    {
+     "label": "Sprain of ankle",
+     "since": "2020-10-27"
+    }
+   ],
+   "medications": [
+    {
+     "label": "{28 (norethindrone 0.35 MG Oral Tablet) } Pack [Camila 28 Day]",
+     "since": "2016-03-22"
+    },
+    {
+     "label": "{28 (norethindrone 0.35 MG Oral Tablet) } Pack [Jolivette 28 Day]",
+     "since": "2018-03-12"
+    },
+    {
+     "label": "Amoxicillin 250 MG / Clavulanate 125 MG Oral Tablet",
+     "since": "2019-03-24"
+    }
+   ],
+   "allergies": []
+  },
+  {
+   "syntheaId": "762bfd88-3c87-6bbb-7e5e-fe2b07e51a86",
+   "first": "Gordon",
+   "last": "Lemke",
+   "birth": "1962-08-09",
+   "sex": "M",
+   "city": "Dennis",
+   "state": "Massachusetts",
+   "payer": "Cigna Health",
+   "conditions": [
+    {
+     "label": "Anemia",
+     "since": "1999-10-28"
+    },
+    {
+     "label": "Hyperlipidemia",
+     "since": "2014-08-21"
+    },
+    {
+     "label": "Acute bronchitis",
+     "since": "2017-09-14"
+    }
+   ],
+   "medications": [
+    {
+     "label": "Simvastatin 10 MG Oral Tablet",
+     "since": "2014-09-11"
+    },
+    {
+     "label": "Acetaminophen 325 MG Oral Tablet",
+     "since": "2017-09-14"
+    },
+    {
+     "label": "sodium fluoride 0.0272 MG/MG Oral Gel",
+     "since": "2017-09-29"
+    }
+   ],
+   "allergies": []
+  },
+  {
+   "syntheaId": "4f85a662-02cf-46e4-7f84-3c6838f2b51b",
+   "first": "Vallie",
+   "last": "Kling",
+   "birth": "1971-10-31",
+   "sex": "F",
+   "city": "Southborough",
+   "state": "Massachusetts",
+   "payer": "UnitedHealthcare",
+   "conditions": [
+    {
+     "label": "Anemia",
+     "since": "2003-01-12"
+    },
+    {
+     "label": "Gingival disease",
+     "since": "2016-12-11"
+    },
+    {
+     "label": "Osteoarthritis of hip",
+     "since": "2017-07-27"
+    }
+   ],
+   "medications": [
+    {
+     "label": "Acetaminophen 300 MG / Hydrocodone Bitartrate 5 MG Oral Tablet",
+     "since": "2014-04-03"
+    },
+    {
+     "label": "Acetaminophen 325 MG / Oxycodone Hydrochloride 10 MG Oral Tablet [Percocet]",
+     "since": "2016-11-27"
+    },
+    {
+     "label": "Naproxen sodium 220 MG Oral Tablet",
+     "since": "2017-07-27"
+    }
+   ],
+   "allergies": []
+  },
+  {
+   "syntheaId": "7da13671-470c-f0ce-c59d-58036273abd3",
+   "first": "Cody",
+   "last": "Lockman",
+   "birth": "2001-10-26",
+   "sex": "F",
+   "city": "Leominster",
+   "state": "Massachusetts",
+   "payer": "Aetna",
+   "conditions": [
+    {
+     "label": "Acute infective cystitis",
+     "since": "2017-07-25"
+    },
+    {
+     "label": "Acute viral pharyngitis",
+     "since": "2018-04-30"
+    },
+    {
+     "label": "Viral sinusitis",
+     "since": "2018-10-27"
+    }
+   ],
+   "medications": [
+    {
+     "label": "sodium fluoride 0.0272 MG/MG Oral Gel",
+     "since": "2016-12-16"
+    },
+    {
+     "label": "ciprofloxacin 250 MG Oral Tablet",
+     "since": "2017-07-25"
+    },
+    {
+     "label": "{5 (dienogest 2 MG / estradiol valerate 2 MG Oral Tablet) / 17 (dienogest 3 MG / estradiol valerate 2 MG Oral Tablet) / 2 (estradiol valerate 1 MG Oral Tablet) / 2 (estradiol valerate 3 MG Oral Tablet) / 2 (inert ingredients 1 MG Oral Tablet) } Pack [Natazia 28 Day]",
+     "since": "2018-10-10"
+    }
+   ],
+   "allergies": []
+  },
+  {
+   "syntheaId": "127a360b-fa39-339a-c308-ddf7028b2ab1",
+   "first": "Gena",
+   "last": "Skiles",
+   "birth": "1995-11-06",
+   "sex": "F",
+   "city": "Grafton",
+   "state": "Massachusetts",
+   "payer": "Cigna Health",
+   "conditions": [
+    {
+     "label": "Acute viral pharyngitis",
+     "since": "2016-12-09"
+    },
+    {
+     "label": "Acute bronchitis",
+     "since": "2017-05-15"
+    },
+    {
+     "label": "Acute infective cystitis",
+     "since": "2021-01-14"
+    }
+   ],
+   "medications": [
+    {
+     "label": "Acetaminophen 325 MG Oral Tablet",
+     "since": "2017-05-15"
+    },
+    {
+     "label": "sodium fluoride 0.0272 MG/MG Oral Gel",
+     "since": "2017-05-22"
+    },
+    {
+     "label": "{28 (norethindrone 0.35 MG Oral Tablet) } Pack [Jolivette 28 Day]",
+     "since": "2020-07-06"
+    }
+   ],
+   "allergies": []
+  },
+  {
+   "syntheaId": "808eba10-ea91-2718-a034-e56bfba4acbb",
+   "first": "Guadalupe",
+   "last": "Torp",
+   "birth": "1987-06-15",
+   "sex": "M",
+   "city": "Andover",
+   "state": "Massachusetts",
+   "payer": "UnitedHealthcare",
+   "conditions": [
+    {
+     "label": "Anemia",
+     "since": "2012-08-20"
+    },
+    {
+     "label": "Essential hypertension",
+     "since": "2015-08-24"
+    },
+    {
+     "label": "Gingivitis",
+     "since": "2018-09-10"
+    }
+   ],
+   "medications": [
+    {
+     "label": "ferrous sulfate 325 MG Oral Tablet",
+     "since": "2012-08-27"
+    },
+    {
+     "label": "Hydrochlorothiazide 25 MG Oral Tablet",
+     "since": "2016-08-29"
+    },
+    {
+     "label": "lisinopril 10 MG Oral Tablet",
+     "since": "2016-08-29"
+    }
+   ],
+   "allergies": []
+  },
+  {
+   "syntheaId": "bf2c43ff-b241-aea2-8c28-ce929304577d",
+   "first": "Andrea",
+   "last": "Fritsch",
+   "birth": "2006-05-10",
+   "sex": "M",
+   "city": "Brockton",
+   "state": "Massachusetts",
+   "payer": "Medicare",
+   "conditions": [
+    {
+     "label": "Chronic sinusitis",
+     "since": "2008-07-01"
+    },
+    {
+     "label": "Gingivitis",
+     "since": "2019-06-05"
+    },
+    {
+     "label": "Acute bronchitis",
+     "since": "2020-05-27"
+    }
+   ],
+   "medications": [
+    {
+     "label": "sodium fluoride 0.0272 MG/MG Oral Gel",
+     "since": "2019-06-19"
+    },
+    {
+     "label": "Acetaminophen 325 MG Oral Tablet",
+     "since": "2020-05-27"
+    },
+    {
+     "label": "Ibuprofen 200 MG Oral Tablet",
+     "since": "2024-04-25"
+    }
+   ],
+   "allergies": []
+  },
+  {
+   "syntheaId": "5023649c-df68-3e03-8b3a-a6836cc42c39",
+   "first": "Jos\u00e9 Luis",
+   "last": "Barreto",
+   "birth": "1942-09-03",
+   "sex": "M",
+   "city": "Hopkinton",
+   "state": "Massachusetts",
+   "payer": "Dual Eligible",
+   "conditions": [
+    {
+     "label": "Hyperlipidemia",
+     "since": "1984-09-13"
+    },
+    {
+     "label": "Osteoarthritis of knee",
+     "since": "1987-05-17"
+    },
+    {
+     "label": "Anemia",
+     "since": "1996-09-26"
+    }
+   ],
+   "medications": [
+    {
+     "label": "Simvastatin 10 MG Oral Tablet",
+     "since": "1984-10-04"
+    },
+    {
+     "label": "Clopidogrel 75 MG Oral Tablet",
+     "since": "2004-11-13"
+    },
+    {
+     "label": "Simvastatin 20 MG Oral Tablet",
+     "since": "2004-11-13"
+    }
+   ],
+   "allergies": [
+    {
+     "label": "Allergic disposition",
+     "since": "1943-04-13"
+    },
+    {
+     "label": "Shellfish (substance)",
+     "since": "1943-04-13"
+    }
+   ]
+  },
+  {
+   "syntheaId": "339a269d-63cf-8324-1d23-6d81491a9fec",
+   "first": "Anjanette",
+   "last": "Konopelski",
+   "birth": "2005-04-11",
+   "sex": "F",
+   "city": "Malden",
+   "state": "Massachusetts",
+   "payer": "Anthem",
+   "conditions": [
+    {
+     "label": "Perennial allergic rhinitis",
+     "since": "2010-07-15"
+    },
+    {
+     "label": "Fracture of bone",
+     "since": "2018-04-06"
+    },
+    {
+     "label": "Fracture of clavicle",
+     "since": "2018-04-06"
+    }
+   ],
+   "medications": [
+    {
+     "label": "Fexofenadine hydrochloride 30 MG Oral Tablet",
+     "since": "2006-04-06"
+    },
+    {
+     "label": "NDA020800 0.3 ML Epinephrine 1 MG/ML Auto-Injector",
+     "since": "2006-04-06"
+    },
+    {
+     "label": "sodium fluoride 0.0272 MG/MG Oral Gel",
+     "since": "2017-05-15"
+    }
+   ],
+   "allergies": [
+    {
+     "label": "Allergic disposition",
+     "since": "2006-04-06"
+    },
+    {
+     "label": "Mold (organism)",
+     "since": "2006-04-06"
+    }
+   ]
+  },
+  {
+   "syntheaId": "ccce1a98-6113-4e09-dab5-54f266b3b883",
+   "first": "Robbi",
+   "last": "Wolf",
+   "birth": "1988-03-12",
+   "sex": "F",
+   "city": "Lenox",
+   "state": "Massachusetts",
+   "payer": "Medicaid",
+   "conditions": [
+    {
+     "label": "Anemia",
+     "since": "2016-05-21"
+    },
+    {
+     "label": "Streptococcal sore throat",
+     "since": "2022-01-21"
+    },
+    {
+     "label": "Acute viral pharyngitis",
+     "since": "2022-11-30"
+    }
+   ],
+   "medications": [
+    {
+     "label": "Vitamin B12 5 MG/ML Injectable Solution",
+     "since": "2016-05-28"
+    },
+    {
+     "label": "Penicillin V Potassium 500 MG Oral Tablet",
+     "since": "2022-01-21"
+    },
+    {
+     "label": "sodium fluoride 0.0272 MG/MG Oral Gel",
+     "since": "2025-06-14"
+    }
+   ],
+   "allergies": []
+  },
+  {
+   "syntheaId": "2be9a987-ffc2-7252-5614-0659f1aff208",
+   "first": "Shyla",
+   "last": "Gleason",
+   "birth": "1985-05-28",
+   "sex": "F",
+   "city": "Boston",
+   "state": "Massachusetts",
+   "payer": "Medicaid",
+   "conditions": [
+    {
+     "label": "Impacted molars",
+     "since": "1999-07-31"
+    },
+    {
+     "label": "Chronic intractable migraine without aura",
+     "since": "1999-11-17"
+    },
+    {
+     "label": "Dependent drug abuse",
+     "since": "2008-10-17"
+    }
+   ],
+   "medications": [
+    {
+     "label": "sodium fluoride 0.0272 MG/MG Oral Gel",
+     "since": "2020-06-03"
+    },
+    {
+     "label": "Acetaminophen 325 MG Oral Tablet",
+     "since": "2021-02-08"
+    },
+    {
+     "label": "lisinopril 10 MG Oral Tablet",
+     "since": "2025-06-03"
+    }
+   ],
+   "allergies": []
+  },
+  {
+   "syntheaId": "1635615a-f032-2ba6-dc76-8eff0691f625",
+   "first": "Alfredia",
+   "last": "Rau",
+   "birth": "1993-12-25",
+   "sex": "F",
+   "city": "Stoughton",
+   "state": "Massachusetts",
+   "payer": "Humana",
+   "conditions": [
+    {
+     "label": "Viral sinusitis",
+     "since": "2017-11-04"
+    },
+    {
+     "label": "Anemia",
+     "since": "2019-06-08"
+    },
+    {
+     "label": "Acute bronchitis",
+     "since": "2020-10-07"
+    }
+   ],
+   "medications": [
+    {
+     "label": "Amoxicillin 250 MG / Clavulanate 125 MG Oral Tablet",
+     "since": "2017-11-04"
+    },
+    {
+     "label": "Acetaminophen 325 MG Oral Tablet",
+     "since": "2020-10-07"
+    },
+    {
+     "label": "sodium fluoride 0.0272 MG/MG Oral Gel",
+     "since": "2022-03-19"
+    }
+   ],
+   "allergies": []
+  },
+  {
+   "syntheaId": "4d8be57f-fedc-0cd1-7f2c-75dd1ff3eb18",
+   "first": "Willard",
+   "last": "Vandervort",
+   "birth": "1961-09-24",
+   "sex": "M",
+   "city": "Adams",
+   "state": "Massachusetts",
+   "payer": "Medicare",
+   "conditions": [
+    {
+     "label": "Anemia",
+     "since": "2001-09-30"
+    },
+    {
+     "label": "Essential hypertension",
+     "since": "2011-09-25"
+    },
+    {
+     "label": "Ischemic heart disease",
+     "since": "2013-10-06"
+    }
+   ],
+   "medications": [
+    {
+     "label": "Clopidogrel 75 MG Oral Tablet",
+     "since": "2013-10-13"
+    },
+    {
+     "label": "Simvastatin 20 MG Oral Tablet",
+     "since": "2013-10-13"
+    },
+    {
+     "label": "24 HR metoprolol succinate 100 MG Extended Release Oral Tablet",
+     "since": "2013-10-13"
+    }
+   ],
+   "allergies": []
+  },
+  {
+   "syntheaId": "8cc9a0a4-2cfe-6168-4e83-d81dee208e3a",
+   "first": "Emile",
+   "last": "Boyle",
+   "birth": "1990-02-17",
+   "sex": "M",
+   "city": "Fall River",
+   "state": "Massachusetts",
+   "payer": "Anthem",
+   "conditions": [
+    {
+     "label": "Loss of teeth",
+     "since": "2008-05-03"
+    },
+    {
+     "label": "Anemia",
+     "since": "2011-04-30"
+    },
+    {
+     "label": "Transformed migraine",
+     "since": "2014-02-03"
+    }
+   ],
+   "medications": [
+    {
+     "label": "Acetaminophen 325 MG Oral Tablet [Tylenol]",
+     "since": "2016-02-27"
+    },
+    {
+     "label": "sodium fluoride 0.0272 MG/MG Oral Gel",
+     "since": "2018-03-24"
+    },
+    {
+     "label": "lisinopril 10 MG Oral Tablet",
+     "since": "2024-04-13"
+    }
+   ],
+   "allergies": []
+  },
+  {
+   "syntheaId": "21d38ce9-19dc-4cc9-b9c3-fdf567e268b8",
+   "first": "Neil",
+   "last": "Keeling",
+   "birth": "1973-04-15",
+   "sex": "M",
+   "city": "Worcester",
+   "state": "Massachusetts",
+   "payer": "Humana",
+   "conditions": [
+    {
+     "label": "Sepsis",
+     "since": "1998-12-15"
+    },
+    {
+     "label": "Chronic sinusitis",
+     "since": "2007-07-31"
+    },
+    {
+     "label": "Viral sinusitis",
+     "since": "2020-03-10"
+    }
+   ],
+   "medications": [
+    {
+     "label": "sodium fluoride 0.0272 MG/MG Oral Gel",
+     "since": "2017-05-14"
+    },
+    {
+     "label": "Amoxicillin 250 MG / Clavulanate 125 MG Oral Tablet",
+     "since": "2020-03-10"
+    },
+    {
+     "label": "tropicamide 5 MG/ML Ophthalmic Solution",
+     "since": "2021-06-13"
+    }
+   ],
+   "allergies": []
+  },
+  {
+   "syntheaId": "93389bb2-7868-761f-51cd-169e6e52a78f",
+   "first": "Milan",
+   "last": "Batz",
+   "birth": "1973-05-16",
+   "sex": "M",
+   "city": "Pittsfield",
+   "state": "Massachusetts",
+   "payer": "Cigna Health",
+   "conditions": [
+    {
+     "label": "Diabetes mellitus type 2",
+     "since": "2015-05-27"
+    },
+    {
+     "label": "Myocardial infarction",
+     "since": "2017-03-26"
+    },
+    {
+     "label": "Acute non-ST segment elevation myocardial infarction",
+     "since": "2017-03-26"
+    }
+   ],
+   "medications": [
+    {
+     "label": "aspirin 325 MG Oral Tablet",
+     "since": "2017-03-26"
+    },
+    {
+     "label": "nitroglycerin 0.4 MG Sublingual Tablet",
+     "since": "2017-03-26"
+    },
+    {
+     "label": "2 ML morphine sulfate 1 MG/ML Injection",
+     "since": "2017-03-26"
+    }
+   ],
+   "allergies": []
+  },
+  {
+   "syntheaId": "2163d940-1786-5e9d-0b7b-7ceaa8dec213",
+   "first": "Eduardo",
+   "last": "Senger",
+   "birth": "1967-10-10",
+   "sex": "M",
+   "city": "Eastham",
+   "state": "Massachusetts",
+   "payer": "Medicare",
+   "conditions": [
+    {
+     "label": "Sepsis",
+     "since": "2006-03-12"
+    },
+    {
+     "label": "Septic shock",
+     "since": "2006-03-12"
+    },
+    {
+     "label": "Essential hypertension",
+     "since": "2007-10-16"
+    }
+   ],
+   "medications": [
+    {
+     "label": "insulin isophane  human 70 UNT/ML / insulin  regular  human 30 UNT/ML Injectable Suspension [Humulin]",
+     "since": "2016-11-08"
+    },
+    {
+     "label": "Hydrochlorothiazide 25 MG Oral Tablet",
+     "since": "2016-11-08"
+    },
+    {
+     "label": "lisinopril 10 MG Oral Tablet",
+     "since": "2016-11-08"
+    }
+   ],
+   "allergies": []
+  }
+ ]
+}
