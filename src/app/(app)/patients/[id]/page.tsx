@@ -1,0 +1,44 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireActor } from "@/auth/session";
+import { can } from "@/auth/permissions";
+import { getChart } from "@/data/chart";
+import { getPatient } from "@/data/patients";
+import { ChartWorkspace } from "@/components/ChartWorkspace";
+
+export const dynamic = "force-dynamic";
+
+export default async function PatientPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!/^pt_\d{2,6}$/.test(id)) notFound();
+  const actor = await requireActor();
+  const chart = await getChart(actor, id);
+  if (!chart) notFound();
+  const detail = await getPatient(actor, id);
+  const p = chart.patient;
+  const age = new Date().getFullYear() - Number(p.birthDate.slice(0, 4));
+  const allergies = detail?.medical?.filter((m) => m.kind === "allergy") ?? [];
+  const other = detail?.medical?.filter((m) => m.kind !== "allergy") ?? [];
+  const policy = detail?.insurance?.[0];
+  return (
+    <main className="mx-auto max-w-7xl p-4 md:p-6">
+      <p className="text-sm text-muted"><Link className="underline" href="/patients">Patients</Link> / chart</p>
+      <div className="flex flex-wrap items-end justify-between gap-3 mt-1">
+        <h1 className="text-[32px] font-bold leading-tight">{p.firstName} {p.lastName}</h1>
+        <p className="text-muted">{age} y · {p.sex === "F" ? "Female" : p.sex === "M" ? "Male" : p.sex}{policy ? ` · ${policy.carrier}` : ""}</p>
+      </div>
+      {allergies.length > 0 && (
+        <p role="alert" className="mt-3 rounded-sm border border-danger px-3 py-2 text-sm"><strong className="text-danger">Allergies:</strong> {allergies.map((a) => a.label).join(", ")}</p>
+      )}
+      {detail?.medical === undefined && <p className="mt-3 text-sm text-muted">Medical history and insurance are hidden for your role.</p>}
+      <ChartWorkspace
+        patientId={id} conditions={chart.conditions.map((c) => ({ id: c.id, tooth: c.tooth, condition: c.condition }))}
+        plan={chart.plan.map((i) => ({ id: i.id, tooth: i.tooth, cdtCode: i.cdtCode, label: i.label, status: i.status, feeCents: i.feeCents, estimate: i.estimate }))}
+        cases={chart.cases.map((c) => ({ id: c.id, indication: c.indication, state: c.state }))}
+        canWrite={can(actor.role, "chart.write")} showMoney={can(actor.role, "patient.insurance.read")}
+        pano={chart.pano?.src ?? null} history={other.map((m) => m.label)}
+        policy={policy ? { carrier: policy.carrier, annualMax: policy.annualMax, usedYtd: policy.usedYtd } : null}
+      />
+    </main>
+  );
+}

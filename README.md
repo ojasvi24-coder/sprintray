@@ -24,7 +24,8 @@ Status as of Phase 2 (foundation). Honest list, updated each phase.
 | Real data | Patient identity, payers, conditions, meds, allergies from the public Synthea sample; radiographs from DENTEX (CC BY 4.0); intraoral photos from AlphaDent (Apache-2.0); 3D intraoral scan meshes from ProsthoObjects3D (CC BY 4.0) |
 | Generated | Appointments, plans, cases, claims, resin use (seeded RNG, no public dental PMS dataset exists) |
 | Simulated (not built yet) | Printer events, scan arrival, AI design |
-| Not built yet | Patient chart, schedule UI, odontogram, treatment plan, case pages, print queue, AI features, command palette, live updates |
+| Built and checked in a browser | Patient list with instant filter, patient chart with FDI odontogram and undo, treatment plan with insurance breakdown, accept-to-lab creating a case, operatory schedule with drag, keyboard move and conflict rejection, case pipeline board, case page with 3D scan viewer and role hand-offs, Ctrl+K palette |
+| Not built yet | Print queue and batching, schedule-aware timing, resin inventory screen, billing ledger and claim screens, AI features, live updates, printer simulator, Playwright e2e, deploy |
 | Cut | See [SCOPE.md](SCOPE.md) |
 
 ## UX scorecard

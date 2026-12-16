@@ -46,3 +46,25 @@ Not tested: I did not run the large EHR monorepos (OpenEMR, Medplum, OpenMRS, Ba
 ## 3. What this means
 - Reusable and working: odontogram, three.js, X12 parser (with pinning), FullCalendar core.
 - There is no usable open-source dental workflow engine. The differentiator is ours to build.
+
+## Additional dental PMS references (2026-12-16)
+Shallow-cloned into `/recon/<name>` (gitignored). Only license files and READMEs were skimmed; nothing was installed or run.
+
+| Repo | What | License (from the clone) | Last commit | Use |
+|---|---|---|---|---|
+| abinauv/dental-erp | Next.js + Prisma dental management: charting, appointments, billing, patient portal | MIT | 2026-12-06 | Closest stack to ours. Code may be reused with the MIT notice |
+| dentalpin/dentalpin | Patients, odontogram, scheduling, treatment plans, billing | BSL 1.1 (source-available, restricts commercial SaaS) | 2026-12-16 | Study only |
+| alexcorvi/apexo | Dental clinic manager, web/desktop | MIT | 2022-08-09 | Workflow reference; old |
+| biomathcode/react-odontogram | SVG odontogram component | No LICENSE file seen at repo root; check before reuse | 2026-09-09 | Compare with React-Advanced-Odontogram |
+| Ahmad-Tayh2/smiluster | React + Node practice management | README shows an MIT badge, but no LICENSE file at repo root | 2025-11-29 | Study only |
+| rowinggolfer/openmolar1 | Long-running dental PMS in Python | GPL-3+ | 2017-02-16 | Study only (copyleft) |
+
+### Practice management systems added (2026-12-16)
+Shallow clones, not built or run. All copyleft: study only, no code copied into this project.
+
+| Repo | What | License | Last commit |
+|---|---|---|---|
+| OpenDental/opendental (branch 24_3, newest numbered branch) | Established Windows/.NET dental PMS; feature reference for scheduling, billing, claims | GPL-2.0 | 2025-04-01 |
+| davidegironi/dentned | C# PMS: patients, treatments, appointments, reports, billing | GPL-3.0 | 2026-11-06 |
+| thefinalcutbg/DinoDent | C++ PMS built for Bulgarian dentists | GPL-3.0 | 2026-12-16 |
+| rowinggolfer/openmolar2 | Rewrite of openmolar; its README calls it experimental | GPL-3.0 | 2016-04-04 |

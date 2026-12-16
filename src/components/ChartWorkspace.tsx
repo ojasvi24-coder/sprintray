@@ -1,0 +1,183 @@
+"use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { UPPER, LOWER, conditionTone, toothName, CONDITION_CHOICES, type ConditionTone } from "@/domain/teeth";
+import { CDT_CODES, type Estimate } from "@/domain/cdt";
+import { acceptAction, addConditionAction, planAction, removeConditionAction, removePlanAction } from "@/app/(app)/patients/[id]/actions";
+
+interface Cond { id: string; tooth: string; condition: string }
+interface PlanItem { id: string; tooth: string | null; cdtCode: string; label: string; status: string; feeCents: number; estimate: Estimate | null }
+interface CaseRow { id: string; indication: string; state: string }
+interface Props {
+  patientId: string; conditions: Cond[]; plan: PlanItem[]; cases: CaseRow[]; canWrite: boolean; showMoney: boolean;
+  pano: string | null; history: string[]; policy: { carrier: string; annualMax: number; usedYtd: number } | null;
+}
+
+const usd = (c: number) => `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const TONE: Record<ConditionTone, string> = { ok: "border-done text-done", warn: "border-warn text-warn", error: "border-danger text-danger", info: "border-progress text-progress", muted: "border-line text-muted" };
+
+export function ChartWorkspace(p: Props) {
+  const router = useRouter();
+  const [sel, setSel] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ msg: string; undo?: () => Promise<unknown> } | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const [code, setCode] = useState("D2740");
+
+  const byTooth = new Map<string, Cond[]>();
+  for (const c of p.conditions) byTooth.set(c.tooth, [...(byTooth.get(c.tooth) ?? []), c]);
+  const plannedTeeth = new Set(p.plan.filter((i) => i.tooth && i.status !== "completed").map((i) => i.tooth!));
+
+  const act = (fn: () => Promise<{ ok: boolean; error?: string }>, msg: string, undo?: (r: never) => Promise<unknown>) =>
+    start(async () => {
+      setErr(null);
+      const r = await fn();
+      if (!r.ok) { setErr(r.error ?? "Something went wrong."); return; }
+      setToast({ msg, undo: undo ? async () => { await undo(r as never); router.refresh(); setToast(null); } : undefined });
+      router.refresh();
+    });
+
+  const proposed = p.plan.filter((i) => i.status === "proposed");
+  const totals = p.plan.filter((i) => i.status !== "completed").reduce((a, i) => ({ fee: a.fee + i.feeCents, ins: a.ins + (i.estimate?.insuranceCents ?? 0), pt: a.pt + (i.estimate?.patientCents ?? i.feeCents) }), { fee: 0, ins: 0, pt: 0 });
+  const selConds = sel ? byTooth.get(sel) ?? [] : [];
+  const selCode = CDT_CODES.find((c) => c.code === code)!;
+  const needsTooth = selCode.tooth === "tooth";
+
+  const Tooth = ({ t }: { t: string }) => {
+    const cs = byTooth.get(t) ?? [];
+    const tone: ConditionTone = cs.length ? conditionTone(cs[0].condition) : "muted";
+    const missing = cs.some((c) => c.condition.toLowerCase().includes("missing"));
+    return (
+      <button
+        onClick={() => setSel(t)} aria-pressed={sel === t} aria-label={`Tooth ${t}, ${toothName(t)}${cs.length ? ": " + cs.map((c) => c.condition).join(", ") : ""}${plannedTeeth.has(t) ? ", treatment planned" : ""}`}
+        className={`relative min-h-11 min-w-9 flex-1 rounded-sm border-2 text-xs flex flex-col items-center justify-end pb-1 transition-colors duration-150 ${sel === t ? "bg-overlay border-link" : `bg-raised ${cs.length ? TONE[tone] : "border-line text-muted"}`} ${missing ? "opacity-50 border-dashed" : ""}`}
+      >
+        {plannedTeeth.has(t) && <span aria-hidden className="absolute top-1 size-2 rounded-full bg-warn" />}
+        <span className="font-medium">{t}</span>
+      </button>
+    );
+  };
+
+  return (
+    <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <section aria-label="Odontogram" className="rounded-md border border-line bg-surface p-4">
+        <div className="flex items-center justify-between">
+          <h2 className="font-medium">Chart <span className="text-muted font-normal text-sm">· FDI notation · tap a tooth</span></h2>
+          <ul className="hidden sm:flex gap-3 text-xs text-muted" aria-label="Legend">
+            <li><span className="text-danger">●</span> Caries/fracture</li><li><span className="text-progress">●</span> Crown/implant</li><li><span className="text-done">●</span> Restored</li><li><span className="text-warn">●</span> Planned</li>
+          </ul>
+        </div>
+        <div className="mt-3 grid gap-3">
+          {[UPPER, LOWER].map((row, ri) => (
+            <div key={ri} className="flex gap-1">
+              {row.map((t, i) => (<div key={t} className={`flex flex-1 ${i === 7 ? "mr-2" : ""}`}><Tooth t={t} /></div>))}
+            </div>
+          ))}
+        </div>
+        <div aria-live="polite" className="mt-4 rounded-sm bg-raised p-3 min-h-28">
+          {!sel && <p className="text-muted">Select a tooth to record a finding or plan treatment.</p>}
+          {sel && (
+            <div>
+              <p className="font-medium">Tooth {sel} <span className="text-muted font-normal">· {toothName(sel)}</span></p>
+              <ul className="mt-1 text-sm">
+                {selConds.length === 0 && <li className="text-muted">No findings recorded.</li>}
+                {selConds.map((c) => (
+                  <li key={c.id} className="flex items-center justify-between gap-2 min-h-9">
+                    <span>{c.condition}</span>
+                    {p.canWrite && <button className="text-link underline text-sm min-h-9 px-2" onClick={() => act(() => removeConditionAction(c.id), `Removed "${c.condition}" from ${sel}`, async () => addConditionAction(p.patientId, sel, c.condition))}>Remove</button>}
+                  </li>
+                ))}
+              </ul>
+              {p.canWrite ? (
+                <>
+                  <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Record finding">
+                    {CONDITION_CHOICES.map((c) => (
+                      <button key={c} disabled={pending} onClick={() => act(() => addConditionAction(p.patientId, sel, c), `Recorded ${c} on ${sel}`, async (r: { id: string }) => removeConditionAction(r.id))}
+                        className="min-h-11 px-3 rounded-sm bg-overlay text-sm transition-colors duration-150 hover:bg-line disabled:opacity-50">{c}</button>
+                    ))}
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-2 items-center">
+                    <label className="sr-only" htmlFor="code">Procedure</label>
+                    <select id="code" value={code} onChange={(e) => setCode(e.target.value)} className="min-h-11 rounded-sm border border-line bg-raised px-2 text-sm">
+                      {CDT_CODES.map((c) => <option key={c.code} value={c.code}>{c.code} {c.label}</option>)}
+                    </select>
+                    <button disabled={pending} onClick={() => act(() => planAction(p.patientId, needsTooth ? sel : null, code), `Added ${code} to the plan`, async (r: { id: string }) => removePlanAction(r.id))}
+                      className="min-h-11 px-4 rounded-sm bg-primary text-white text-sm font-medium transition-opacity duration-150 hover:opacity-90 disabled:opacity-50">Plan {selCode.label.toLowerCase()}{needsTooth ? ` on ${sel}` : ""}</button>
+                  </div>
+                </>
+              ) : <p className="text-sm text-muted mt-2">Read only for your role.</p>}
+            </div>
+          )}
+        </div>
+        {err && <p role="alert" className="mt-3 text-danger text-sm">{err}</p>}
+        {p.pano && (
+          <div className="mt-5">
+            <h2 className="font-medium">Radiograph <span className="text-muted font-normal text-sm">· public sample image, not this patient</span></h2>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={p.pano} alt="Panoramic radiograph (public sample dataset image)" className="mt-2 w-full rounded-sm border border-line bg-black" />
+          </div>
+        )}
+      </section>
+
+      <aside className="grid gap-5 content-start">
+        <section aria-label="Treatment plan" className="rounded-md border border-line bg-surface p-4">
+          <h2 className="font-medium">Treatment plan</h2>
+          {p.plan.length === 0 && <p className="text-muted text-sm mt-2">Nothing planned yet. Select a tooth and plan a procedure.</p>}
+          <ul className="mt-2 divide-y divide-line">
+            {p.plan.map((i) => (
+              <li key={i.id} className="py-3">
+                <div className="flex justify-between gap-2"><span className="font-medium">{i.cdtCode} {i.label}{i.tooth ? ` · ${i.tooth}` : ""}</span><span className="text-xs uppercase text-muted">{i.status.replace("_", " ")}</span></div>
+                {p.showMoney && i.estimate && (
+                  <details className="text-sm mt-1">
+                    <summary className="cursor-pointer min-h-9 flex items-center text-muted">Fee {usd(i.feeCents)} · plan pays about {usd(i.estimate.insuranceCents)} · patient {usd(i.estimate.patientCents)}</summary>
+                    <ul className="mt-1 text-muted list-disc pl-5">{i.estimate.explain.map((l, k) => <li key={k}>{l}</li>)}</ul>
+                    <p className="mt-1 text-xs text-muted">Estimate on assumed fees and coverage, not a payer quote.</p>
+                  </details>
+                )}
+              </li>
+            ))}
+          </ul>
+          {p.showMoney && p.plan.length > 0 && (
+            <dl className="mt-2 border-t border-line pt-2 text-sm grid grid-cols-[1fr_auto] gap-y-1">
+              <dt className="text-muted">Total fees</dt><dd>{usd(totals.fee)}</dd>
+              <dt className="text-muted">Estimated insurance</dt><dd>{usd(totals.ins)}</dd>
+              <dt className="font-medium">Estimated patient share</dt><dd className="font-medium">{usd(totals.pt)}</dd>
+            </dl>
+          )}
+          {p.canWrite && proposed.length > 0 && (
+            <button disabled={pending} onClick={() => act(async () => { let last: { ok: boolean; error?: string } = { ok: true }; for (const i of proposed) last = await acceptAction(i.id); return last; }, "Plan accepted. Cases created and sent to the lab queue.")}
+              className="mt-3 w-full min-h-12 rounded-sm bg-primary text-white font-medium transition-opacity duration-150 hover:opacity-90 disabled:opacity-50">
+              Accept plan and send to lab
+            </button>
+          )}
+        </section>
+
+        <section aria-label="Cases" className="rounded-md border border-line bg-surface p-4">
+          <h2 className="font-medium">Cases</h2>
+          {p.cases.length === 0 && <p className="text-muted text-sm mt-2">No cases yet. Accepting a crown, guide, or appliance in the plan creates one.</p>}
+          <ul className="mt-2 divide-y divide-line">
+            {p.cases.map((c) => (
+              <li key={c.id}><Link href={`/cases/${c.id}`} className="flex justify-between min-h-11 items-center transition-colors duration-150 hover:text-link"><span className="capitalize">{c.indication.replace("_", " ")}</span><span className="text-sm text-progress capitalize">{c.state.replace("_", " ")}</span></Link></li>
+            ))}
+          </ul>
+        </section>
+
+        {(p.history.length > 0 || p.policy) && (
+          <section aria-label="Background" className="rounded-md border border-line bg-surface p-4 text-sm">
+            {p.history.length > 0 && <><h2 className="font-medium">Medical history</h2><ul className="mt-1 text-muted list-disc pl-5">{p.history.slice(0, 8).map((h, i) => <li key={i}>{h}</li>)}</ul></>}
+            {p.policy && <p className="mt-3 text-muted">{p.policy.carrier}: {usd(p.policy.annualMax - p.policy.usedYtd)} of {usd(p.policy.annualMax)} annual maximum remaining.</p>}
+          </section>
+        )}
+      </aside>
+
+      {toast && (
+        <div role="status" className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 rounded-md border border-line bg-overlay px-4 py-2 shadow-2xl">
+          <span className="text-sm">{toast.msg}</span>
+          {toast.undo && <button onClick={() => toast.undo!()} className="min-h-11 px-3 text-link underline text-sm">Undo</button>}
+          <button onClick={() => setToast(null)} aria-label="Dismiss" className="min-h-11 px-2 text-muted">×</button>
+        </div>
+      )}
+    </div>
+  );
+}

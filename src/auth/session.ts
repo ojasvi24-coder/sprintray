@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { users } from "@/db/schema";
@@ -19,3 +20,10 @@ export async function startSession(userId: string) {
   (await cookies()).set(COOKIE, signToken(userId), { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 12 * 3600 });
 }
 export async function endSession() { (await cookies()).delete(COOKIE); }
+
+/** For pages: a missing or invalid session redirects to login instead of crashing. */
+export async function requireActor() {
+  const a = await getActor();
+  if (!a) redirect("/login");
+  return a;
+}

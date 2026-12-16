@@ -60,3 +60,6 @@ export function transition(c: CaseSnapshot, e: CaseEvent): CaseSnapshot {
 export function legalEvents(state: CaseState): CaseEvent["type"][] {
   return Object.keys(NEXT[state]) as CaseEvent["type"][];
 }
+
+const LABELS: Partial<Record<CaseState, string>> = { qc: "Quality check" };
+export const stageLabel = (s: string) => LABELS[s as CaseState] ?? s.replace("_", " ").replace(/^./, (c) => c.toUpperCase());

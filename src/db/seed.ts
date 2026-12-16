@@ -123,6 +123,7 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
       await db.insert(s.materialUses).values({ id: `mu_${jobN}`, printJobId: jobId, caseId, patientId: pid(patientIdx), lotId: lotFor(material), ml, costCents: Math.round(ml * RESIN_COST_CENTS_PER_ML), at: iso(clock) });
     }
     await db.insert(s.cases).values({ id: caseId, patientId: pid(patientIdx), treatmentItemId: tiId, indication: ind, kit: KIT_FOR_INDICATION[ind], material, state: snap.state, reprintCount: snap.reprintCount, dueAt: iso(k === 0 ? at(0, 11, 30) : readyAt), sameDay: k === 0 ? true : sameDay, printJobId: jobId, meshAssetId: meshId, createdAt: iso(created) });
+    await db.insert(s.caseEvents).values({ id: `ce_${caseId}_c`, caseId, type: "CREATED", fromState: null, toState: "planned", actor: "Dr. Priya Raman", reason: "From treatment plan", at: iso(created) });
     for (const [n, ev] of events.entries()) await db.insert(s.caseEvents).values({ id: `ce_${caseId}_${n}`, caseId, type: ev.type, fromState: ev.from, toState: ev.to, actor: ev.type.startsWith("PRINT") || ev.type.endsWith("_DONE") ? "printer_sim" : "u_dentist", reason: ev.reason ?? null, at: iso(ev.at) });
     if (["delivered", "billed"].includes(snap.state)) {
       const cid = `clm_${k + 1}`, matCost = Math.round(RESIN_ML_PER_UNIT[ind] * RESIN_COST_CENTS_PER_ML);
@@ -160,5 +161,16 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
   const clash = await db.query.appointments.findMany();
   for (const a of clash) if ((a.operatoryId === "op_1" || a.providerId === "pr_raman") && a.startsAt < iso(he) && a.endsAt > iso(hs)) await db.delete(s.appointments).where((await import("drizzle-orm")).eq(s.appointments.id, a.id));
   await db.insert(s.appointments).values({ id: "ap_hero", patientId: pid(heroIdx), providerId: "pr_raman", operatoryId: "op_1", startsAt: iso(hs), endsAt: iso(he), kind: "Same-day crown", status: "checked_in", caseId: "case_01", note: "D2740" });
+  // Generated existing conditions so every chart has history (not clinical data; the demo notice says so).
+  const existing = ["Filling", "Crown", "Root canal", "Caries", "Missing", "Implant"] as const;
+  const allTeeth = [18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28,38,37,36,35,34,33,32,31,41,42,43,44,45,46,47,48].map(String);
+  for (const i of adultIdx) {
+    const n = Math.floor(r() * 5);
+    const used = new Set<string>(i === heroIdx ? ["36"] : []);
+    for (let j = 0; j < n; j++) {
+      const t = pickOf(allTeeth); if (used.has(t)) continue; used.add(t);
+      await db.insert(s.toothConditions).values({ id: `tc_${pid(i)}_${t}`, patientId: pid(i), tooth: t, kind: "existing", condition: pickOf(existing), recordedAt: iso(at(-30 - Math.floor(r() * 300), 10, 0)) });
+    }
+  }
   return { patients: extract.patients.length, hero: pid(heroIdx), heroCase: "case_01" };
 }
