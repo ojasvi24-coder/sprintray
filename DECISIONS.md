@@ -1,0 +1,18 @@
+# DECISIONS.md
+
+Format: decision, options considered, choice and why.
+
+1. **Thesis.** Options: generic PMS; AI scribe; lab case tracker; chair-to-printer PMS. Chose chair-to-printer: it is the seam no public SprintRay product covers and it uses their hardware advantage.
+2. **Scope.** Options: wide Tier 1-3 parity PMS; one deep hero flow. Chose hero flow "same-day crown": a 3 minute demo needs a coherent story, and 6 days cannot make breadth flawless.
+3. **Stack.** Next.js, TypeScript, Drizzle, libSQL, Tailwind. Boring for the core; novelty is in the workflow engine and AI.
+4. **Database on Vercel.** Options: SQLite file (read-only/ephemeral on serverless); Turso libSQL hosted; Vercel Postgres/Neon. Chose libSQL: file in dev, Turso in prod, same code. Needs a Turso account (user action, or fall back to seeded `/tmp` DB that resets). Postgres remains the scale path.
+5. **Realtime.** SSE locally; polling the event table on Vercel because instances do not share memory. Same client API.
+6. **Scan meshes.** NC-licensed datasets rejected (DATASETS.md). Generate original parametric meshes, labeled synthetic.
+7. **Odontogram.** Adopt MIT react-advanced-odontogram behind our wrapper rather than build from scratch (saves about a day). Fallback: own SVG chart if adult+primary support or license of artwork fails review.
+8. **Calendar.** Custom operatory-column day grid with drag to reschedule. FullCalendar's resource timeline is paid, and the free core lacks operatory columns.
+9. **Claims.** Mock 837D via pinned cosyte/x12 behind `ClaimsAdapter`. Static fee schedule and estimates are assumptions, not real payer rules.
+10. **AI.** Anthropic API with typed JSON output, mock fallback, human approval, evals. No AI writes clinical data without approval.
+11. **Time estimates.** Print, wash and cure durations are configurable heuristics, not SprintRay specs. Marked as assumptions in the UI settings and docs.
+12. **Auth.** Seeded demo accounts per role with signed session cookie, plus a one-click role switcher in demo mode. Not production auth.
+13. **Synthea.** Cut. Java dependency and medical (not dental) focus; Faker plus a hand-written history generator is enough.
+14. **Naming.** "SprintRay Practice" shown with a concept-prototype footer; text wordmark, no SprintRay assets.
