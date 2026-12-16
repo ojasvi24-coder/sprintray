@@ -36,6 +36,7 @@ export const CDT_CODES = [
   c("D0220", "Periapical image, first", "diagnostic", "preventive", "tooth", 3500),
   c("D0330", "Panoramic image", "diagnostic", "preventive", "none", 12000),
   c("D1110", "Cleaning, adult", "preventive", "preventive", "none", 12500),
+  c("D4341", "Deep cleaning, one quadrant", "preventive", "basic", "none", 28000),
   c("D2391", "Filling, resin, one surface, back tooth", "restorative", "basic", "tooth", 21000),
   c("D2740", "Crown, ceramic", "fixed_prosthodontics", "major", "tooth", 118000, "crown"),
   c("D2799", "Crown, provisional", "fixed_prosthodontics", "basic", "tooth", 28000),

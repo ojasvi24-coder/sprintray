@@ -8,6 +8,7 @@ import { transition, legalEvents, type CaseEvent, type CaseState } from "@/domai
 import { RESIN_COST_CENTS_PER_ML, RESIN_ML_PER_UNIT } from "@/domain/config";
 import { getCdt } from "@/domain/cdt";
 import { ValidationError } from "@/data/chart";
+import { submitClaim } from "@/data/claims";
 
 /** Who may fire each event. Clinical sign-off is the dentist; production is the lab; billing is front desk or manager. */
 export const EVENT_PERMISSION: Record<CaseEvent["type"], Permission> = {
@@ -58,12 +59,16 @@ export async function advanceCase(actor: Actor, id: string, type: CaseEvent["typ
   let next;
   try { next = transition({ state: c.state as CaseState, reprintCount: c.reprintCount }, ev); }
   catch { throw new ValidationError("That step is not available from the case's current stage. Refresh and try again."); } // also covers a double click
+  // Billing goes through Claim Shield first, so a blocked claim leaves the case where it is.
+  if (type === "BILLED") {
+    const [claim] = await db.select().from(claims).where(eq(claims.caseId, id));
+    if (claim) await submitClaim(actor, claim.id);
+  }
   const now = new Date().toISOString();
   await db.update(cases).set({ state: next.state, reprintCount: next.reprintCount }).where(eq(cases.id, id));
   await db.insert(caseEvents).values({ id: `ce_${randomUUID().slice(0, 8)}`, caseId: id, type, fromState: c.state, toState: next.state, actor: actor.name, reason: "reason" in ev ? ev.reason : null, at: now });
   await db.insert(events).values({ at: now, topic: "case", payload: JSON.stringify({ caseId: id, state: next.state }) });
   if (type === "DELIVERED") await ensureClaimDraft(id);
-  if (type === "BILLED") await db.update(claims).set({ status: "submitted" }).where(eq(claims.caseId, id));
   await audit(db, actor, "write", "case", id, `${type} ${c.state}->${next.state}`);
   return next.state;
 }
@@ -80,7 +85,7 @@ async function ensureClaimDraft(caseId: string) {
   const claimId = `clm_${randomUUID().slice(0, 8)}`;
   const def = getCdt(item.cdtCode);
   const ml = RESIN_ML_PER_UNIT[c.indication] ?? 0;
-  await db.insert(claims).values({ id: claimId, patientId: c.patientId, caseId, carrier: pol?.carrier ?? "Self pay", status: "draft", createdAt: new Date().toISOString() });
+  await db.insert(claims).values({ id: claimId, patientId: c.patientId, caseId, carrier: pol?.carrier ?? "Self pay", status: "draft", createdAt: new Date().toISOString(), dateOfService: new Date().toISOString().slice(0, 10) });
   await db.insert(claimLines).values({ id: `cl_${claimId}`, claimId, cdtCode: item.cdtCode, tooth: item.tooth, feeCents: def.feeCents, materialCostCents: Math.round(ml * RESIN_COST_CENTS_PER_ML) });
 }
 

@@ -115,6 +115,7 @@ export const recalls = sqliteTable("recalls", {
 export const claimLines = sqliteTable("claim_lines", {
   id: id(), claimId: text("claim_id").notNull(), cdtCode: text("cdt_code").notNull(), tooth: text("tooth"), feeCents: integer("fee_cents").notNull(),
   materialCostCents: integer("material_cost_cents").notNull().default(0),
+  surfaces: text("surfaces"),
 });
 export const ledgerEntries = sqliteTable("ledger_entries", {
   id: id(), patientId: text("patient_id").notNull(), kind: text("kind", { enum: ["charge", "insurance_payment", "patient_payment", "adjustment"] }).notNull(),
@@ -130,6 +131,7 @@ export const aiActions = sqliteTable("ai_actions", {
   id: id(), feature: text("feature").notNull(), mode: text("mode", { enum: ["live", "mock"] }).notNull(), inputHash: text("input_hash").notNull(),
   output: text("output").notNull(), confidence: real("confidence"), status: text("status", { enum: ["suggested", "approved", "rejected"] }).notNull(),
   approvedBy: text("approved_by"), at: text("at").notNull(),
+  input: text("input"), promptVersion: text("prompt_version"), decidedAt: text("decided_at"),
 });
 
 export const auditLog = sqliteTable("audit_log", {

@@ -10,6 +10,7 @@ import type { Actor } from "@/auth/audit";
 import { ForbiddenError } from "@/auth/permissions";
 import { acceptPlanItem, getChart, planProcedure, ValidationError } from "./chart";
 import { advanceCase, getCase } from "./cases";
+import { attachRecord, saveNarrative } from "./claims";
 import { moveAppointment } from "./schedule";
 
 const dentist: Actor = { id: "u_dentist", name: "Dr. Priya Raman", role: "dentist" };
@@ -65,6 +66,11 @@ describe("same-day crown, start to finish", () => {
     expect(d.lines).toHaveLength(1);
     expect(d.lines[0]).toMatchObject({ cdtCode: "D2740", tooth: "46", feeCents: 118000 });
     expect(d.lines[0].materialCostCents).toBeGreaterThan(0);
+    await expect(advanceCase(front, caseId, "BILLED")).rejects.toThrow(/Claim Shield/); // no narrative or X-ray yet
+    expect((await getCase(front, caseId))!.case.state).toBe("delivered");
+    const claimId = (await getCase(front, caseId))!.claim!.id;
+    await saveNarrative(front, claimId, "Fractured cusp under an existing large restoration; full coverage needed.");
+    await attachRecord(front, claimId, "xray");
     await advanceCase(front, caseId, "BILLED");
     const after = (await getCase(front, caseId))!;
     expect(after.case.state).toBe("billed");

@@ -1,0 +1,30 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireActor } from "@/auth/session";
+import { can } from "@/auth/permissions";
+import { getClaim } from "@/data/claims";
+import { ClaimWorkspace } from "@/components/ClaimWorkspace";
+import { DemoBadge, PageHeader } from "@/components/ui";
+import { getCdt } from "@/domain/cdt";
+
+export const dynamic = "force-dynamic";
+
+export default async function ClaimPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const actor = await requireActor();
+  const d = await getClaim(actor, id);
+  if (!d) notFound();
+  const suggestion = d.suggestion ? { id: d.suggestion.id, output: JSON.parse(d.suggestion.output) as { letter: string; missing: string[] }, version: d.suggestion.promptVersion ?? "" } : null;
+  return (
+    <main className="mx-auto max-w-5xl p-6">
+      <p className="text-sm text-muted"><Link className="underline" href="/claims">Claims</Link> / {d.claim.id}</p>
+      <PageHeader title={d.patient.name} sub={`${d.claim.carrier}, service ${(d.claim.dateOfService ?? d.claim.createdAt).slice(0, 10)}`}><DemoBadge /></PageHeader>
+      <ClaimWorkspace
+        id={d.claim.id} status={d.claim.status} narrative={d.claim.narrative ?? ""} rejectReason={d.claim.rejectReason} appealDraft={d.claim.appealDraft}
+        reference={d.claim.payload ? (JSON.parse(d.claim.payload) as { reference?: string }).reference ?? null : null}
+        lines={d.lines.map((l) => ({ id: l.id, cdtCode: l.cdtCode, label: getCdt(l.cdtCode).label, tooth: l.tooth, surfaces: l.surfaces ?? "", feeCents: l.feeCents }))}
+        attachments={d.attachments.map((a) => a.kind)} issues={d.issues} suggestion={suggestion} canWrite={can(actor.role, "billing.write")}
+      />
+    </main>
+  );
+}

@@ -1,0 +1,14 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { attachRecord, decideAppeal, draftAppeal, saveNarrative, setSurfaces, submitClaim } from "@/data/claims";
+import { runAction } from "@/auth/action";
+import type { Attachment } from "@/domain/claimRules";
+
+const done = () => revalidatePath("/claims", "layout");
+
+export async function saveNarrativeAction(id: string, text: string) { return runAction(async (a) => { await saveNarrative(a, id, text); done(); }); }
+export async function attachAction(id: string, kind: Attachment) { return runAction(async (a) => { await attachRecord(a, id, kind); done(); }); }
+export async function surfacesAction(id: string, lineId: string, surfaces: string) { return runAction(async (a) => { await setSurfaces(a, id, lineId, surfaces); done(); }); }
+export async function submitClaimAction(id: string) { return runAction(async (a) => { await submitClaim(a, id); done(); }); }
+export async function draftAppealAction(id: string) { return runAction(async (a) => { await draftAppeal(a, id); done(); }); }
+export async function decideAppealAction(actionId: string, accept: boolean) { return runAction(async (a) => { await decideAppeal(a, actionId, accept); done(); }); }
