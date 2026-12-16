@@ -8,7 +8,7 @@ export function ThemeToggle({ initial }: { initial: "dark" | "light" }) {
   const next = theme === "dark" ? "light" : "dark";
   return (
     <button
-      className={btnSecondary} aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`}
+      data-theme-toggle className={btnSecondary}aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`}
       onClick={() => {
         document.documentElement.dataset.theme = next;
         document.cookie = `sp_theme=${next}; path=/; max-age=31536000; samesite=lax`;

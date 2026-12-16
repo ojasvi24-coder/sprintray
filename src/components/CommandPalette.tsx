@@ -1,21 +1,17 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { NavItem } from "@/domain/nav";
 
-interface Item { id: string; label: string; hint: string; href: string }
-const PAGES: Item[] = [
-  { id: "p-patients", label: "Patients", hint: "Go to", href: "/patients" },
-  { id: "p-schedule", label: "Schedule", hint: "Go to", href: "/schedule" },
-  { id: "p-cases", label: "Cases", hint: "Go to", href: "/cases" },
-  { id: "p-credits", label: "Image credits", hint: "Go to", href: "/credits" },
-];
+interface Item { id: string; label: string; hint: string; href?: string; run?: () => void }
+interface SearchResult { patients: { id: string; name: string; born: string }[]; cases: { id: string; label: string; patient: string; state: string }[] }
 
-export function CommandPalette() {
+export function CommandPalette({ nav, onShortcuts }: { nav: NavItem[]; onShortcuts: () => void }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
-  const [data, setData] = useState<Item[] | null>(null);
+  const [found, setFound] = useState<{ q: string; items: Item[] }>({ q: "", items: [] });
   const input = useRef<HTMLInputElement>(null);
   const opener = useRef<HTMLElement | null>(null);
 
@@ -32,23 +28,43 @@ export function CommandPalette() {
     if (!open) { opener.current?.focus(); return; }
     opener.current = document.activeElement as HTMLElement;
     requestAnimationFrame(() => input.current?.focus());
-    if (data) return; // preload once, then filter locally so typing stays under 100 ms
-    fetch("/api/v1/search").then((r) => (r.ok ? r.json() : Promise.reject())).then((d: { patients: { id: string; name: string; born: string }[]; cases: { id: string; label: string; patient: string; state: string }[] }) => {
-      setData([
-        ...d.patients.map((p) => ({ id: p.id, label: p.name, hint: `Patient · born ${p.born}`, href: `/patients/${p.id}` })),
-        ...d.cases.map((c) => ({ id: c.id, label: `${c.label} · ${c.patient}`, hint: `Case · ${c.state.replace("_", " ")}`, href: `/cases/${c.id}` })),
-      ]);
-    }).catch(() => setData([]));
-  }, [open, data]);
+  }, [open]);
+
+  const term = q.trim();
+  useEffect(() => {
+    if (!open || !term) return;
+    const ctl = new AbortController();
+    const timer = setTimeout(() => {
+      fetch(`/api/v1/search?q=${encodeURIComponent(term)}`, { signal: ctl.signal })
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
+        .then((d: SearchResult) => setFound({ q: term, items: [
+          ...d.patients.map((p) => ({ id: p.id, label: p.name, hint: `Patient, born ${p.born}`, href: `/patients/${p.id}` })),
+          ...d.cases.map((c) => ({ id: c.id, label: `${c.label} for ${c.patient}`, hint: `Case, ${c.state.replace(/_/g, " ")}`, href: `/cases/${c.id}` })),
+        ] }))
+        .catch(() => { if (!ctl.signal.aborted) setFound({ q: term, items: [] }); });
+    }, 120);
+    return () => { clearTimeout(timer); ctl.abort(); };
+  }, [open, term]);
 
   const results = useMemo(() => {
-    const all = [...PAGES, ...(data ?? [])];
-    const t = q.trim().toLowerCase();
-    if (!t) return all.slice(0, 8);
-    return all.filter((i) => i.label.toLowerCase().includes(t) || i.hint.toLowerCase().includes(t)).slice(0, 8);
-  }, [q, data]);
+    const actions: Item[] = [
+      ...nav.map((n) => ({ id: `go-${n.id}`, label: n.label, hint: `Go to, G then ${n.goKey.toUpperCase()}`, href: n.href })),
+      { id: "a-theme", label: "Toggle light or dark theme", hint: "Action", run: () => document.querySelector<HTMLButtonElement>("[data-theme-toggle]")?.click() },
+      { id: "a-keys", label: "Keyboard shortcuts", hint: "Action, ?", run: onShortcuts },
+      { id: "p-credits", label: "Image credits", hint: "Go to", href: "/credits" },
+    ];
+    const t = term.toLowerCase();
+    if (!t) return actions;
+    const people = found.q === term ? found.items : [];
+    return [...people, ...actions.filter((i) => i.label.toLowerCase().includes(t))].slice(0, 10);
+  }, [nav, onShortcuts, term, found]);
+  const searching = !!term && found.q !== term;
 
-  const go = (i?: Item) => { if (i) { setOpen(false); router.push(i.href); } };
+  const go = (i?: Item) => {
+    if (!i) return;
+    setOpen(false);
+    if (i.run) i.run(); else if (i.href) router.push(i.href);
+  };
 
   return (
     <>
@@ -66,17 +82,17 @@ export function CommandPalette() {
                 else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
                 else if (e.key === "Enter") go(results[active]);
               }}
-              placeholder="Search patients, cases, pages" className="w-full bg-transparent px-4 py-3 text-base outline-none border-b border-line min-h-11"
+              placeholder="Search patients by name, or jump to a screen" className="w-full bg-transparent px-4 py-3 text-base outline-none border-b border-line min-h-11"
             />
             <ul id="cmdk-list" role="listbox" className="max-h-80 overflow-auto p-1">
-              {data === null && <li className="p-3 text-sm text-muted">Loading</li>}
+              {searching && <li className="p-3 text-sm text-muted">Searching</li>}
               {results.map((r, i) => (
                 <li key={r.id} id={`cmdk-${r.id}`} role="option" aria-selected={i === active} onMouseEnter={() => setActive(i)} onClick={() => go(r)}
                   className={`px-3 py-2 rounded-sm cursor-pointer flex justify-between gap-3 min-h-11 items-center ${i === active ? "bg-overlay" : ""}`}>
                   <span>{r.label}</span><span className="text-sm text-muted">{r.hint}</span>
                 </li>
               ))}
-              {data && results.length === 0 && <li className="p-3 text-sm text-muted">Nothing matches. Try a last name, or a case stage like &ldquo;printing&rdquo;.</li>}
+              {!searching && results.length === 0 && <li className="p-3 text-sm text-muted">Nothing matches. Try the start of a last name.</li>}
             </ul>
           </div>
         </div>
