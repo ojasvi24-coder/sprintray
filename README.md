@@ -20,10 +20,10 @@ Status as of Phase 2 (foundation). Honest list, updated each phase.
 
 | | State |
 |---|---|
-| Real and tested | Case state machine, DB schema and seed, signed sessions, role permissions with field-level access, audit log, API authz |
-| Real data | Patient identity, payers, conditions, meds, allergies from the public Synthea sample; radiographs from DENTEX (CC BY 4.0); intraoral photos from AlphaDent (Apache-2.0) |
+| Real and tested | Case state machine, DB schema and seed, signed sessions, role permissions with field-level access, audit log, API authz, CDT code table and insurance estimator (fees and coverage are assumptions) |
+| Real data | Patient identity, payers, conditions, meds, allergies from the public Synthea sample; radiographs from DENTEX (CC BY 4.0); intraoral photos from AlphaDent (Apache-2.0); 3D intraoral scan meshes from ProsthoObjects3D (CC BY 4.0) |
 | Generated | Appointments, plans, cases, claims, resin use (seeded RNG, no public dental PMS dataset exists) |
-| Simulated (not built yet) | Printer events, scan arrival, AI design, insurance estimates |
+| Simulated (not built yet) | Printer events, scan arrival, AI design |
 | Not built yet | Patient chart, schedule UI, odontogram, treatment plan, case pages, print queue, AI features, command palette, live updates |
 | Cut | See [SCOPE.md](SCOPE.md) |
 

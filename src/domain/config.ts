@@ -12,18 +12,7 @@ export const RESIN_ML_PER_UNIT: Record<string, number> = {
   crown: 3.5, night_guard: 14, surgical_guide: 9, retainer: 6, aligner_model: 11, hybrid_denture: 32, denture: 38,
 };
 
-// CDT is copyrighted by the ADA. The demo uses a handful of code numbers with my own paraphrased labels.
-export const DEMO_CODES = {
-  D2740: { label: "Crown, ceramic", indication: "crown", feeCents: 118000, class: "major" },
-  D9944: { label: "Night guard, hard, full arch", indication: "night_guard", feeCents: 62000, class: "major" },
-  D6190: { label: "Surgical guide for implant placement", indication: "surgical_guide", feeCents: 48000, class: "major" },
-  D8680: { label: "Orthodontic retainer", indication: "retainer", feeCents: 32000, class: "basic" },
-  D5110: { label: "Complete denture, upper", indication: "denture", feeCents: 175000, class: "major" },
-  D0150: { label: "Comprehensive exam", indication: null, feeCents: 9500, class: "basic" },
-  D1110: { label: "Cleaning, adult", indication: null, feeCents: 12500, class: "basic" },
-  D2391: { label: "Filling, resin, one surface", indication: null, feeCents: 21000, class: "basic" },
-} as const;
-export type DemoCode = keyof typeof DEMO_CODES;
+// CDT codes, fees and insurance coverage live in ./cdt.ts.
 
 export const KIT_FOR_INDICATION: Record<string, "standard" | "arch" | "duo"> = {
   crown: "arch", night_guard: "arch", surgical_guide: "arch", retainer: "arch", aligner_model: "standard", hybrid_denture: "duo", denture: "duo",

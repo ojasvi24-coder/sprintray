@@ -50,8 +50,20 @@ describe("seed integrity", () => {
   });
   it("attaches imaging with license and source for every asset", async () => {
     const im = await db.select().from(s.imagingAssets);
-    expect(im.length).toBe(40);
+    expect(im.filter((x) => x.kind !== "mesh").length).toBe(40);
+    expect(im.filter((x) => x.kind === "mesh").length).toBe(8);
     expect(im.every((x) => x.license && x.sourceUrl.startsWith("http"))).toBe(true);
+  });
+  it("gives every case a scan mesh, and the hero's mesh is a lower left molar", async () => {
+    const { eq } = await import("drizzle-orm");
+    const cs = await db.select().from(s.cases);
+    const ids = new Set((await db.select().from(s.imagingAssets).where(eq(s.imagingAssets.kind, "mesh"))).map((m) => m.id));
+    expect(cs.every((c) => c.meshAssetId && ids.has(c.meshAssetId))).toBe(true);
+    const meshes = (await import("../data/meshes.json")).default.meshes;
+    const hero = cs.find((c) => c.id === "case_01")!;
+    expect(meshes.find((m) => m.id === hero.meshAssetId)!.annotations.some((a) => a.quadrant === "LL" && a.tooth === 6)).toBe(true);
+    const toothRows = await db.select().from(s.treatmentItems).where(eq(s.treatmentItems.id, "ti_case_1"));
+    expect(toothRows[0].tooth).toBe("36");
   });
   it("traces resin lots to patients for printed cases", async () => {
     const u = await db.select().from(s.materialUses);

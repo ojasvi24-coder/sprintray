@@ -3,9 +3,10 @@ import { migrate } from "drizzle-orm/libsql/migrator";
 import type { Db } from "./client";
 import * as s from "./schema";
 import { CASE_STATES, transition, type CaseEvent, type CaseSnapshot } from "@/domain/caseMachine";
+import { estimate, getCdt, type CdtCodeNumber } from "@/domain/cdt";
 import {
-  DEMO_CODES, KIT_FOR_INDICATION, MATERIAL_FOR_INDICATION, PRINT_MINUTES, WASH_MINUTES, CURE_MINUTES, QC_MINUTES,
-  RESIN_COST_CENTS_PER_ML, RESIN_ML_PER_UNIT, type DemoCode,
+  KIT_FOR_INDICATION, MATERIAL_FOR_INDICATION, PRINT_MINUTES, WASH_MINUTES, CURE_MINUTES, QC_MINUTES,
+  RESIN_COST_CENTS_PER_ML, RESIN_ML_PER_UNIT,
 } from "@/domain/config";
 
 // Deterministic RNG so the demo is reproducible.
@@ -28,6 +29,9 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
   const extract: Extract = JSON.parse(fs.readFileSync("data/seed/synthea-extract.json", "utf-8"));
   const imaging: { id: string; kind: "pano" | "intraoral"; src: string; dataset: string; license: string; url: string }[] =
     JSON.parse(fs.readFileSync("src/data/imaging.json", "utf-8"));
+  // Scan meshes: ProsthoObjects3D (CC BY 4.0), decimated by scripts/ingest_meshes.py.
+  const meshDoc: { dataset: string; license: string; url: string; meshes: { id: string; src: string; annotations: { quadrant: string; tooth: number }[] }[] } =
+    JSON.parse(fs.readFileSync("src/data/meshes.json", "utf-8"));
 
   // Staff (fictional)
   await db.insert(s.users).values([
@@ -44,6 +48,9 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
 
   // Imaging assets, attached to patients at random (UI must say "sample image", see /privacy)
   await db.insert(s.imagingAssets).values(imaging.map((i) => ({ id: `img_${i.id}`, kind: i.kind, src: i.src, dataset: i.dataset, license: i.license, sourceUrl: i.url })));
+  await db.insert(s.imagingAssets).values(meshDoc.meshes.map((m) => ({ id: m.id, kind: "mesh" as const, src: m.src, dataset: meshDoc.dataset, license: meshDoc.license, sourceUrl: meshDoc.url })));
+  // Hero tooth is FDI 36 = lower left first molar = quadrant LL, tooth 6 in the dataset's notation.
+  const heroMesh = meshDoc.meshes.find((m) => m.annotations.some((a) => a.quadrant === "LL" && a.tooth === 6)) ?? meshDoc.meshes[0];
   const panos = imaging.filter((i) => i.kind === "pano");
 
   // Patients from the public Synthea sample
@@ -72,21 +79,22 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
 
   // Cases in every stage. Hero case first: today, 10:00 crown, stage "planned" (the demo starts from chair).
   const indications = ["crown", "crown", "crown", "night_guard", "surgical_guide", "retainer", "aligner_model", "denture", "hybrid_denture"] as const;
-  const codeFor: Record<string, DemoCode> = { crown: "D2740", night_guard: "D9944", surgical_guide: "D6190", retainer: "D8680", denture: "D5110", hybrid_denture: "D5110", aligner_model: "D8680" };
+  const codeFor: Record<string, CdtCodeNumber> = { crown: "D2740", night_guard: "D9944", surgical_guide: "D6190", retainer: "D8680", denture: "D5110", hybrid_denture: "D5110", aligner_model: "D8680" };
   const stagePlan: (typeof CASE_STATES[number])[] = ["planned", "scan_received", "design_ready", "design_approved", "queued", "queued", "printing", "washing", "curing", "qc", "delivered", "billed", "billed", "delivered"];
   const path: CaseEvent[] = [{ type: "SCAN_RECEIVED" }, { type: "DESIGN_READY" }, { type: "DESIGN_APPROVED" }, { type: "QUEUED" }, { type: "PRINT_STARTED" }, { type: "PRINT_DONE" }, { type: "WASH_DONE" }, { type: "CURE_DONE" }, { type: "DELIVERED" }, { type: "BILLED" }];
   let jobN = 0;
   for (const [k, target] of stagePlan.entries()) {
     const patientIdx = k === 0 ? heroIdx : adultIdx[(k + 1) % adultIdx.length];
     const ind = k === 0 ? "crown" : indications[k % indications.length];
-    const code = codeFor[ind], def = DEMO_CODES[code];
+    const code = codeFor[ind], def = getCdt(code);
     const caseId = `case_${String(k + 1).padStart(2, "0")}`, tiId = `ti_case_${k + 1}`;
     const created = at(-Math.floor(r() * 12) - (k === 0 ? 0 : 0), 8, 30);
     if (k === 0) created.setTime(at(0, 8, 0).getTime());
-    const tooth = ind === "crown" ? pickOf(["36", "46", "16", "26", "14", "24"]) : null;
+    const pickedTooth = pickOf(["36", "46", "16", "26", "14", "24"]);
+    const tooth = ind === "crown" ? (k === 0 ? "36" : pickedTooth) : null;
+    const meshId = k === 0 ? heroMesh.id : meshDoc.meshes[k % meshDoc.meshes.length].id;
     const ins = (await db.query.insurancePolicies.findFirst({ where: (t, { eq }) => eq(t.patientId, pid(patientIdx)) }))!;
-    const cov = def.class === "basic" ? ins.coverageBasic : ins.coverageMajor;
-    const insuranceCents = Math.min(Math.round(def.feeCents * cov), Math.max(0, ins.annualMax - ins.usedYtd));
+    const insuranceCents = estimate(code, ins).insuranceCents;
     await db.insert(s.treatmentItems).values({ id: tiId, patientId: pid(patientIdx), phase: 1, tooth, cdtCode: code, label: def.label, feeCents: def.feeCents, insuranceCents, status: k === 0 ? "accepted" : "in_case" });
     const sameDay = ind === "crown" && k < 6;
     let snap: CaseSnapshot = { state: "planned", reprintCount: 0 };
@@ -114,7 +122,7 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
       await db.insert(s.printJobs).values({ id: jobId, kit: KIT_FOR_INDICATION[ind], material, status: snap.state === "printing" ? "printing" : "done", estStart: iso(clock - pm * MIN), estReady: iso(readyAt), tankId: tankFor(material), resinMl: ml });
       await db.insert(s.materialUses).values({ id: `mu_${jobN}`, printJobId: jobId, caseId, patientId: pid(patientIdx), lotId: lotFor(material), ml, costCents: Math.round(ml * RESIN_COST_CENTS_PER_ML), at: iso(clock) });
     }
-    await db.insert(s.cases).values({ id: caseId, patientId: pid(patientIdx), treatmentItemId: tiId, indication: ind, kit: KIT_FOR_INDICATION[ind], material, state: snap.state, reprintCount: snap.reprintCount, dueAt: iso(k === 0 ? at(0, 11, 30) : readyAt), sameDay: k === 0 ? true : sameDay, printJobId: jobId, createdAt: iso(created) });
+    await db.insert(s.cases).values({ id: caseId, patientId: pid(patientIdx), treatmentItemId: tiId, indication: ind, kit: KIT_FOR_INDICATION[ind], material, state: snap.state, reprintCount: snap.reprintCount, dueAt: iso(k === 0 ? at(0, 11, 30) : readyAt), sameDay: k === 0 ? true : sameDay, printJobId: jobId, meshAssetId: meshId, createdAt: iso(created) });
     for (const [n, ev] of events.entries()) await db.insert(s.caseEvents).values({ id: `ce_${caseId}_${n}`, caseId, type: ev.type, fromState: ev.from, toState: ev.to, actor: ev.type.startsWith("PRINT") || ev.type.endsWith("_DONE") ? "printer_sim" : "u_dentist", reason: ev.reason ?? null, at: iso(ev.at) });
     if (["delivered", "billed"].includes(snap.state)) {
       const cid = `clm_${k + 1}`, matCost = Math.round(RESIN_ML_PER_UNIT[ind] * RESIN_COST_CENTS_PER_ML);
