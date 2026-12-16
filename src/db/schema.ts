@@ -82,7 +82,36 @@ export const claims = sqliteTable("claims", {
   id: id(), patientId: text("patient_id").notNull(), caseId: text("case_id"), carrier: text("carrier").notNull(),
   status: text("status", { enum: ["draft", "submitted", "accepted", "rejected", "paid"] }).notNull(), narrative: text("narrative"),
   payload: text("payload"), createdAt: text("created_at").notNull(), rejectReason: text("reject_reason"),
+  dateOfService: text("date_of_service"), submittedAt: text("submitted_at"), appealDraft: text("appeal_draft"),
 });
+
+export const claimAttachments = sqliteTable("claim_attachments", {
+  id: id(), claimId: text("claim_id").notNull(), kind: text("kind", { enum: ["xray", "perio_chart"] }).notNull(),
+  ref: text("ref").notNull(), at: text("at").notNull(),
+}, (t) => [index("claim_attachments_claim_idx").on(t.claimId)]);
+
+// Versioned: a new row per verification, never updated, so an old estimate can be explained later.
+export const benefitSnapshots = sqliteTable("benefit_snapshots", {
+  id: id(), patientId: text("patient_id").notNull(), version: integer("version").notNull(), verifiedAt: text("verified_at").notNull(),
+  mode: text("mode", { enum: ["demo", "live"] }).notNull(), status: text("status", { enum: ["verified", "attention", "failed"] }).notNull(),
+  active: integer("active", { mode: "boolean" }).notNull(), annualMax: integer("annual_max_cents").notNull(), remaining: integer("remaining_cents").notNull(),
+  deductible: integer("deductible_cents").notNull(), deductibleMet: integer("deductible_met_cents").notNull(),
+  waitingMajorUntil: text("waiting_major_until"), issues: text("issues").notNull(), // JSON string[]
+}, (t) => [index("benefit_patient_idx").on(t.patientId, t.version)]);
+
+export const procedureHistory = sqliteTable("procedure_history", {
+  id: id(), patientId: text("patient_id").notNull(), cdtCode: text("cdt_code").notNull(), tooth: text("tooth"), performedAt: text("performed_at").notNull(),
+}, (t) => [index("procedure_history_patient_idx").on(t.patientId)]);
+
+export const clinicalNotes = sqliteTable("clinical_notes", {
+  id: id(), patientId: text("patient_id").notNull(), body: text("body").notNull(), author: text("author").notNull(),
+  createdAt: text("created_at").notNull(), signedAt: text("signed_at"), signedBy: text("signed_by"),
+});
+
+export const recalls = sqliteTable("recalls", {
+  id: id(), patientId: text("patient_id").notNull(), kind: text("kind").notNull(), dueDate: text("due_date").notNull(),
+  status: text("status", { enum: ["due", "contacted", "scheduled"] }).notNull(),
+}, (t) => [index("recalls_due_idx").on(t.status, t.dueDate)]);
 export const claimLines = sqliteTable("claim_lines", {
   id: id(), claimId: text("claim_id").notNull(), cdtCode: text("cdt_code").notNull(), tooth: text("tooth"), feeCents: integer("fee_cents").notNull(),
   materialCostCents: integer("material_cost_cents").notNull().default(0),

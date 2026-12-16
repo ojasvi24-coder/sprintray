@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { migrate } from "drizzle-orm/libsql/migrator";
 import type { Db } from "./client";
 import * as s from "./schema";
+import { seedDemoScenarios } from "./seedDemo";
 import { CASE_STATES, transition, type CaseEvent, type CaseSnapshot } from "@/domain/caseMachine";
 import { estimate, getCdt, type CdtCodeNumber } from "@/domain/cdt";
 import {
@@ -172,5 +173,7 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
       await db.insert(s.toothConditions).values({ id: `tc_${pid(i)}_${t}`, patientId: pid(i), tooth: t, kind: "existing", condition: pickOf(existing), recordedAt: iso(at(-30 - Math.floor(r() * 300), 10, 0)) });
     }
   }
+  // Scenario patients are picked from the end of the adult list, away from the hero.
+  await seedDemoScenarios(db, now, adultIdx.slice(-7).map(pid));
   return { patients: extract.patients.length, hero: pid(heroIdx), heroCase: "case_01" };
 }
