@@ -1,0 +1,173 @@
+
+ RUN  v4.1.12 C:/Users/ojasv/sprintray-practice/recon/React-Advanced-Odontogram
+
+ ❯ src/__tests__/spec-geometry.test.ts (15 tests | 2 failed) 1203ms
+     × was built from exactly these template bytes (the freshness guard) 101ms
+     × publishes the documents the index digests (no hand-edited coordinate) 30ms
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Error: useOdontogramUi must be used within an <OdontogramProvider>.
+    at useOdontogramUi (C:/Users/ojasv/sprintray-practice/recon/React-Advanced-Odontogram/src/OdontogramContext.tsx:371:11)
+    at OdontogramTopbar (C:/Users/ojasv/sprintray-practice/recon/React-Advanced-Odontogram/src/surfaces/OdontogramTopbar.tsx:56:7)
+    at renderWithHooks (C:\Users\ojasv\sprintray-practice\recon\React-Advanced-Odontogram\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (C:\Users\ojasv\sprintray-practice\recon\React-Advanced-Odontogram\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (C:\Users\ojasv\sprintray-practice\recon\React-Advanced-Odontogram\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (C:\Users\ojasv\sprintray-practice\recon\React-Advanced-Odontogram\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\ojasv\sprintray-practice\recon\React-Advanced-Odontogram\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\ojasv\sprintray-practice\recon\React-Advanced-Odontogram\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+    at invokeEventListeners (C:\Users\ojasv\sprintray-practice\recon\React-Advanced-Odontogram\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:296:3)
+    at HTMLUnknownElementImpl._dispatch (C:\Users\ojasv\sprintray-practice\recon\React-Advanced-Odontogram\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:243:9)
+Error: useOdontogramUi must be used within an <OdontogramProvider>.
+    at useOdontogramUi (C:/Users/ojasv/sprintray-practice/recon/React-Advanced-Odontogram/src/OdontogramContext.tsx:371:11)
+    at OdontogramTopbar (C:/Users/ojasv/sprintray-practice/recon/React-Advanced-Odontogram/src/surfaces/OdontogramTopbar.tsx:56:7)
+    at renderWithHooks (C:\Users\ojasv\sprintray-practice\recon\React-Advanced-Odontogram\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (C:\Users\ojasv\sprintray-practice\recon\React-Advanced-Odontogram\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (C:\Users\ojasv\sprintray-practice\recon\React-Advanced-Odontogram\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (C:\Users\ojasv\sprintray-practice\recon\React-Advanced-Odontogram\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (C:\Users\ojasv\sprintray-practice\recon\React-Advanced-Odontogram\node_modules\jsdom\lib\generated\idl\EventListener.js:26:30)
+    at innerInvokeEventListeners (C:\Users\ojasv\sprintray-practice\recon\React-Advanced-Odontogram\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+    at invokeEventListeners (C:\Users\ojasv\sprintray-practice\recon\React-Advanced-Odontogram\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:296:3)
+    at HTMLUnknownElementImpl._dispatch (C:\Users\ojasv\sprintray-practice\recon\React-Advanced-Odontogram\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:243:9)
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/__tests__/spec-geometry.test.ts > published geometry — it still describes the templates on disk > was built from exactly these template bytes (the freshness guard)
+AssertionError: the artwork changed under the published geometry — run: python3 tools/toothgen/build_geometry.py: expected [ '11', '12', '13', '14', …(36) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "11",
++   "12",
++   "13",
++   "14",
++   "14_occl",
++   "15",
++   "15_occl",
++   "16",
++   "16_occl",
++   "17",
++   "17_occl",
++   "18",
++   "18_occl",
++   "31",
++   "32",
++   "33",
++   "34",
++   "34_occl",
++   "35",
++   "35_occl",
++   "36",
++   "36_occl",
++   "37",
++   "37_occl",
++   "38",
++   "38_occl",
++   "51",
++   "52",
++   "53",
++   "54",
++   "54_occl",
++   "55",
++   "55_occl",
++   "71",
++   "72",
++   "73",
++   "74",
++   "74_occl",
++   "75",
++   "75_occl",
++ ]
+
+ ❯ src/__tests__/spec-geometry.test.ts:106:84
+    104|       if (sha !== entry.sourceSha256) stale.push(entry.template);
+    105|     }
+    106|     expect(stale, `the artwork changed under the published geometry — …
+       |                                                                                    ^
+    107|   });
+    108|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/__tests__/spec-geometry.test.ts > published geometry — it still describes the templates on disk > publishes the documents the index digests (no hand-edited coordinate)
+AssertionError: a published geometry file does not match its digest — run: python3 tools/toothgen/build_geometry.py: expected [ '11.json', '12.json', …(38) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "11.json",
++   "12.json",
++   "13.json",
++   "14.json",
++   "14_occl.json",
++   "15.json",
++   "15_occl.json",
++   "16.json",
++   "16_occl.json",
++   "17.json",
++   "17_occl.json",
++   "18.json",
++   "18_occl.json",
++   "31.json",
++   "32.json",
++   "33.json",
++   "34.json",
++   "34_occl.json",
++   "35.json",
++   "35_occl.json",
++   "36.json",
++   "36_occl.json",
++   "37.json",
++   "37_occl.json",
++   "38.json",
++   "38_occl.json",
++   "51.json",
++   "52.json",
++   "53.json",
++   "54.json",
++   "54_occl.json",
++   "55.json",
++   "55_occl.json",
++   "71.json",
++   "72.json",
++   "73.json",
++   "74.json",
++   "74_occl.json",
++   "75.json",
++   "75_occl.json",
++ ]
+
+ ❯ src/__tests__/spec-geometry.test.ts:119:90
+    117|       if (sha !== entry.sha256) tampered.push(entry.file);
+    118|     }
+    119|     expect(tampered, `a published geometry file does not match its dig…
+       |                                                                                          ^
+    120|   });
+    121|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed | 250 passed | 1 skipped (252)
+      Tests  2 failed | 2559 passed | 2 skipped (2563)
+   Start at  17:33:34
+   Duration  257.62s (transform 53.02s, setup 112.25s, import 114.67s, tests 834.24s, environment 574.81s)
+

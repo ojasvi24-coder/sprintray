@@ -1,0 +1,262 @@
+npm warn Unknown project config "auto-install-peers". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown project config "strict-peer-dependencies". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Packages: +517
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 517, reused 0, downloaded 21, added 15
+Progress: resolved 517, reused 0, downloaded 65, added 33
+Progress: resolved 517, reused 0, downloaded 111, added 56
+Progress: resolved 517, reused 0, downloaded 143, added 120
+Progress: resolved 517, reused 0, downloaded 195, added 141
+Progress: resolved 517, reused 0, downloaded 241, added 158
+Progress: resolved 517, reused 0, downloaded 270, added 170
+Progress: resolved 517, reused 0, downloaded 285, added 175
+Progress: resolved 517, reused 0, downloaded 317, added 187
+Progress: resolved 517, reused 0, downloaded 335, added 198
+Progress: resolved 517, reused 0, downloaded 375, added 211
+Progress: resolved 517, reused 0, downloaded 400, added 223
+Progress: resolved 517, reused 0, downloaded 427, added 230
+Progress: resolved 517, reused 0, downloaded 455, added 240
+Progress: resolved 517, reused 0, downloaded 467, added 244
+Progress: resolved 517, reused 0, downloaded 487, added 252
+Progress: resolved 517, reused 0, downloaded 512, added 267
+Progress: resolved 517, reused 0, downloaded 513, added 335
+Progress: resolved 517, reused 0, downloaded 514, added 430
+Progress: resolved 517, reused 0, downloaded 516, added 511
+Progress: resolved 517, reused 0, downloaded 516, added 516
+Progress: resolved 517, reused 0, downloaded 517, added 516
+Progress: resolved 517, reused 0, downloaded 517, added 517
+Progress: resolved 517, reused 0, downloaded 517, added 517, done
+
+devDependencies:
++ @arethetypeswrong/cli 0.18.5
++ @changesets/cli 2.31.0
++ @cosyte/bench 0.1.1
++ @cosyte/eslint-config 0.1.4
++ @cosyte/prettier-config 0.1.2
++ @cosyte/process 0.1.8
++ @cosyte/script-utils 0.1.17
++ @cosyte/test-utils 0.1.4
++ @cosyte/tsconfig 0.1.2
++ @cosyte/tsup-config 0.1.4
++ @cosyte/vitest-config 0.1.6
++ @stryker-mutator/core 10.1.1
++ @stryker-mutator/vitest-runner 10.1.1
++ @types/node 22.20.0
++ fast-check 4.10.2
++ simple-git-hooks 2.14.0
++ tsx 4.23.15
++ typescript 5.9.3
++ vite 8.3.6
++ vitest 5.1.0
+
+. prepare$ command -v simple-git-hooks >/dev/null 2>&1 && simple-git-hooks 1>&2 || true
+. prepare: The system cannot find the path specified.
+. prepare: Done
+╭ Warning ─────────────────────────────────────────────────────────────────────╮
+│                                                                              │
+│   Ignored build scripts: esbuild@0.28.2, simple-git-hooks@2.14.0.            │
+│   Run "pnpm approve-builds" to pick which dependencies should be allowed     │
+│   to run scripts.                                                            │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Done in 30.1s using pnpm v10.34.5
+npm warn Unknown project config "auto-install-peers". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown project config "strict-peer-dependencies". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cosyte/x12@0.2.1 test C:\Users\ojasv\sprintray-practice\recon\x12
+> cosyte-process test
+
+cosyte-process 0.1.8
+
+ RUN  v5.1.0 C:/Users/ojasv/sprintray-practice/recon/x12
+
+
+> @cosyte/x12@0.2.1 build C:\Users\ojasv\sprintray-practice\recon\x12
+> cosyte-process build
+
+cosyte-process 0.1.8
+[34mCLI[39m Building entry: {"index":"src/index.ts","parse":"src/parse.ts","arbitraries":"src/arbitraries/index.ts"}
+[34mCLI[39m Using tsconfig: tsconfig.json
+[34mCLI[39m tsup v9.0.0
+[34mCLI[39m Using tsup config: C:\Users\ojasv\sprintray-practice\recon\x12\tsup.config.ts
+[34mCLI[39m Target: es2023
+[34mCLI[39m Cleaning output folder
+[34mESM[39m Build start
+[34mCJS[39m Build start
+[34mDTS[39m Build start
+[34mCLI[39m Building entry: {"index":"src/index.ts","parse":"src/parse.ts","arbitraries":"src/arbitraries/index.ts"}
+[34mCLI[39m Using tsconfig: tsconfig.json
+[34mCLI[39m tsup v9.0.0
+[34mCLI[39m Using tsup config: C:\Users\ojasv\sprintray-practice\recon\x12\tsup.config.ts
+[34mCLI[39m Target: es2023
+[34mCLI[39m Cleaning output folder
+[34mESM[39m Build start
+[34mCJS[39m Build start
+[32mCJS[39m [1mdist\parse.cjs              [22m[32m3.59 KB[39m
+[32mCJS[39m [1mdist\arbitraries.cjs        [22m[32m18.83 KB[39m
+[32mCJS[39m [1mdist\chunk-T6JLM6QQ.cjs     [22m[32m148.95 KB[39m
+[32mCJS[39m [1mdist\index.cjs              [22m[32m550.47 KB[39m
+[32mCJS[39m [1mdist\parse.cjs.map          [22m[32m70.00 B[39m
+[32mCJS[39m [1mdist\arbitraries.cjs.map    [22m[32m62.14 KB[39m
+[32mCJS[39m [1mdist\chunk-T6JLM6QQ.cjs.map [22m[32m407.40 KB[39m
+[32mCJS[39m [1mdist\index.cjs.map          [22m[32m1.86 MB[39m
+[32mCJS[39m ⚡️ Build success in 4973ms
+[32mESM[39m [1mdist\parse.mjs              [22m[32m535.00 B[39m
+[32mESM[39m [1mdist\arbitraries.mjs        [22m[32m17.09 KB[39m
+[32mESM[39m [1mdist\chunk-76MN7P64.mjs     [22m[32m145.71 KB[39m
+[32mESM[39m [1mdist\index.mjs              [22m[32m520.08 KB[39m
+[32mESM[39m [1mdist\parse.mjs.map          [22m[32m70.00 B[39m
+[32mESM[39m [1mdist\arbitraries.mjs.map    [22m[32m62.01 KB[39m
+[32mESM[39m [1mdist\chunk-76MN7P64.mjs.map [22m[32m407.39 KB[39m
+[32mESM[39m [1mdist\index.mjs.map          [22m[32m1.85 MB[39m
+[32mESM[39m ⚡️ Build success in 4992ms
+[34mDTS[39m Build start
+ ❯ test/scripts/changelog-generation.test.ts (10 tests | 4 failed) 179ms
+   ❯ the shape that makes generated output land correctly (5)
+     × writes the new version section between the H1 and the archived history 27ms
+     × keeps every rule in this file true across two consecutive releases 24ms
+     × writes no version heading at all when the generator is off (the control) 20ms
+     × splits the header when prose follows the H1 (the negative control) 14ms
+[32mESM[39m [1m.vitest-cache\remit-core-code-combinations-dist\parse.mjs              [22m[32m535.00 B[39m
+[32mESM[39m [1m.vitest-cache\remit-core-code-combinations-dist\arbitraries.mjs        [22m[32m17.09 KB[39m
+[32mESM[39m [1m.vitest-cache\remit-core-code-combinations-dist\chunk-DKJSJCWR.mjs     [22m[32m145.71 KB[39m
+[32mESM[39m [1m.vitest-cache\remit-core-code-combinations-dist\index.mjs              [22m[32m520.08 KB[39m
+[32mESM[39m [1m.vitest-cache\remit-core-code-combinations-dist\parse.mjs.map          [22m[32m70.00 B[39m
+[32mESM[39m [1m.vitest-cache\remit-core-code-combinations-dist\chunk-DKJSJCWR.mjs.map [22m[32m407.43 KB[39m
+[32mESM[39m [1m.vitest-cache\remit-core-code-combinations-dist\arbitraries.mjs.map    [22m[32m62.02 KB[39m
+[32mESM[39m [1m.vitest-cache\remit-core-code-combinations-dist\index.mjs.map          [22m[32m1.85 MB[39m
+[32mESM[39m ⚡️ Build success in 6159ms
+[32mCJS[39m [1m.vitest-cache\remit-core-code-combinations-dist\parse.cjs              [22m[32m3.59 KB[39m
+[32mCJS[39m [1m.vitest-cache\remit-core-code-combinations-dist\arbitraries.cjs        [22m[32m18.83 KB[39m
+[32mCJS[39m [1m.vitest-cache\remit-core-code-combinations-dist\chunk-TJCZ36VA.cjs     [22m[32m148.95 KB[39m
+[32mCJS[39m [1m.vitest-cache\remit-core-code-combinations-dist\index.cjs              [22m[32m550.47 KB[39m
+[32mCJS[39m [1m.vitest-cache\remit-core-code-combinations-dist\parse.cjs.map          [22m[32m70.00 B[39m
+[32mCJS[39m [1m.vitest-cache\remit-core-code-combinations-dist\arbitraries.cjs.map    [22m[32m62.15 KB[39m
+[32mCJS[39m [1m.vitest-cache\remit-core-code-combinations-dist\chunk-TJCZ36VA.cjs.map [22m[32m407.44 KB[39m
+[32mCJS[39m [1m.vitest-cache\remit-core-code-combinations-dist\index.cjs.map          [22m[32m1.86 MB[39m
+[32mCJS[39m ⚡️ Build success in 6420ms
+[32mDTS[39m ⚡️ Build success in 10612ms
+[32mDTS[39m [1mdist\arbitraries.d.ts     [22m[32m9.78 KB[39m
+[32mDTS[39m [1mdist\index.d.ts           [22m[32m798.25 KB[39m
+[32mDTS[39m [1mdist\parse.d.ts           [22m[32m1.16 KB[39m
+[32mDTS[39m [1mdist\parse-BWQddUQl.d.ts  [22m[32m160.44 KB[39m
+[32mDTS[39m [1mdist\arbitraries.d.cts    [22m[32m9.78 KB[39m
+[32mDTS[39m [1mdist\index.d.cts          [22m[32m798.25 KB[39m
+[32mDTS[39m [1mdist\parse.d.cts          [22m[32m1.16 KB[39m
+[32mDTS[39m [1mdist\parse-BWQddUQl.d.cts [22m[32m160.44 KB[39m
+[32mDTS[39m ⚡️ Build success in 10426ms
+[32mDTS[39m [1m.vitest-cache\remit-core-code-combinations-dist\arbitraries.d.ts     [22m[32m9.78 KB[39m
+[32mDTS[39m [1m.vitest-cache\remit-core-code-combinations-dist\index.d.ts           [22m[32m798.25 KB[39m
+[32mDTS[39m [1m.vitest-cache\remit-core-code-combinations-dist\parse.d.ts           [22m[32m1.16 KB[39m
+[32mDTS[39m [1m.vitest-cache\remit-core-code-combinations-dist\parse-BWQddUQl.d.ts  [22m[32m160.44 KB[39m
+[32mDTS[39m [1m.vitest-cache\remit-core-code-combinations-dist\arbitraries.d.cts    [22m[32m9.78 KB[39m
+[32mDTS[39m [1m.vitest-cache\remit-core-code-combinations-dist\index.d.cts          [22m[32m798.25 KB[39m
+[32mDTS[39m [1m.vitest-cache\remit-core-code-combinations-dist\parse.d.cts          [22m[32m1.16 KB[39m
+[32mDTS[39m [1m.vitest-cache\remit-core-code-combinations-dist\parse-BWQddUQl.d.cts [22m[32m160.44 KB[39m
+[34mCLI[39m Building entry: {"index":"src/index.ts","parse":"src/parse.ts","arbitraries":"src/arbitraries/index.ts"}
+[34mCLI[39m Using tsconfig: tsconfig.json
+[34mCLI[39m tsup v9.0.0
+[34mCLI[39m Using tsup config: C:\Users\ojasv\sprintray-practice\recon\x12\tsup.config.ts
+[34mCLI[39m Target: es2023
+[34mCLI[39m Cleaning output folder
+[34mESM[39m Build start
+[34mCJS[39m Build start
+[34mDTS[39m Build start
+[32mESM[39m [1m.readme-dist\parse.mjs              [22m[32m535.00 B[39m
+[32mESM[39m [1m.readme-dist\chunk-76MN7P64.mjs     [22m[32m145.71 KB[39m
+[32mESM[39m [1m.readme-dist\arbitraries.mjs        [22m[32m17.09 KB[39m
+[32mESM[39m [1m.readme-dist\index.mjs              [22m[32m520.08 KB[39m
+[32mESM[39m [1m.readme-dist\parse.mjs.map          [22m[32m70.00 B[39m
+[32mESM[39m [1m.readme-dist\arbitraries.mjs.map    [22m[32m62.01 KB[39m
+[32mESM[39m [1m.readme-dist\chunk-76MN7P64.mjs.map [22m[32m407.39 KB[39m
+[32mESM[39m [1m.readme-dist\index.mjs.map          [22m[32m1.85 MB[39m
+[32mESM[39m ⚡️ Build success in 9872ms
+[32mCJS[39m [1m.readme-dist\parse.cjs              [22m[32m3.59 KB[39m
+[32mCJS[39m [1m.readme-dist\arbitraries.cjs        [22m[32m18.83 KB[39m
+[32mCJS[39m [1m.readme-dist\chunk-T6JLM6QQ.cjs     [22m[32m148.95 KB[39m
+[32mCJS[39m [1m.readme-dist\index.cjs              [22m[32m550.47 KB[39m
+[32mCJS[39m [1m.readme-dist\parse.cjs.map          [22m[32m70.00 B[39m
+[32mCJS[39m [1m.readme-dist\arbitraries.cjs.map    [22m[32m62.14 KB[39m
+[32mCJS[39m [1m.readme-dist\chunk-T6JLM6QQ.cjs.map [22m[32m407.40 KB[39m
+[32mCJS[39m [1m.readme-dist\index.cjs.map          [22m[32m1.86 MB[39m
+[32mCJS[39m ⚡️ Build success in 10794ms
+[32mDTS[39m ⚡️ Build success in 21264ms
+[32mDTS[39m [1m.readme-dist\arbitraries.d.ts     [22m[32m9.78 KB[39m
+[32mDTS[39m [1m.readme-dist\index.d.ts           [22m[32m798.25 KB[39m
+[32mDTS[39m [1m.readme-dist\parse.d.ts           [22m[32m1.16 KB[39m
+[32mDTS[39m [1m.readme-dist\parse-BWQddUQl.d.ts  [22m[32m160.44 KB[39m
+[32mDTS[39m [1m.readme-dist\arbitraries.d.cts    [22m[32m9.78 KB[39m
+[32mDTS[39m [1m.readme-dist\index.d.cts          [22m[32m798.25 KB[39m
+[32mDTS[39m [1m.readme-dist\parse.d.cts          [22m[32m1.16 KB[39m
+[32mDTS[39m [1m.readme-dist\parse-BWQddUQl.d.cts [22m[32m160.44 KB[39m
+(node:25204) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[stream memory] 240 MiB streamed, peak held 1.59 MiB, budget 24 MiB
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/scripts/changelog-generation.test.ts > the shape that makes generated output land correctly > writes the new version section between the H1 and the archived history
+Error: EPERM: operation not permitted, symlink 'C:\Users\ojasv\sprintray-practice\recon\x12\node_modules\prettier' -> 'C:\Users\ojasv\AppData\Local\Temp\x12-changelog-8RHq4E\node_modules\prettier'
+ ❯ runVersion test/scripts/changelog-generation.test.ts:173:3
+    171|   // than copies: pnpm's own `node_modules` entries are links already.
+    172|   mkdirSync(join(dir, "node_modules", "@cosyte"), { recursive: true });
+    173|   symlinkSync(join(REPO_ROOT, "node_modules", "prettier"), join(dir, "…
+       |   ^
+    174|   symlinkSync(
+    175|     join(REPO_ROOT, "node_modules", "@cosyte", "prettier-config"),
+ ❯ test/scripts/changelog-generation.test.ts:305:22
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  test/scripts/changelog-generation.test.ts > the shape that makes generated output land correctly > keeps every rule in this file true across two consecutive releases
+Error: EPERM: operation not permitted, symlink 'C:\Users\ojasv\sprintray-practice\recon\x12\node_modules\prettier' -> 'C:\Users\ojasv\AppData\Local\Temp\x12-changelog-IscGJ7\node_modules\prettier'
+ ❯ runVersion test/scripts/changelog-generation.test.ts:173:3
+    171|   // than copies: pnpm's own `node_modules` entries are links already.
+    172|   mkdirSync(join(dir, "node_modules", "@cosyte"), { recursive: true });
+    173|   symlinkSync(join(REPO_ROOT, "node_modules", "prettier"), join(dir, "…
+       |   ^
+    174|   symlinkSync(
+    175|     join(REPO_ROOT, "node_modules", "@cosyte", "prettier-config"),
+ ❯ test/scripts/changelog-generation.test.ts:351:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  test/scripts/changelog-generation.test.ts > the shape that makes generated output land correctly > writes no version heading at all when the generator is off (the control)
+Error: EPERM: operation not permitted, symlink 'C:\Users\ojasv\sprintray-practice\recon\x12\node_modules\prettier' -> 'C:\Users\ojasv\AppData\Local\Temp\x12-changelog-77FrEX\node_modules\prettier'
+ ❯ runVersion test/scripts/changelog-generation.test.ts:173:3
+    171|   // than copies: pnpm's own `node_modules` entries are links already.
+    172|   mkdirSync(join(dir, "node_modules", "@cosyte"), { recursive: true });
+    173|   symlinkSync(join(REPO_ROOT, "node_modules", "prettier"), join(dir, "…
+       |   ^
+    174|   symlinkSync(
+    175|     join(REPO_ROOT, "node_modules", "@cosyte", "prettier-config"),
+ ❯ test/scripts/changelog-generation.test.ts:385:22
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  test/scripts/changelog-generation.test.ts > the shape that makes generated output land correctly > splits the header when prose follows the H1 (the negative control)
+Error: EPERM: operation not permitted, symlink 'C:\Users\ojasv\sprintray-practice\recon\x12\node_modules\prettier' -> 'C:\Users\ojasv\AppData\Local\Temp\x12-changelog-jOhrx3\node_modules\prettier'
+ ❯ runVersion test/scripts/changelog-generation.test.ts:173:3
+    171|   // than copies: pnpm's own `node_modules` entries are links already.
+    172|   mkdirSync(join(dir, "node_modules", "@cosyte"), { recursive: true });
+    173|   symlinkSync(join(REPO_ROOT, "node_modules", "prettier"), join(dir, "…
+       |   ^
+    174|   symlinkSync(
+    175|     join(REPO_ROOT, "node_modules", "@cosyte", "prettier-config"),
+ ❯ test/scripts/changelog-generation.test.ts:417:22
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed | 173 passed (174)
+      Tests  4 failed | 7087 passed | 10 skipped (7101)
+   Start at  17:40:09
+   Duration  137.94s (tests 74%, import 13%, transform 9%, setup 3%, worker 1%)
+
+    Isolate  174 workers spawned · ~684ms startup each (spawn + environment, per file)
+             at least ~16.32s faster with isolate: false — reuses workers across files instead of one per file
+
+ ELIFECYCLE  Test failed. See above for more details.
+EXIT=1

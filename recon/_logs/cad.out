@@ -1,0 +1,97 @@
+
+added 408 packages in 37s
+
+> dq-dental-cad@0.0.0 test
+> vitest run
+
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mC:/Users/ojasv/sprintray-practice/recon/Dental-CAD-Designer[39m
+
+No test files found, exiting with code 0
+
+
+[30m[45m shared-types [49m[39m 
+
+[2minclude: [22m[33msrc/**/*.test.ts[39m
+[2mexclude:  [22m[33m**/node_modules/**[2m, [22m**/dist/**[2m, [22m**/cypress/**[2m, [22m**/.{idea,git,cache,output,temp}/**[2m, [22m**/{karma,rollup,webpack,vite,vitest,jest,ava,babel,nyc,cypress,tsup,build,eslint,prettier}.config.*[39m
+
+[30m[43m clinical-profiles [49m[39m 
+
+[2minclude: [22m[33msrc/**/*.test.ts[39m
+[2mexclude:  [22m[33m**/node_modules/**[2m, [22m**/dist/**[2m, [22m**/cypress/**[2m, [22m**/.{idea,git,cache,output,temp}/**[2m, [22m**/{karma,rollup,webpack,vite,vitest,jest,ava,babel,nyc,cypress,tsup,build,eslint,prettier}.config.*[39m
+
+[30m[45m traceability [49m[39m 
+
+[2minclude: [22m[33msrc/**/*.test.ts[39m
+[2mexclude:  [22m[33m**/node_modules/**[2m, [22m**/dist/**[2m, [22m**/cypress/**[2m, [22m**/.{idea,git,cache,output,temp}/**[2m, [22m**/{karma,rollup,webpack,vite,vitest,jest,ava,babel,nyc,cypress,tsup,build,eslint,prettier}.config.*[39m
+
+[30m[42m tooth-library [49m[39m 
+
+[2minclude: [22m[33msrc/**/*.test.ts[39m
+[2mexclude:  [22m[33m**/node_modules/**[2m, [22m**/dist/**[2m, [22m**/cypress/**[2m, [22m**/.{idea,git,cache,output,temp}/**[2m, [22m**/{karma,rollup,webpack,vite,vitest,jest,ava,babel,nyc,cypress,tsup,build,eslint,prettier}.config.*[39m
+
+[30m[43m kernel [49m[39m 
+
+[2minclude: [22m[33msrc/**/*.test.ts[39m
+[2mexclude:  [22m[33m**/node_modules/**[2m, [22m**/dist/**[2m, [22m**/cypress/**[2m, [22m**/.{idea,git,cache,output,temp}/**[2m, [22m**/{karma,rollup,webpack,vite,vitest,jest,ava,babel,nyc,cypress,tsup,build,eslint,prettier}.config.*[39m
+
+[30m[42m kernel-workers [49m[39m 
+
+[2minclude: [22m[33msrc/**/*.test.ts[39m
+[2mexclude:  [22m[33m**/node_modules/**[2m, [22m**/dist/**[2m, [22m**/cypress/**[2m, [22m**/.{idea,git,cache,output,temp}/**[2m, [22m**/{karma,rollup,webpack,vite,vitest,jest,ava,babel,nyc,cypress,tsup,build,eslint,prettier}.config.*[39m
+
+[30m[46m io [49m[39m 
+
+[2minclude: [22m[33msrc/**/*.test.ts[39m
+[2mexclude:  [22m[33m**/node_modules/**[2m, [22m**/dist/**[2m, [22m**/cypress/**[2m, [22m**/.{idea,git,cache,output,temp}/**[2m, [22m**/{karma,rollup,webpack,vite,vitest,jest,ava,babel,nyc,cypress,tsup,build,eslint,prettier}.config.*[39m
+
+[30m[46m cad-pipeline [49m[39m 
+
+[2minclude: [22m[33msrc/**/*.test.ts[39m
+[2mexclude:  [22m[33m**/node_modules/**[2m, [22m**/dist/**[2m, [22m**/cypress/**[2m, [22m**/.{idea,git,cache,output,temp}/**[2m, [22m**/{karma,rollup,webpack,vite,vitest,jest,ava,babel,nyc,cypress,tsup,build,eslint,prettier}.config.*[39m
+
+[30m[42m server [49m[39m 
+
+[2minclude: [22m[33msrc/**/*.test.ts[39m
+[2mexclude:  [22m[33m**/node_modules/**[2m, [22m**/dist/**[2m, [22m**/cypress/**[2m, [22m**/.{idea,git,cache,output,temp}/**[2m, [22m**/{karma,rollup,webpack,vite,vitest,jest,ava,babel,nyc,cypress,tsup,build,eslint,prettier}.config.*[39m
+
+[30m[42m client [49m[39m 
+
+[2minclude: [22m[33msrc/**/*.test.ts[39m
+[2mexclude:  [22m[33m**/node_modules/**[2m, [22m**/dist/**[2m, [22m**/cypress/**[2m, [22m**/.{idea,git,cache,output,temp}/**[2m, [22m**/{karma,rollup,webpack,vite,vitest,jest,ava,babel,nyc,cypress,tsup,build,eslint,prettier}.config.*[39m
+
+[30m[46m tooling [49m[39m 
+
+[2minclude: [22m[33meslint.boundaries.test.ts[39m
+[2mexclude:  [22m[33m**/node_modules/**[2m, [22m**/dist/**[2m, [22m**/cypress/**[2m, [22m**/.{idea,git,cache,output,temp}/**[2m, [22m**/{karma,rollup,webpack,vite,vitest,jest,ava,babel,nyc,cypress,tsup,build,eslint,prettier}.config.*[39m
+
+[30m[43m golden [49m[39m 
+
+[2minclude: [22m[33mtest/golden/**/*.test.ts[39m
+[2mexclude:  [22m[33m**/node_modules/**[2m, [22m**/dist/**[2m, [22m**/cypress/**[2m, [22m**/.{idea,git,cache,output,temp}/**[2m, [22m**/{karma,rollup,webpack,vite,vitest,jest,ava,babel,nyc,cypress,tsup,build,eslint,prettier}.config.*[39m
+
+[30m[45m client-dom (chromium) [49m[39m 
+
+[2minclude: [22m[33msrc/**/*.dom.test.tsx[39m
+[2mexclude:  [22m[33m**/node_modules/**[2m, [22m**/dist/**[2m, [22m**/cypress/**[2m, [22m**/.{idea,git,cache,output,temp}/**[2m, [22m**/{karma,rollup,webpack,vite,vitest,jest,ava,babel,nyc,cypress,tsup,build,eslint,prettier}.config.*[39m
+
+
+[31m⎯⎯⎯⎯⎯⎯[39m[1m[41m Unhandled Error [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+[31m[1mError[22m: spawnSync npx ENOENT[39m
+[90m [2m❯[22m Object.spawnSync node:internal/child_process:[2m1119:20[22m[39m
+[90m [2m❯[22m spawnSync node:child_process:[2m911:24[22m[39m
+[90m [2m❯[22m execFileSync node:child_process:[2m954:15[22m[39m
+[90m [2m❯[22m Object.setup apps/server/vitest.global-setup.ts:[2m15:41[22m[39m
+[90m [2m❯[22m TestProject._initializeGlobalSetup node_modules/vitest/dist/chunks/cli-api.DVe0nWUx.js:[2m7084:50[22m[39m
+[90m [2m❯[22m Vitest.initializeGlobalSetup node_modules/vitest/dist/chunks/cli-api.DVe0nWUx.js:[2m9734:35[22m[39m
+[90m [2m❯[22m node_modules/vitest/dist/chunks/cli-api.DVe0nWUx.js:[2m9646:5[22m[39m
+[90m [2m❯[22m Vitest.runFiles node_modules/vitest/dist/chunks/cli-api.DVe0nWUx.js:[2m9676:10[22m[39m
+[90m [2m❯[22m Vitest.start node_modules/vitest/dist/chunks/cli-api.DVe0nWUx.js:[2m9564:18[22m[39m
+[90m [2m❯[22m startVitest node_modules/vitest/dist/chunks/cli-api.DVe0nWUx.js:[2m10520:8[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[22m[39m
+[31m[1mSerialized Error:[22m[39m [90m{ errno: -4058, code: 'ENOENT', syscall: 'spawnSync npx', path: 'npx', spawnargs: [ 'prisma', 'migrate', 'deploy' ], error: Error: spawnSync npx ENOENT { errno: -4058, code: 'ENOENT', syscall: 'spawnSync npx', path: 'npx', spawnargs: [ 'prisma', 'migrate', 'deploy' ], error: [Circular], status: null, signal: null, output: null, pid: +0, stdout: undefined, stderr: undefined, stacks: [ { method: 'Object.spawnSync', file: 'node:internal/child_process', line: 1119, column: 20 }, { method: 'spawnSync', file: 'node:child_process', line: 911, column: 24 }, { method: 'execFileSync', file: 'node:child_process', line: 954, column: 15 }, { method: 'Object.setup', file: 'C:/Users/ojasv/sprintray-practice/recon/Dental-CAD-Designer/apps/server/vitest.global-setup.ts', line: 15, column: 41 }, { method: 'TestProject._initializeGlobalSetup', file: 'C:/Users/ojasv/sprintray-practice/recon/Dental-CAD-Designer/node_modules/vitest/dist/chunks/cli-api.DVe0nWUx.js', line: 7084, column: 50 }, { method: 'Vitest.initializeGlobalSetup', file: 'C:/Users/ojasv/sprintray-practice/recon/Dental-CAD-Designer/node_modules/vitest/dist/chunks/cli-api.DVe0nWUx.js', line: 9734, column: 35 }, { method: '', file: 'C:/Users/ojasv/sprintray-practice/recon/Dental-CAD-Designer/node_modules/vitest/dist/chunks/cli-api.DVe0nWUx.js', line: 9646, column: 5 }, { method: 'Vitest.runFiles', file: 'C:/Users/ojasv/sprintray-practice/recon/Dental-CAD-Designer/node_modules/vitest/dist/chunks/cli-api.DVe0nWUx.js', line: 9676, column: 10 }, { method: 'Vitest.start', file: 'C:/Users/ojasv/sprintray-practice/recon/Dental-CAD-Designer/node_modules/vitest/dist/chunks/cli-api.DVe0nWUx.js', line: 9564, column: 18 }, { method: 'startVitest', file: 'C:/Users/ojasv/sprintray-practice/recon/Dental-CAD-Designer/node_modules/vitest/dist/chunks/cli-api.DVe0nWUx.js', line: 10520, column: 8 } ] }, status: null, signal: null, output: null, pid: +0, stdout: undefined, stderr: undefined }[39m
+
+
+
+EXIT=1
