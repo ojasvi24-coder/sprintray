@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { users } from "@/db/schema";
-import { signToken, verifyToken } from "./token";
+import { signToken, verifyToken, MAX_SESSION_MS } from "./token";
 import type { Actor } from "./audit";
 import type { Role } from "./permissions";
 
@@ -17,7 +17,7 @@ export async function getActor(): Promise<(Actor & { homePath: string }) | null>
 }
 
 export async function startSession(userId: string) {
-  (await cookies()).set(COOKIE, signToken(userId), { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 12 * 3600 });
+  (await cookies()).set(COOKIE, signToken(userId), { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: MAX_SESSION_MS / 1000 });
 }
 export async function endSession() { (await cookies()).delete(COOKIE); }
 

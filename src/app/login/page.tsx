@@ -8,13 +8,15 @@ const ROLE_COPY: Record<string, string> = {
   lab_tech: "Print queue, wash, cure, QC.", manager: "Billing, claims, audit log.",
 };
 
-export default async function Login() {
+export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const timedOut = (await searchParams).error === "timeout";
   const staff = await getDb().select().from(users);
   return (
     <main className="mx-auto max-w-3xl p-6">
       <p className="text-sm text-muted">SprintRay Practice</p>
       <h1 className="text-[32px] font-bold mt-1">Pick a role to start the demo</h1>
       <p className="text-muted mt-2">Demo accounts are fictional staff. No password in demo mode.</p>
+      {timedOut && <p role="status" className="mt-4 rounded-sm border border-warn px-3 py-2 text-sm">You were signed out after a period of inactivity.</p>}
       <ul className="mt-6 grid gap-3 sm:grid-cols-2">
         {staff.map((u) => (
           <li key={u.id}>

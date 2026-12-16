@@ -10,7 +10,7 @@ export async function searchPatients(actor: Actor, q: string, limit = 20) {
   const term = `%${q.trim()}%`;
   const rows = await db.select({ id: patients.id, firstName: patients.firstName, lastName: patients.lastName, birthDate: patients.birthDate })
     .from(patients).where(q.trim() ? or(like(patients.lastName, term), like(patients.firstName, term)) : sql`1=1`).orderBy(patients.lastName).limit(limit);
-  await audit(db, actor, "search", "patient", undefined, `q="${q.trim()}" n=${rows.length}`);
+  await audit(db, actor, "search", "patient", undefined, `len=${q.trim().length} n=${rows.length}`); // never the text: it is usually a name
   return rows;
 }
 
