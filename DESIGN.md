@@ -6,7 +6,7 @@ Inspiration: sprintray.com (observed 2026-12-15; colors scraped at about 85 perc
 | Observed on sprintray.com | Decided by me |
 |---|---|
 | Black background, #141414 raised, #303132 secondary buttons, white text | Dark first; elevation scale #000, #0B0B0B, #141414, #1E1F20, #303132 |
-| Primary #CC0033, accent/link #FD0301 | Red only for primary action and errors/critical. Links use a lighter tint where #FD0301 on black fails small-text AA (to be measured) |
+| Primary #CC0033, accent/link #FD0301 | Red only for primary action and errors/critical. Measured (scripts/contrast.cjs): #CC0033 on black is 3.62:1, so it is never used for small text, only for button fills (white on #CC0033 is 5.81:1) and large text. #FD0301 on black is 5.19:1, so the observed link color passes AA and is kept |
 | Roboto, 16px body, 32px section headings | Type scale 12/14/16/20/24/32; tabular numbers for times and money |
 | 4px base unit, 4-5px radius, no shadows | Same; 44px minimum targets |
 | Short benefit-led copy | Same voice: "Crown ready by 11:42" not "Case status updated" |

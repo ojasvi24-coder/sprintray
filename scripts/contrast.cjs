@@ -1,0 +1,18 @@
+const L=h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=0.03928?v/12.92:((v+0.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+const cr=(a,b)=>{const[x,y]=[L(a),L(b)].sort((p,q)=>q-p);return ((x+.05)/(y+.05)).toFixed(2)};
+const t=(n,f,b)=>console.log(n.padEnd(34),cr(f,b),cr(f,b)>=4.5?'AA text':cr(f,b)>=3?'AA large/UI only':'FAIL');
+t('#CC0033 on #000 (brand red text)','#CC0033','#000000');
+t('#FD0301 on #000 (SprintRay link)','#FD0301','#000000');
+t('link #FF5A6E on #000','#FF5A6E','#000000');
+t('white on #CC0033 (primary button)','#FFFFFF','#CC0033');
+t('muted #A8ABAD on #000','#A8ABAD','#000000');
+t('muted #A8ABAD on #1E1F20','#A8ABAD','#1E1F20');
+t('progress #4DA3FF on #000','#4DA3FF','#000000');
+t('done #2FBF71 on #000','#2FBF71','#000000');
+t('warn #F2A93B on #000','#F2A93B','#000000');
+t('error #FF3B5C on #000','#FF3B5C','#000000');
+t('light: muted #55595C on #FFF','#55595C','#FFFFFF');
+t('light: link #B00028 on #FFF','#B00028','#FFFFFF');
+t('light: progress #0B63C4 on #FFF','#0B63C4','#FFFFFF');
+t('light: done #12804A on #FFF','#12804A','#FFFFFF');
+t('light: warn #8A5A00 on #FFF','#8A5A00','#FFFFFF');

@@ -4,3 +4,7 @@ recon/*/
 !recon/_logs/
 data/raw/
 .env*
+.next/
+coverage/
+*.db
+*.db-journal

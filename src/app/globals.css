@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/* Generated from src/design/tokens.ts by scripts/gen-css.ts. Do not hand edit colors. */
+:root, [data-theme="dark"] {
+  --bg:#000000; --surface:#0B0B0B; --raised:#141414; --overlay:#1E1F20; --border:#303132;
+  --text:#FFFFFF; --text-muted:#A8ABAD; --primary:#CC0033; --primary-text:#FFFFFF; --link:#FD0301;
+  --progress:#4DA3FF; --done:#2FBF71; --warn:#F2A93B; --error:#FF3B5C;
+}
+[data-theme="light"] {
+  --bg:#FFFFFF; --surface:#F6F6F7; --raised:#FFFFFF; --overlay:#EDEEEF; --border:#D5D7D9;
+  --text:#101112; --text-muted:#55595C; --primary:#CC0033; --primary-text:#FFFFFF; --link:#B00028;
+  --progress:#0B63C4; --done:#12804A; --warn:#8A5A00; --error:#B00028;
+}
+:root { --ease: cubic-bezier(0.2, 0, 0, 1); --radius: 4px; --touch: 44px; }
+
+@theme inline {
+  --color-bg: var(--bg); --color-surface: var(--surface); --color-raised: var(--raised);
+  --color-overlay: var(--overlay); --color-line: var(--border); --color-fg: var(--text);
+  --color-muted: var(--text-muted); --color-primary: var(--primary); --color-link: var(--link);
+  --color-progress: var(--progress); --color-done: var(--done); --color-warn: var(--warn); --color-danger: var(--error);
+  --font-sans: var(--font-roboto), system-ui, sans-serif;
+  --radius-sm: 4px; --radius-md: 5px;
+}
+html { background: var(--bg); color: var(--text); }
+body { font-family: var(--font-sans); font-size: 16px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+* { box-sizing: border-box; }
+:focus-visible { outline: 2px solid var(--progress); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+.skeleton { background: linear-gradient(90deg, var(--raised), var(--overlay), var(--raised)); background-size: 200% 100%; animation: sk 1.2s linear infinite; border-radius: var(--radius); }
+@keyframes sk { to { background-position: -200% 0; } }
