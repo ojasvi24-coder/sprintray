@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logout } from "@/app/login/actions";
 import { CommandPalette } from "./CommandPalette";
+import { ThemeToggle } from "./ThemeToggle";
 
 const LINKS = [
   { href: "/patients", label: "Patients" },
@@ -10,7 +11,7 @@ const LINKS = [
   { href: "/cases", label: "Cases" },
 ];
 
-export function AppNav({ name, role, homePath }: { name: string; role: string; homePath: string }) {
+export function AppNav({ name, role, homePath, theme }: { name: string; role: string; homePath: string; theme: "dark" | "light" }) {
   const path = usePathname();
   const link = "min-h-11 px-3 inline-flex items-center rounded-sm text-sm transition-colors duration-150 hover:bg-overlay";
   return (
@@ -25,6 +26,7 @@ export function AppNav({ name, role, homePath }: { name: string; role: string; h
         })}
         <div className="ml-auto flex items-center gap-2">
           <CommandPalette />
+          <ThemeToggle initial={theme} />
           <span className="text-sm text-muted hidden md:inline">{name} · <span className="capitalize">{role.replace("_", " ")}</span></span>
           <form action={logout}><button className={`${link} bg-overlay`}>Switch role</button></form>
         </div>

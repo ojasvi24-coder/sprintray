@@ -4,6 +4,7 @@ export const tokens = {
   space: { unit: 4 },
   radius: { sm: 4, md: 5 },
   touch: { min: 44 },
+  shadow: { card: "0 1px 2px rgb(0 0 0 / 0.12)" },
   type: { xs: 12, sm: 14, md: 16, lg: 20, xl: 24, xxl: 32 },
   motion: { fast: 150, base: 200, slow: 250, easing: "cubic-bezier(0.2, 0, 0, 1)" },
   dark: {

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { UPPER, LOWER, conditionTone, toothName, CONDITION_CHOICES, type ConditionTone } from "@/domain/teeth";
 import { CDT_CODES, type Estimate } from "@/domain/cdt";
+import { usd } from "@/domain/money";
 import { acceptAction, addConditionAction, planAction, removeConditionAction, removePlanAction } from "@/app/(app)/patients/[id]/actions";
 
 interface Cond { id: string; tooth: string; condition: string }
@@ -14,7 +15,6 @@ interface Props {
   pano: string | null; history: string[]; policy: { carrier: string; annualMax: number; usedYtd: number } | null;
 }
 
-const usd = (c: number) => `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const TONE: Record<ConditionTone, string> = { ok: "border-done text-done", warn: "border-warn text-warn", error: "border-danger text-danger", info: "border-progress text-progress", muted: "border-line text-muted" };
 
 export function ChartWorkspace(p: Props) {

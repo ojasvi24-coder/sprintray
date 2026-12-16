@@ -11,7 +11,7 @@
   --text:#101112; --text-muted:#55595C; --primary:#CC0033; --primary-text:#FFFFFF; --link:#B00028;
   --progress:#0B63C4; --done:#12804A; --warn:#8A5A00; --error:#B00028;
 }
-:root { --ease: cubic-bezier(0.2, 0, 0, 1); --radius: 4px; --touch: 44px; }
+:root { --ease: cubic-bezier(0.2, 0, 0, 1); --radius: 4px; --touch: 44px; --shadow-1: 0 1px 2px rgb(0 0 0 / 0.12); }
 
 @theme inline {
   --color-bg: var(--bg); --color-surface: var(--surface); --color-raised: var(--raised);
@@ -20,6 +20,7 @@
   --color-progress: var(--progress); --color-done: var(--done); --color-warn: var(--warn); --color-danger: var(--error);
   --font-sans: var(--font-roboto), system-ui, sans-serif;
   --radius-sm: 4px; --radius-md: 5px;
+  --shadow-card: var(--shadow-1);
 }
 html { background: var(--bg); color: var(--text); }
 body { font-family: var(--font-sans); font-size: 16px; line-height: 1.5; font-variant-numeric: tabular-nums; }
