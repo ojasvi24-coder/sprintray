@@ -19,27 +19,10 @@ Catalogue used: Uribe SE et al., J Dent Res 2024;103(13):1365-74, doi:10.1177/00
 | STS-Tooth | Not opened this phase | | unknown | unknown | | | | **Unverified. Not used** until checked. |
 | CTooth | Uribe list: CC BY-NC 4.0 | CBCT | NC | | | No | | Reject (NC, and CBCT is out of scope). |
 
-## Scan mesh decision (supersedes the gap note below)
-**Chosen: ProsthoObjects3D** (Lari, Zenodo 18488594, DOI 10.5281/zenodo.18488594, **CC BY 4.0**, published 2026-02-04). It was not in my first search. Full dental-arch STL scans from patients under fixed prosthodontic treatment (608 scans, 1,188 annotated restorations: crowns, endocrowns, scan bodies, healing abutments), with per-object tooth, quadrant and class annotations. That is the closest public match to a crown and implant workflow, and the license permits redistribution with attribution, so the repo stays permissive. The earlier candidates (FDI 16 NC-SA, Teeth3DS NC-ND) are no longer needed.
+## Scan meshes: generated in code, dataset not used
+All 3D meshes are synthetic and generated in code (`src/lib/mesh-fixtures`, deterministic from fixed seeds): a crown-like shape, a bridge-like shape, a cube, a deliberately broken mesh and a large (about 200,000 triangle) ring. No scan dataset ships in this repo.
 
-| Check | Result |
-|---|---|
-| License | CC BY 4.0 per Zenodo API (`license.id: cc-by-4.0`, `access_right: open`) |
-| Integrity | `601-650.zip` md5 `7cc8ebb961ba8cffb9a3bea63984ea00` equals the md5 on the Zenodo record |
-| Pulled | One archive, 142 MB, 8 scans (Zenodo ignores HTTP range requests, so no partial fetch). 7 are implant scan-body scans, 1 is an arch with 8 crowns. The archive has no single prepped-tooth crown scans; those live in the 1 GB+ archives |
-| Processing | Decimated 350k-950k to 40k triangles, recentred, GLB export, opaque ids, 5.6 MB total. Rendered and checked by eye: real arches, no faces or text |
-| Patient info | Scan numbers replaced by hashed ids; only class, tooth type, quadrant and tooth number kept. No ethics or anonymization statement is on the Zenodo record, but the files are cleaned arch surfaces with no photos or identifiers. Treat as unverified and say so |
-| Hero fit | Hero tooth FDI 36 is quadrant LL, tooth 6 in the dataset notation. Scan 602 has a scan body at LL6, so the hero case uses it |
-| Limit | The dataset numbers teeth 1 to 8 per quadrant from the midline (Palmer-style), not FDI. The loader converts for display |
-
-Reproduce: `python scripts/ingest_meshes.py data/raw/prostho/601-650.zip data/raw/prostho/MetaData.csv public/meshes src/data/meshes.json 40000` (needs `pip install trimesh fast-simplification`).
-
-## Scan mesh gap and recommendation (historical, before ProsthoObjects3D was found)
-No dataset found with full-arch intraoral scan meshes under a license that permits commercial use plus redistribution. The only mesh sets found are NC (FDI 16: NC-SA; Teeth3DS: NC-ND). Options:
-1. **Recommended:** generate original parametric dental arch and crown meshes in code (no license exposure, deterministic, unlimited cases in every workflow stage). Label them "synthetic demo mesh" in the UI.
-2. Use FDI 16 under NC-SA. Needs your decision. It makes the whole repo share-alike and non-commercial, which is awkward for a pitch to a company.
-
-I am proceeding with option 1 unless you say otherwise.
+**Evaluated and not used: ProsthoObjects3D** (Lari, Zenodo 18488594, CC BY 4.0). The license permits redistribution with attribution, but the scans come from real patients, the record states no consent, ethics or de-identification, and CC BY 4.0 does not license privacy rights. A demo that says "synthetic patients only" should not ship them. The earlier candidates (3Shape FDI 16: NC-SA, Teeth3DS: NC-ND) were rejected on license. See DECISIONS 18.
 
 ## Handling rules (for Phase 2)
 - Download script into gitignored `data/raw/`. Ship only 20-40 images and no raw archives.
@@ -53,6 +36,6 @@ I am proceeding with option 1 unless you say otherwise.
 | Synthea 100-patient CSV sample (MITRE; Apache-2.0 code, data "free from cost, privacy, and security restrictions" per synthea.mitre.org/downloads) | 30 patients extracted: name, birth date, sex, city, state, payer, up to 3 conditions, 3 medications, 2 allergies. SSN, driver's license, passport, street address and phone are dropped. | `data/seed/synthea-extract.json`; grep for ssn/passport/driver returns 0 |
 | DENTEX validation zip (CC BY 4.0, Zenodo 7812323) | 149.5 MB downloaded, 28 of 51 panoramics shipped | md5 matches Zenodo (b2a13267...). Edges cropped 4 percent left and bottom, metadata stripped (checked with sharp), ids opaque |
 | AlphaDent (Apache-2.0; ethics approval and written consent per arXiv 2507.22512) | 12 intraoral photos pulled from the 4.9 GB remote zip via HTTP range requests | Contact sheet reviewed: lips and cheeks only, no faces. Original filenames encode sex and age, so they are discarded |
-| Scan meshes | ProsthoObjects3D (CC BY 4.0), 8 full-arch scans from `601-650.zip` | See "Scan mesh decision" below. Replaces the earlier "no permissive mesh set exists" finding |
+| Scan meshes | None downloaded. Generated in code (`src/lib/mesh-fixtures`) | See "Scan meshes" above. ProsthoObjects3D was pulled earlier and removed |
 
 Unverified: AlphaDent image-level license beyond the repository and Hugging Face card; STS-Tooth not opened.
