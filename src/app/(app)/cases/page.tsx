@@ -1,13 +1,15 @@
-import { requireActor } from "@/auth/session";
-import { listCases } from "@/data/cases";
+import { requireActor } from "@/server/session";
+import { listCases } from "@/server/cases";
 import { CASE_STATES, stageLabel } from "@/domain/caseMachine";
 import Link from "next/link";
 import { LocalTime } from "@/components/LocalTime";
+import { getTimeZone } from "@/server/practice";
 
 export const dynamic = "force-dynamic";
 
 export default async function CasesPage() {
   const rows = await listCases(await requireActor());
+  const tz = await getTimeZone();
   const by = (s: string) => rows.filter((r) => r.state === s).sort((a, b) => (a.dueAt ?? "").localeCompare(b.dueAt ?? ""));
   return (
     <main className="mx-auto max-w-[1600px] p-4 md:p-6">
@@ -26,7 +28,7 @@ export default async function CasesPage() {
                     <p className="text-xs mt-1 flex gap-2 flex-wrap">
                       {r.sameDay && <span className="text-warn">Same day</span>}
                       {r.reprints > 0 && <span className="text-danger">{r.reprints} reprint{r.reprints > 1 ? "s" : ""}</span>}
-                      {r.dueAt && <span className="text-muted"><LocalTime iso={r.dueAt} /></span>}
+                      {r.dueAt && <span className="text-muted"><LocalTime tz={tz} iso={r.dueAt} /></span>}
                     </p>
                   </Link>
                 </li>

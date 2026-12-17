@@ -1,3 +1,3 @@
 import { RoleHome } from "@/components/RoleHome";
 export const dynamic = "force-dynamic";
-export default function Page() { return <RoleHome role="lab_tech" />; }
+export default function Page() { return <RoleHome home="/lab" />; }

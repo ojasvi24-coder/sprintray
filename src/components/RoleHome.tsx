@@ -1,29 +1,28 @@
 import { redirect } from "next/navigation";
-import { getActor } from "@/auth/session";
-import { can, type Role } from "@/auth/permissions";
-import { getToday } from "@/data/today";
-import { listCases } from "@/data/cases";
+import { can } from "@/lib/permissions";
+import { listCases } from "@/server/cases";
+import { requireActor } from "@/server/session";
+import { getToday } from "@/server/today";
 import { TodayBoard } from "./TodayBoard";
 import { EmptyState, PageHeader } from "./ui";
 
-const COPY: Record<Role, { title: string; sub: string }> = {
-  dentist: { title: "Your chair, your cases", sub: "What needs you next." },
-  front_desk: { title: "Today", sub: "Clear these before the patients arrive." },
-  lab_tech: { title: "Print queue", sub: "What to print next, what is curing, what is ready." },
-  manager: { title: "Practice health", sub: "Money at risk and work waiting." },
+const COPY = {
+  "/dentist": { title: "Your chair, your cases", sub: "What needs you next." },
+  "/front-desk": { title: "Today", sub: "Clear these before the patients arrive." },
+  "/lab": { title: "Print queue", sub: "What to print next, what is curing, what is ready." },
+  "/manager": { title: "Practice health", sub: "Money at risk and work waiting." },
 };
 
-export async function RoleHome({ role }: { role: Role }) {
-  const actor = await getActor();
-  if (!actor) redirect("/login");
-  if (actor.role !== role) redirect(actor.homePath);
-  const lab = role === "lab_tech";
+export async function RoleHome({ home }: { home: keyof typeof COPY }) {
+  const actor = await requireActor();
+  if (actor.homePath !== home) redirect(actor.homePath);
+  const lab = !can(actor.role, "patient.read");
   const sections = lab ? [] : await getToday(actor);
   const open = lab ? (await listCases(actor)).filter((c) => !["delivered", "billed"].includes(c.state)) : [];
   return (
     <main className="mx-auto max-w-6xl p-6">
-      <PageHeader title={COPY[role].title} sub={COPY[role].sub} />
-      {!lab && <TodayBoard sections={sections} canVerify={can(role, "eligibility.verify")} canSign={can(role, "chart.write")} />}
+      <PageHeader title={COPY[home].title} sub={COPY[home].sub} />
+      {!lab && <TodayBoard sections={sections} canVerify={can(actor.role, "eligibility.verify")} canSign={can(actor.role, "clinical.write")} />}
       {lab && (
         <ul className="mt-6 divide-y divide-line rounded-md border border-line bg-raised">
           {open.map((c) => (

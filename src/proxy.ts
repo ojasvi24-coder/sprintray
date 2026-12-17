@@ -1,24 +1,29 @@
-import { NextResponse, type NextRequest } from "next/server";
-import { refreshToken, MAX_SESSION_MS } from "@/auth/token";
+import NextAuth from "next-auth";
+import { NextResponse } from "next/server";
+import { authConfig } from "@/auth.config";
+import { can, routePermission } from "@/lib/permissions";
 
-// Session gate and idle timeout. Each request by a live session pushes the idle deadline out.
-// Authorization is still checked server side, per permission, in the data layer.
-export function proxy(req: NextRequest) {
+const { auth } = NextAuth(authConfig);
+const OPEN = ["/login", "/api/auth", "/_next", "/imaging", "/favicon.ico", "/privacy", "/credits", "/api/v1/cron/"]; // cron checks its own secret
+const FORBIDDEN = `<!doctype html><html lang="en"><meta charset="utf-8"><title>403</title><body style="font-family:system-ui;padding:2rem"><h1>403</h1><p>Your role cannot open this page.</p><p><a href="/">Back to your home screen</a></p>`;
+
+// Session gate, plus a real 403 for whole sections a role may not open. The data layer checks every call again.
+export default auth((req) => {
   const { pathname } = req.nextUrl;
-  // Cron routes check their own bearer secret.
-  const open = pathname.startsWith("/login") || pathname.startsWith("/_next") || pathname.startsWith("/imaging") || pathname === "/favicon.ico" || pathname === "/privacy" || pathname === "/credits" || pathname.startsWith("/api/v1/cron/");
-  if (open) return NextResponse.next();
-  const current = req.cookies.get("sp_session")?.value;
-  const next = refreshToken(current);
-  if (!next) {
-    const res = pathname.startsWith("/api/")
-      ? NextResponse.json({ error: "unauthenticated" }, { status: 401 })
-      : NextResponse.redirect(new URL(current ? "/login?error=timeout" : "/login", req.url));
-    if (current) res.cookies.delete("sp_session");
-    return res;
+  if (OPEN.some((p) => pathname.startsWith(p))) return NextResponse.next();
+  const api = pathname.startsWith("/api/");
+  const user = req.auth?.user;
+  if (!user) {
+    if (api) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
+    const stale = req.cookies.getAll().some((c) => c.name.endsWith("authjs.session-token"));
+    return NextResponse.redirect(new URL(stale ? "/login?error=timeout" : "/login", req.url));
   }
-  const res = NextResponse.next();
-  res.cookies.set("sp_session", next, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: MAX_SESSION_MS / 1000 });
-  return res;
-}
+  const need = routePermission(pathname);
+  if (need && !can(user.role, need)) {
+    return api
+      ? NextResponse.json({ error: "forbidden" }, { status: 403 })
+      : new NextResponse(FORBIDDEN, { status: 403, headers: { "content-type": "text/html; charset=utf-8" } });
+  }
+  return NextResponse.next();
+});
 export const config = { matcher: ["/((?!_next/static|_next/image).*)"] };

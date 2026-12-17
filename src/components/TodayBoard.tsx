@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { recallContactedAction, signNoteAction, verifyUpcomingAction } from "@/app/(app)/today-actions";
-import type { TodaySection } from "@/data/today";
+import type { TodaySection } from "@/server/today";
 import { useAction } from "./useAction";
 import { Badge, Card, DemoBadge, EmptyState, btnPrimary, btnSecondary } from "./ui";
 

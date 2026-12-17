@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireActor } from "@/auth/session";
-import { can } from "@/auth/permissions";
-import { getClaim } from "@/data/claims";
+import { requireActor } from "@/server/session";
+import { can } from "@/lib/permissions";
+import { getClaim } from "@/server/claims";
 import { ClaimWorkspace } from "@/components/ClaimWorkspace";
 import { DemoBadge, PageHeader } from "@/components/ui";
 import { getCdt } from "@/domain/cdt";

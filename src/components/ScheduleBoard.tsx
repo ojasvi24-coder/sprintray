@@ -3,25 +3,27 @@ import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { findConflict, isActive, SNAP_MIN, snapMinutes, type Slot } from "@/domain/schedule";
 import { moveAppointmentAction } from "@/app/(app)/schedule/actions";
+import { addDays, formatDay, formatTime, zonedParts, zonedToUtc } from "@/domain/time";
 
 interface Appt { id: string; patientId: string; patient: string; providerId: string; operatoryId: string; startsAt: string; endsAt: string; kind: string; status: string; caseId: string | null; benefitAlert?: string | null }
-interface Props { operatories: { id: string; name: string }[]; providers: Record<string, string>; appointments: Appt[]; canWrite: boolean }
+interface Props { operatories: { id: string; name: string }[]; providers: Record<string, string>; appointments: Appt[]; canWrite: boolean; timeZone: string }
 
 const subscribeNone = () => () => {};
 const START_H = 8, END_H = 18, HOUR_PX = 80;
 const HEIGHT = (END_H - START_H) * HOUR_PX;
-const minsOfDay = (d: Date) => d.getHours() * 60 + d.getMinutes();
-const fmt = (d: Date) => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 const STATUS: Record<string, string> = {
-  scheduled: "border-line bg-raised", checked_in: "border-progress bg-raised", in_progress: "border-done bg-raised", completed: "border-line bg-surface opacity-60",
+  scheduled: "border-line bg-raised", confirmed: "border-link bg-raised", checked_in: "border-progress bg-raised", in_progress: "border-done bg-raised", completed: "border-line bg-surface opacity-60",
   no_show: "border-dashed border-line bg-surface opacity-50 line-through", cancelled: "border-dashed border-line bg-surface opacity-50 line-through", rescheduled: "border-dashed border-line bg-surface opacity-50",
 };
 
-export function ScheduleBoard({ operatories, providers, appointments, canWrite }: Props) {
+export function ScheduleBoard({ operatories, providers, appointments, canWrite, timeZone }: Props) {
   const router = useRouter();
-  const mounted = useSyncExternalStore(subscribeNone, () => true, () => false); // schedule is rendered in the viewer's timezone, so not on the server
-  const [day, setDay] = useState<Date>(() => { const t = new Date(); t.setHours(0, 0, 0, 0); return t; });
+  // Everything on the grid is read on the practice's clock, wherever the viewer is.
+  const minsOfDay = (at: Date | string) => zonedParts(at, timeZone).minutes;
+  const dateOf = (at: Date | string) => zonedParts(at, timeZone).date;
+  const fmt = (at: Date | string) => formatTime(at, timeZone);
+  const mounted = useSyncExternalStore(subscribeNone, () => true, () => false); // the grid depends on the current time, so it renders in the browser
+  const [day, setDay] = useState(() => dateOf(new Date()));
   // Moves made here are layered over the server data; once persisted they agree with it.
   const [moved, setMoved] = useState<Record<string, Partial<Appt>>>({});
   const appts = useMemo(() => appointments.map((a) => (moved[a.id] ? { ...a, ...moved[a.id] } : a)), [appointments, moved]);
@@ -38,15 +40,19 @@ export function ScheduleBoard({ operatories, providers, appointments, canWrite }
   const drag = useRef<{ id: string; x0: number; y0: number; opIdx0: number; min0: number; moved: boolean } | null>(null);
 
 
-  const todays = useMemo(() => appts.filter((a) => sameDay(new Date(a.startsAt), day)), [appts, day]);
+  const todays = useMemo(() => appts.filter((a) => zonedParts(a.startsAt, timeZone).date === day), [appts, day, timeZone]);
   const slots: Slot[] = appts;
   const opIndex = (id: string) => Math.max(0, operatories.findIndex((o) => o.id === id));
 
   const placement = (a: Appt, opIdx: number, startMin: number) => {
-    const d = new Date(day); d.setHours(0, 0, 0, 0); d.setMinutes(startMin);
+    const d = zonedToUtc(day, startMin, timeZone);
     const dur = new Date(a.endsAt).getTime() - new Date(a.startsAt).getTime();
     return { id: a.id, operatoryId: operatories[opIdx].id, providerId: a.providerId, startsAt: d.toISOString(), endsAt: new Date(d.getTime() + dur).toISOString(), status: a.status } satisfies Slot;
   };
+
+  // A dropped connection must roll back too, not leave the optimistic position on screen.
+  const send = (id: string, operatoryId: string, startsAt: string) =>
+    moveAppointmentAction(id, operatoryId, startsAt).catch(() => ({ ok: false as const, error: "Could not save the move. Check your connection and try again." }));
 
   async function commit(a: Appt, opIdx: number, startMin: number) {
     const cand = placement(a, opIdx, startMin);
@@ -56,14 +62,14 @@ export function ScheduleBoard({ operatories, providers, appointments, canWrite }
     if (cand.operatoryId === a.operatoryId && cand.startsAt === a.startsAt) return;
     setErr(null);
     patch(a.id, { operatoryId: cand.operatoryId, startsAt: cand.startsAt, endsAt: cand.endsAt }); // optimistic
-    const r = await moveAppointmentAction(a.id, cand.operatoryId, cand.startsAt);
-    if (!r.ok) { patch(a.id, prev); setErr(r.error); return; }
+    const r = await send(a.id, cand.operatoryId, cand.startsAt);
+    if (!r.ok) { patch(a.id, prev); setErr(r.error); return; } // roll back
     setToast({
-      msg: `Moved ${a.patient} to ${operatories[opIdx].name}, ${fmt(new Date(cand.startsAt))}`,
+      msg: `Moved ${a.patient} to ${operatories[opIdx].name}, ${fmt(cand.startsAt)}`,
       undo: async () => {
         patch(a.id, prev);
         setToast(null);
-        const u = await moveAppointmentAction(a.id, prev.operatoryId, prev.startsAt);
+        const u = await send(a.id, prev.operatoryId, prev.startsAt);
         if (!u.ok) { setErr(u.error); patch(a.id, { operatoryId: cand.operatoryId, startsAt: cand.startsAt, endsAt: cand.endsAt }); }
       },
     });
@@ -74,7 +80,7 @@ export function ScheduleBoard({ operatories, providers, appointments, canWrite }
   const onPointerDown = (e: React.PointerEvent, a: Appt) => {
     if (!draggable(a) || e.button !== 0) return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    drag.current = { id: a.id, x0: e.clientX, y0: e.clientY, opIdx0: opIndex(a.operatoryId), min0: minsOfDay(new Date(a.startsAt)), moved: false };
+    drag.current = { id: a.id, x0: e.clientX, y0: e.clientY, opIdx0: opIndex(a.operatoryId), min0: minsOfDay(a.startsAt), moved: false };
   };
   const onPointerMove = (e: React.PointerEvent, a: Appt) => {
     const d = drag.current; if (!d || d.id !== a.id) return;
@@ -96,7 +102,7 @@ export function ScheduleBoard({ operatories, providers, appointments, canWrite }
 
   const onKey = (e: React.KeyboardEvent, a: Appt) => {
     if (grab === a.id) {
-      const g = ghostRef.current ?? { id: a.id, opIdx: opIndex(a.operatoryId), start: minsOfDay(new Date(a.startsAt)), bad: false };
+      const g = ghostRef.current ?? { id: a.id, opIdx: opIndex(a.operatoryId), start: minsOfDay(a.startsAt), bad: false };
       let { opIdx, start } = g;
       if (e.key === "ArrowUp") start -= SNAP_MIN; else if (e.key === "ArrowDown") start += SNAP_MIN;
       else if (e.key === "ArrowLeft") opIdx -= 1; else if (e.key === "ArrowRight") opIdx += 1;
@@ -106,24 +112,24 @@ export function ScheduleBoard({ operatories, providers, appointments, canWrite }
       e.preventDefault();
       opIdx = Math.min(operatories.length - 1, Math.max(0, opIdx)); start = Math.min(END_H * 60 - 15, Math.max(START_H * 60, start));
       setGhost({ id: a.id, opIdx, start, bad: !!findConflict(slots, placement(a, opIdx, start)) });
-    } else if (e.key === " " && draggable(a)) { e.preventDefault(); setGrab(a.id); setGhost({ id: a.id, opIdx: opIndex(a.operatoryId), start: minsOfDay(new Date(a.startsAt)), bad: false }); }
+    } else if (e.key === " " && draggable(a)) { e.preventDefault(); setGrab(a.id); setGhost({ id: a.id, opIdx: opIndex(a.operatoryId), start: minsOfDay(a.startsAt), bad: false }); }
     else if (e.key === "Enter") router.push(`/patients/${a.patientId}`);
   };
 
   if (!mounted) return <div className="mt-5 skeleton h-[480px]" aria-label="Loading schedule" />;
 
   const now = new Date();
-  const nowTop = sameDay(now, day) && minsOfDay(now) >= START_H * 60 && minsOfDay(now) <= END_H * 60 ? ((minsOfDay(now) - START_H * 60) / 60) * HOUR_PX : null;
-  const shift = (n: number) => setDay((d) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; });
+  const nowTop = dateOf(now) === day && minsOfDay(now) >= START_H * 60 && minsOfDay(now) <= END_H * 60 ? ((minsOfDay(now) - START_H * 60) / 60) * HOUR_PX : null;
+  const shift = (n: number) => setDay((d) => addDays(d, n));
   const btn = "min-h-11 px-4 rounded-sm bg-overlay text-sm transition-colors duration-150 hover:bg-line";
 
   return (
     <div className="mt-4">
       <div className="flex flex-wrap items-center gap-2">
         <button className={btn} onClick={() => shift(-1)} aria-label="Previous day">‹</button>
-        <button className={btn} onClick={() => { const t = new Date(); t.setHours(0, 0, 0, 0); setDay(t); }}>Today</button>
+        <button className={btn} onClick={() => setDay(dateOf(new Date()))}>Today</button>
         <button className={btn} onClick={() => shift(1)} aria-label="Next day">›</button>
-        <h2 className="ml-2 font-medium" aria-live="polite">{day.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</h2>
+        <h2 className="ml-2 font-medium" aria-live="polite">{formatDay(day)}</h2>
         <span className="text-sm text-muted ml-auto">{todays.filter((a) => isActive(a.status)).length} active · {todays.length - todays.filter((a) => isActive(a.status)).length} cancelled or missed</span>
       </div>
       {err && <p role="alert" className="mt-3 text-danger text-sm">{err}</p>}
@@ -136,7 +142,7 @@ export function ScheduleBoard({ operatories, providers, appointments, canWrite }
           })}
           <div className="relative" style={{ height: HEIGHT }}>
             {Array.from({ length: END_H - START_H }, (_, i) => (
-              <span key={i} className="absolute right-2 text-xs text-muted -translate-y-1/2" style={{ top: i * HOUR_PX }}>{new Date(2000, 0, 1, START_H + i).toLocaleTimeString([], { hour: "numeric" })}</span>
+              <span key={i} className="absolute right-2 text-xs text-muted -translate-y-1/2" style={{ top: i * HOUR_PX }}>{((START_H + i + 11) % 12) + 1} {START_H + i < 12 ? "AM" : "PM"}</span>
             ))}
           </div>
           <div ref={cols} className="relative border-l border-line" style={{ gridColumn: `span ${operatories.length}`, height: HEIGHT }}>
@@ -148,7 +154,7 @@ export function ScheduleBoard({ operatories, providers, appointments, canWrite }
               const s = new Date(a.startsAt), e = new Date(a.endsAt);
               const g = ghost?.id === a.id ? ghost : null;
               const opIdx = g ? g.opIdx : opIndex(a.operatoryId);
-              const top = (((g ? g.start : minsOfDay(s)) - START_H * 60) / 60) * HOUR_PX;
+              const top = (((g ? g.start : minsOfDay(a.startsAt)) - START_H * 60) / 60) * HOUR_PX;
               const h = Math.max(36, ((e.getTime() - s.getTime()) / 36e5) * HOUR_PX - 2);
               const can = draggable(a);
               return (

@@ -1,19 +1,30 @@
 "use server";
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
-import { getDb } from "@/db/client";
-import { users } from "@/db/schema";
-import { startSession, endSession } from "@/auth/session";
-import { audit } from "@/auth/audit";
-import type { Role } from "@/auth/permissions";
+import { AuthError } from "next-auth";
+import { z } from "zod";
+import { signIn, signOut } from "@/auth";
+import { DEMO_PASSWORD, DEMO_USERS, demoMode } from "@/lib/demo";
 
-// Demo auth: one-click sign in as a seeded fictional staff member. Not production auth (DECISIONS.md #12).
-export async function loginAs(formData: FormData) {
-  const uid = String(formData.get("userId") ?? "");
-  const [u] = await getDb().select().from(users).where(eq(users.id, uid));
-  if (!u) redirect("/login?error=unknown");
-  await startSession(u.id);
-  await audit(getDb(), { id: u.id, role: u.role as Role, name: u.name }, "login", "session");
-  redirect(u.homePath);
+const demoKey = z.enum(DEMO_USERS.map((u) => u.key) as [string, ...string[]]);
+
+async function enter(email: string, password: string, redirectTo: string) {
+  try { await signIn("credentials", { email, password, redirectTo }); }
+  catch (e) {
+    if (e instanceof AuthError) redirect("/login?error=credentials");
+    throw e; // the success redirect is thrown too
+  }
 }
-export async function logout() { await endSession(); redirect("/login"); }
+
+export async function login(formData: FormData) {
+  await enter(String(formData.get("email") ?? "").trim(), String(formData.get("password") ?? ""), "/");
+}
+
+/** Demo only: one click signs in as the seeded user for a role. */
+export async function signInAs(formData: FormData) {
+  const key = demoKey.safeParse(formData.get("user"));
+  if (!demoMode() || !key.success) redirect("/login");
+  const u = DEMO_USERS.find((x) => x.key === key.data)!;
+  await enter(u.email, DEMO_PASSWORD, u.homePath);
+}
+
+export async function logout() { await signOut({ redirectTo: "/login" }); }

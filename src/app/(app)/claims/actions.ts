@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { attachRecord, decideAppeal, draftAppeal, saveNarrative, setSurfaces, submitClaim } from "@/data/claims";
-import { runAction } from "@/auth/action";
+import { attachRecord, decideAppeal, draftAppeal, saveNarrative, setSurfaces, submitClaim } from "@/server/claims";
+import { runAction } from "@/server/action";
 import type { Attachment } from "@/domain/claimRules";
 
 const done = () => revalidatePath("/claims", "layout");

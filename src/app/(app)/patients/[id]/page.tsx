@@ -1,18 +1,19 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireActor } from "@/auth/session";
-import { can } from "@/auth/permissions";
-import { getChart } from "@/data/chart";
-import { getPatient } from "@/data/patients";
+import { requireActor } from "@/server/session";
+import { can } from "@/lib/permissions";
+import { getChart } from "@/server/chart";
+import { getPatient } from "@/server/patients";
 import { ChartWorkspace } from "@/components/ChartWorkspace";
 import { Badge, DemoBadge } from "@/components/ui";
 import { usd } from "@/domain/money";
+import { isId } from "@/server/validate";
 
 export const dynamic = "force-dynamic";
 
 export default async function PatientPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!/^pt_\d{2,6}$/.test(id)) notFound();
+  if (!isId(id)) notFound();
   const actor = await requireActor();
   const chart = await getChart(actor, id);
   if (!chart) notFound();
@@ -46,7 +47,7 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
         patientId={id} conditions={chart.conditions.map((c) => ({ id: c.id, tooth: c.tooth, condition: c.condition }))}
         plan={chart.plan.map((i) => ({ id: i.id, tooth: i.tooth, cdtCode: i.cdtCode, label: i.label, status: i.status, feeCents: i.feeCents, estimate: i.estimate }))}
         cases={chart.cases.map((c) => ({ id: c.id, indication: c.indication, state: c.state }))}
-        canWrite={can(actor.role, "chart.write")} showMoney={can(actor.role, "patient.insurance.read")}
+        canWrite={can(actor.role, "clinical.write")} showMoney={can(actor.role, "patient.insurance.read")}
         pano={chart.pano?.src ?? null} history={other.map((m) => m.label)}
         policy={policy ? { carrier: policy.carrier, annualMax: policy.annualMax, usedYtd: policy.usedYtd } : null}
       />

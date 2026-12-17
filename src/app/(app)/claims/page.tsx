@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { requireActor } from "@/auth/session";
-import { listClaims, CLAIM_PAGE } from "@/data/claims";
+import { requireActor } from "@/server/session";
+import { listClaims, CLAIM_PAGE } from "@/server/claims";
 import { Badge, DemoBadge, EmptyState, PageHeader, btnSecondary, type Tone } from "@/components/ui";
 import { usd } from "@/domain/money";
 

@@ -1,6 +1,6 @@
-import { requireActor } from "@/auth/session";
-import { can } from "@/auth/permissions";
-import { getScheduleWindow } from "@/data/schedule";
+import { requireActor } from "@/server/session";
+import { can } from "@/lib/permissions";
+import { getScheduleWindow } from "@/server/schedule";
 import { ScheduleBoard } from "@/components/ScheduleBoard";
 
 export const dynamic = "force-dynamic";

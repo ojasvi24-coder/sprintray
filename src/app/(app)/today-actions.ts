@@ -1,8 +1,8 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { runAction } from "@/auth/action";
-import { verifyUpcoming } from "@/data/eligibility";
-import { markRecallContacted, signNote } from "@/data/today";
+import { runAction } from "@/server/action";
+import { verifyUpcoming } from "@/server/eligibility";
+import { markRecallContacted, signNote } from "@/server/today";
 
 const done = () => revalidatePath("/", "layout");
 

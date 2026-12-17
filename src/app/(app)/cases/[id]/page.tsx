@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
-import { requireActor } from "@/auth/session";
-import { getCase } from "@/data/cases";
+import { requireActor } from "@/server/session";
+import { getCase } from "@/server/cases";
 import { CASE_STATES, stageLabel } from "@/domain/caseMachine";
 import { MATERIAL_FOR_INDICATION, PRINT_MINUTES, WASH_MINUTES, CURE_MINUTES } from "@/domain/config";
 import { getCdt } from "@/domain/cdt";
@@ -8,15 +8,20 @@ import { MeshViewer } from "@/components/MeshViewer";
 import { CaseActions } from "@/components/CaseActions";
 import Link from "next/link";
 import { LocalTime } from "@/components/LocalTime";
+import { can } from "@/lib/permissions";
+import { getTimeZone } from "@/server/practice";
+import { isId } from "@/server/validate";
 
 export const dynamic = "force-dynamic";
 const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
 
 export default async function CasePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!/^case_[\w]{2,12}$/.test(id)) notFound();
-  const d = await getCase(await requireActor(), id);
+  if (!isId(id)) notFound();
+  const actor = await requireActor();
+  const d = await getCase(actor, id);
   if (!d) notFound();
+  const tz = await getTimeZone();
   const c = d.case, idx = CASE_STATES.indexOf(c.state as (typeof CASE_STATES)[number]);
   const mins = (PRINT_MINUTES[c.indication] ?? 30) + WASH_MINUTES + CURE_MINUTES;
   return (
@@ -24,7 +29,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
       <p className="text-sm text-muted"><Link className="underline" href="/cases">Cases</Link> / {c.id}</p>
       <div className="flex flex-wrap items-end justify-between gap-3 mt-1">
         <h1 className="text-[32px] font-bold leading-tight capitalize">{c.indication.replace("_", " ")}{d.item?.tooth ? ` · tooth ${d.item.tooth}` : ""}</h1>
-        <p className="text-muted">{d.patient && <Link className="underline" href={`/patients/${d.patient.id}`}>{d.patient.name}</Link>}{c.dueAt && <> · due <LocalTime iso={c.dueAt} /></>}{c.sameDay && <span className="text-warn"> · same day</span>}</p>
+        <p className="text-muted">{can(actor.role, "patient.read") ? <Link className="underline" href={`/patients/${d.patient.id}`}>{d.patient.name}</Link> : d.patient.name}{c.dueAt && <> · due <LocalTime tz={tz} iso={c.dueAt} /></>}{c.sameDay && <span className="text-warn"> · same day</span>}</p>
       </div>
 
       <ol aria-label="Progress" className="mt-4 flex gap-1 overflow-x-auto">
@@ -52,7 +57,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
               {d.timeline.map((e) => (
                 <li key={e.id} className="py-2 text-sm flex justify-between gap-3">
                   <span><span>{stageLabel(e.toState ?? "")}</span>{e.reason && <span className="text-muted"> · {e.reason}</span>}<span className="block text-xs text-muted">{e.actor}</span></span>
-                  <span className="text-muted text-xs whitespace-nowrap"><LocalTime iso={e.at} /></span>
+                  <span className="text-muted text-xs whitespace-nowrap"><LocalTime tz={tz} iso={e.at} /></span>
                 </li>
               ))}
             </ol>
@@ -62,7 +67,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
             {d.lines.length === 0 && <p className="text-muted mt-2">{d.claim ? "Claim has no lines." : `The claim line (${d.item?.cdtCode ?? "CDT"}) is generated automatically when the case is delivered.`}</p>}
             {d.claim && <p className="mt-2">Claim <span className="capitalize">{d.claim.status}</span> · {d.claim.carrier}{d.claim.rejectReason && <span className="block text-danger">Rejected: {d.claim.rejectReason}</span>}</p>}
             {d.lines.map((l) => <p key={l.id} className="text-muted">{l.cdtCode} {getCdt(l.cdtCode).label}{l.tooth ? ` · ${l.tooth}` : ""} · fee {usd(l.feeCents)} · resin cost {usd(l.materialCostCents)}</p>)}
-            <p className="mt-2 text-muted">Material: {MATERIAL_FOR_INDICATION[c.indication]}{d.uses.length > 0 ? ` · lot ${d.uses[0].lotId}, ${d.uses[0].ml.toFixed(1)} ml` : ""}</p>
+            <p className="mt-2 text-muted">Material: {MATERIAL_FOR_INDICATION[c.indication]}{d.uses.length > 0 ? ` · lot ${d.uses[0].lotNo}, ${d.uses[0].ml.toFixed(1)} ml` : ""}</p>
           </section>
         </div>
       </div>

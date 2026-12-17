@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getActor } from "@/auth/session";
+import { getActor } from "@/server/session";
 
 export const dynamic = "force-dynamic";
 export default async function Home() {

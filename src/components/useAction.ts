@@ -1,6 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
-import type { ActionResult } from "@/auth/action";
+import type { ActionResult } from "@/server/action";
 
 export function useAction() {
   const [pending, start] = useTransition();

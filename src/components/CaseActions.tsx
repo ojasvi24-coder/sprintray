@@ -26,7 +26,7 @@ export function CaseActions({ caseId, actions }: { caseId: string; actions: Acti
           <button key={a.type} disabled={pending || !a.allowed} onClick={() => run(a)} className="min-h-12 px-4 rounded-sm bg-overlay text-sm transition-colors duration-150 hover:bg-line disabled:opacity-40">{a.label}</button>
         ))}
       </div>
-      {!primary.allowed && <p className="text-sm text-muted mt-2">The next step belongs to another role. Switch role to continue the hand-off.</p>}
+      {!primary.allowed && <p className="text-sm text-muted mt-2">The next step belongs to another role. Sign in as that role to continue the hand-off.</p>}
       <div aria-live="polite">{err && <p role="alert" className="text-danger text-sm mt-2">{err}</p>}{ok && <p className="text-done text-sm mt-2">{ok}</p>}</div>
     </div>
   );
