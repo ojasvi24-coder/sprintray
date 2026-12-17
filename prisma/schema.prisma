@@ -1,0 +1,469 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  DENTIST
+  HYGIENIST
+  FRONT_DESK
+  LAB_TECH
+  ADMIN
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  CHECKED_IN
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  MISSED
+}
+
+enum CaseStatus {
+  SCANNED
+  DESIGNED
+  PRINTING
+  MILLING
+  READY
+  SEATED
+}
+
+enum ClaimStatus {
+  draft
+  submitted
+  accepted
+  rejected
+  paid
+}
+
+model Practice {
+  id          String        @id @default(cuid())
+  name        String
+  timeZone    String
+  users       User[]
+  providers   Provider[]
+  operatories Operatory[]
+  patients    Patient[]
+}
+
+model User {
+  id           String    @id @default(cuid())
+  practiceId   String
+  practice     Practice  @relation(fields: [practiceId], references: [id])
+  email        String    @unique
+  passwordHash String
+  name         String
+  role         Role
+  homePath     String
+  provider     Provider?
+}
+
+model Provider {
+  id           String        @id @default(cuid())
+  practiceId   String
+  practice     Practice      @relation(fields: [practiceId], references: [id])
+  userId       String?       @unique
+  user         User?         @relation(fields: [userId], references: [id])
+  name         String
+  kind         String
+  appointments Appointment[]
+}
+
+model Operatory {
+  id           String        @id @default(cuid())
+  practiceId   String
+  practice     Practice      @relation(fields: [practiceId], references: [id])
+  name         String
+  sortOrder    Int
+  appointments Appointment[]
+}
+
+model Patient {
+  id             String            @id @default(cuid())
+  practiceId     String
+  practice       Practice          @relation(fields: [practiceId], references: [id])
+  firstName      String
+  lastName       String
+  birthDate      String // calendar date, YYYY-MM-DD
+  sex            String
+  city           String?
+  state          String?
+  syntheaId      String?
+  imagingAssetId String?
+  imagingAsset   ImagingAsset?     @relation(fields: [imagingAssetId], references: [id])
+  deletedAt      DateTime?         @db.Timestamptz(3)
+  policies       InsurancePolicy[]
+  medical        MedicalItem[]
+  appointments   Appointment[]
+  conditions     ToothCondition[]
+  treatments     TreatmentItem[]
+  cases          Case[]
+  claims         Claim[]
+  ledger         LedgerEntry[]
+  snapshots      BenefitSnapshot[]
+  history        ProcedureHistory[]
+  notes          ClinicalNote[]
+  recalls        Recall[]
+
+  @@index([lastName, firstName])
+}
+
+model InsurancePolicy {
+  id            String  @id @default(cuid())
+  patientId     String
+  patient       Patient @relation(fields: [patientId], references: [id])
+  carrier       String
+  memberId      String
+  annualMax     Int // cents
+  usedYtd       Int     @default(0)
+  coverageBasic Float
+  coverageMajor Float
+
+  @@index([patientId])
+}
+
+model MedicalItem {
+  id        String  @id @default(cuid())
+  patientId String
+  patient   Patient @relation(fields: [patientId], references: [id])
+  kind      String // condition | medication | allergy
+  label     String
+  since     String?
+
+  @@index([patientId])
+}
+
+model ProcedureType {
+  id                 String          @id @default(cuid())
+  code               String          @unique
+  name               String
+  defaultDurationMin Int
+  fee                Int // cents
+  appointments       Appointment[]
+  treatments         TreatmentItem[]
+}
+
+model Appointment {
+  id              String            @id @default(cuid())
+  practiceId      String
+  patientId       String
+  patient         Patient           @relation(fields: [patientId], references: [id])
+  providerId      String
+  provider        Provider          @relation(fields: [providerId], references: [id])
+  operatoryId     String
+  operatory       Operatory         @relation(fields: [operatoryId], references: [id])
+  procedureTypeId String?
+  procedureType   ProcedureType?    @relation(fields: [procedureTypeId], references: [id])
+  startsAt        DateTime          @db.Timestamptz(3)
+  endsAt          DateTime          @db.Timestamptz(3)
+  kind            String
+  status          AppointmentStatus
+  deletedAt       DateTime?         @db.Timestamptz(3)
+  cases           Case[]
+
+  @@index([operatoryId, startsAt])
+  @@index([providerId, startsAt])
+  @@index([patientId])
+  @@index([startsAt])
+}
+
+model ToothCondition {
+  id         String    @id @default(cuid())
+  patientId  String
+  patient    Patient   @relation(fields: [patientId], references: [id])
+  tooth      String
+  kind       String // existing | planned
+  condition  String
+  recordedAt DateTime  @db.Timestamptz(3)
+  deletedAt  DateTime? @db.Timestamptz(3)
+
+  @@index([patientId])
+}
+
+model TreatmentItem {
+  id              String        @id @default(cuid())
+  patientId       String
+  patient         Patient       @relation(fields: [patientId], references: [id])
+  procedureTypeId String
+  procedureType   ProcedureType @relation(fields: [procedureTypeId], references: [id])
+  phase           Int           @default(1)
+  tooth           String?
+  cdtCode         String
+  label           String
+  feeCents        Int
+  insuranceCents  Int           @default(0)
+  status          String // proposed | accepted | in_case | completed
+  deletedAt       DateTime?     @db.Timestamptz(3)
+  cases           Case[]
+
+  @@index([patientId])
+  @@index([status])
+}
+
+model Case {
+  id              String         @id @default(cuid())
+  practiceId      String
+  patientId       String
+  patient         Patient        @relation(fields: [patientId], references: [id])
+  appointmentId   String?
+  appointment     Appointment?   @relation(fields: [appointmentId], references: [id])
+  treatmentItemId String?
+  treatmentItem   TreatmentItem? @relation(fields: [treatmentItemId], references: [id])
+  type            String // crown, night_guard, ...
+  kit             String
+  material        String
+  state           String // detailed workflow stage (domain/caseMachine)
+  status          CaseStatus? // coarse pipeline derived from state; null before the scan
+  reprintCount    Int            @default(0)
+  dueAt           DateTime?      @db.Timestamptz(3)
+  sameDay         Boolean        @default(false)
+  printJobId      String?
+  printJob        PrintJob?      @relation(fields: [printJobId], references: [id])
+  meshAssetId     String?
+  mesh            ImagingAsset?  @relation("caseMesh", fields: [meshAssetId], references: [id])
+  createdAt       DateTime       @db.Timestamptz(3)
+  events          CaseEvent[]
+  claims          Claim[]
+  materialUses    MaterialUse[]
+
+  @@index([patientId])
+  @@index([state])
+}
+
+model CaseEvent {
+  id        String   @id @default(cuid())
+  caseId    String
+  case      Case     @relation(fields: [caseId], references: [id])
+  type      String
+  fromState String?
+  toState   String?
+  actor     String
+  reason    String?
+  at        DateTime @db.Timestamptz(3)
+
+  @@index([caseId])
+}
+
+model PrintJob {
+  id       String        @id @default(cuid())
+  kit      String
+  material String
+  status   String
+  estStart DateTime?     @db.Timestamptz(3)
+  estReady DateTime?     @db.Timestamptz(3)
+  tankId   String?
+  tank     ResinTank?    @relation(fields: [tankId], references: [id])
+  resinMl  Float?
+  cases    Case[]
+  uses     MaterialUse[]
+}
+
+model ResinLot {
+  id       String        @id @default(cuid())
+  material String
+  lotNo    String
+  expires  String
+  tanks    ResinTank[]
+  uses     MaterialUse[]
+}
+
+model ResinTank {
+  id          String     @id @default(cuid())
+  rfid        String
+  material    String
+  lotId       String
+  lot         ResinLot   @relation(fields: [lotId], references: [id])
+  capacityMl  Float
+  remainingMl Float
+  jobs        PrintJob[]
+}
+
+model MaterialUse {
+  id         String   @id @default(cuid())
+  printJobId String
+  printJob   PrintJob @relation(fields: [printJobId], references: [id])
+  caseId     String
+  case       Case     @relation(fields: [caseId], references: [id])
+  patientId  String
+  lotId      String
+  lot        ResinLot @relation(fields: [lotId], references: [id])
+  ml         Float
+  costCents  Int
+  at         DateTime @db.Timestamptz(3)
+
+  @@index([caseId])
+}
+
+model Claim {
+  id            String            @id @default(cuid())
+  patientId     String
+  patient       Patient           @relation(fields: [patientId], references: [id])
+  caseId        String?
+  case          Case?             @relation(fields: [caseId], references: [id])
+  carrier       String
+  status        ClaimStatus
+  narrative     String?
+  payload       String?
+  rejectReason  String?
+  dateOfService String?
+  appealDraft   String?
+  createdAt     DateTime          @db.Timestamptz(3)
+  submittedAt   DateTime?         @db.Timestamptz(3)
+  lines         ClaimLine[]
+  attachments   ClaimAttachment[]
+  ledger        LedgerEntry[]
+
+  @@index([patientId])
+  @@index([status, createdAt])
+}
+
+model ClaimLine {
+  id                String  @id @default(cuid())
+  claimId           String
+  claim             Claim   @relation(fields: [claimId], references: [id])
+  cdtCode           String
+  tooth             String?
+  surfaces          String?
+  feeCents          Int
+  materialCostCents Int     @default(0)
+
+  @@index([claimId])
+}
+
+model ClaimAttachment {
+  id      String   @id @default(cuid())
+  claimId String
+  claim   Claim    @relation(fields: [claimId], references: [id])
+  kind    String // xray | perio_chart
+  ref     String
+  at      DateTime @db.Timestamptz(3)
+
+  @@index([claimId])
+}
+
+model LedgerEntry {
+  id          String   @id @default(cuid())
+  patientId   String
+  patient     Patient  @relation(fields: [patientId], references: [id])
+  claimId     String?
+  claim       Claim?   @relation(fields: [claimId], references: [id])
+  kind        String // charge | insurance_payment | patient_payment | adjustment
+  amountCents Int
+  memo        String
+  at          DateTime @db.Timestamptz(3)
+
+  @@index([patientId])
+}
+
+model BenefitSnapshot {
+  id                String   @id @default(cuid())
+  patientId         String
+  patient           Patient  @relation(fields: [patientId], references: [id])
+  version           Int
+  verifiedAt        DateTime @db.Timestamptz(3)
+  mode              String
+  status            String // verified | attention | failed
+  active            Boolean
+  annualMax         Int
+  remaining         Int
+  deductible        Int
+  deductibleMet     Int
+  waitingMajorUntil String?
+  issues            String[]
+
+  @@unique([patientId, version])
+}
+
+model ProcedureHistory {
+  id          String  @id @default(cuid())
+  patientId   String
+  patient     Patient @relation(fields: [patientId], references: [id])
+  cdtCode     String
+  tooth       String?
+  performedAt String
+
+  @@index([patientId])
+}
+
+model ClinicalNote {
+  id        String    @id @default(cuid())
+  patientId String
+  patient   Patient   @relation(fields: [patientId], references: [id])
+  body      String
+  author    String
+  createdAt DateTime  @db.Timestamptz(3)
+  signedAt  DateTime? @db.Timestamptz(3)
+  signedBy  String?
+
+  @@index([patientId])
+}
+
+model Recall {
+  id        String  @id @default(cuid())
+  patientId String
+  patient   Patient @relation(fields: [patientId], references: [id])
+  kind      String
+  dueDate   String
+  status    String // due | contacted | scheduled
+
+  @@index([status, dueDate])
+}
+
+model ImagingAsset {
+  id        String    @id @default(cuid())
+  key       String    @unique // dataset id, e.g. used by meshes.json
+  kind      String // pano | intraoral | mesh
+  src       String
+  dataset   String
+  license   String
+  sourceUrl String
+  patients  Patient[]
+  cases     Case[]    @relation("caseMesh")
+}
+
+model AiAction {
+  id            String    @id @default(cuid())
+  feature       String
+  mode          String
+  inputHash     String
+  input         String?
+  promptVersion String?
+  output        String
+  confidence    Float?
+  status        String // suggested | approved | rejected
+  approvedBy    String?
+  at            DateTime  @db.Timestamptz(3)
+  decidedAt     DateTime? @db.Timestamptz(3)
+
+  @@index([feature])
+}
+
+// Append only: triggers in the migration reject UPDATE and DELETE.
+model AuditLog {
+  id       String   @id @default(cuid())
+  at       DateTime @default(now()) @db.Timestamptz(3)
+  actorId  String
+  role     String
+  action   String
+  entity   String
+  entityId String?
+  detail   String?
+  diff     Json?
+
+  @@index([at])
+  @@index([entity, entityId])
+  @@index([actorId, at])
+}
+
+model Event {
+  seq     Int      @id @default(autoincrement())
+  at      DateTime @default(now()) @db.Timestamptz(3)
+  topic   String
+  payload String
+}

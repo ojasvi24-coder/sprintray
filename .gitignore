@@ -8,3 +8,7 @@ data/raw/
 coverage/
 *.db
 *.db-journal
+!.env.example
+src/generated/
+/test-results/
+/playwright-report/
