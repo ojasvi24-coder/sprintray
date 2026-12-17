@@ -11,14 +11,14 @@
  Adapters (interfaces, each with a labeled simulator)
    PrinterAdapter  ScanSourceAdapter  ClaimsAdapter(837D)  AiAdapter(Anthropic | mock)
    |
- Data: Drizzle ORM -> libSQL/SQLite     Event bus (in-process) -> SSE     Audit log table
+ Data: Prisma ORM -> Postgres           Event bus (in-process) -> SSE     Audit log table
 ```
 
 ## Stack and tradeoffs
 | Choice | Why | Tradeoff |
 |---|---|---|
 | Next.js + TypeScript | One repo for UI and API; Vercel deploy; fast to build | Server actions on serverless make long-lived state awkward (see Live updates) |
-| Drizzle + libSQL (SQLite) | Boring, typed, one-command local DB; Turso gives hosted libSQL for Vercel | SQLite is single-writer; production path is Postgres (Drizzle supports both; schema avoids SQLite-only features) |
+| Prisma + Postgres | Typed client, SQL migrations, exclusion constraints for bookings, one-command local DB in Docker | Needs Docker locally |
 | Tailwind + own tokens | Tokens in one file; no default component library look | More hand-built components |
 | three.js | Mesh viewer (STL/PLY) | Bundle size; lazy loaded on the case page only |
 | react-advanced-odontogram (MIT) | Working, tested chart (RECON.md) | Dependency on a young project; wrapped behind our own `Odontogram` component so it can be swapped |

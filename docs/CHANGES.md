@@ -1,6 +1,15 @@
 # Changes
 
-Branch `upgrade/p0`, 2026-12-16.
+## Postgres backend, 2026-12-16 (branch `backend/postgres`)
+- SQLite and Drizzle replaced by Postgres 17 and Prisma. This is a new database, not a migration of the old one: data in `data/practice.db` is not carried over. The SQLite version stays on `upgrade/p0`.
+- HMAC demo cookie replaced by Auth.js with bcrypt. Roles are now DENTIST, HYGIENIST, FRONT_DESK, LAB_TECH and ADMIN (was manager).
+- Data layer moved to `src/server`, permissions to `src/lib/permissions.ts`.
+- `/audit` moved to `/admin/audit`. Record ids are cuids (old `pt_01` style links no longer work).
+- Lab techs can no longer open patient or schedule pages.
+- Removing a condition or plan item is now a soft delete.
+- The `rescheduled` appointment status is gone; `confirmed` is new.
+
+## P0 upgrade, 2026-12-16 (branch `upgrade/p0`, SQLite)
 
 ## Migrations (all additive)
 | File | Adds |
