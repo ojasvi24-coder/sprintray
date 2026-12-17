@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "node scripts/dev.mjs",
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint src test e2e prisma",
@@ -14,7 +14,8 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "db:reset": "tsx prisma/seed.ts --force",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "db:refresh-dates": "tsx scripts/refresh-dates.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

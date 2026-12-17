@@ -14,14 +14,18 @@ npm run setup   # creates .env, installs, starts Postgres on port 5433, migrates
 npm run dev     # http://localhost:3000
 ```
 
-If port 3000 is taken: `npm run dev -- -p 3100`. Setup only seeds an empty database. `npm run db:reset` wipes and reseeds it, which also moves "today's" 26 appointments to the current date; run it if the schedule looks empty on a later day.
+If port 3000 is taken: `npm run dev -- -p 3100`. Setup only seeds an empty database.
+
+**Demo day: stale dates.** The seed books 26 appointments on the day you seed, and the other data is dated around it. On a later day the schedule looks old. `npm run dev` prints a warning when today's schedule is empty. Fix it with either:
+- `npm run db:refresh-dates` moves the seeded appointments, cases, claims, notes, recalls and snapshots forward so the seed day becomes today. Nothing is deleted or reset, so your edits stay, and the audit log is not touched. It finds the seed day from the same-day crown visit (or the busiest day), keeps clock times, and does nothing if the data is already current. Add `--dry-run` to see the shift first. Weekday patterns move with the data, so a shifted day can land on a weekend.
+- `npm run db:reset` wipes and reseeds, including your edits and the audit log.
 
 | Script | Does |
 |---|---|
 | `npm test` | Vitest against a separate `practice_test` database |
 | `npm run test:e2e` | Playwright against a production build on port 3210. Uses installed Google Chrome, or set `E2E_CHANNEL=chromium` after `npx playwright install chromium` |
 | `npm run lint`, `npm run typecheck`, `npm run build` | Checks |
-| `npm run db:migrate`, `npm run db:seed`, `npm run db:reset` | Database |
+| `npm run db:migrate`, `npm run db:seed`, `npm run db:reset`, `npm run db:refresh-dates` | Database |
 | `npm run data:fetch` | Re-fetch the public datasets and rebuild the shipped samples |
 
 Settings are in `.env` (see `.env.example`): `DATABASE_URL`, `AUTH_SECRET`, `IDLE_MINUTES`, `DEMO_MODE`, `CRON_SECRET` (turns on `POST /api/v1/cron/eligibility`). The defaults are local demo values. Change the database password and `AUTH_SECRET` before putting this anywhere shared.
@@ -60,7 +64,7 @@ Source of truth: [`src/lib/permissions.ts`](src/lib/permissions.ts), checked on 
 | Can | Dentist | Hygienist | Front desk | Lab tech | Admin |
 |---|---|---|---|---|---|
 | Open patient records | yes | yes | yes | no | yes |
-| Edit demographics (no screen yet) | no | no | yes | no | yes |
+| Edit demographics (name, city, state) | no | no | yes | no | yes |
 | See medical history | yes | yes | no | no | yes |
 | See insurance | yes | yes | yes | no | yes |
 | Read clinical notes | yes | yes | no | no | yes |
@@ -75,14 +79,18 @@ Source of truth: [`src/lib/permissions.ts`](src/lib/permissions.ts), checked on 
 | Send claims | no | no | yes | no | yes |
 | Read the audit log | no | no | no | no | yes |
 
-Lab tech sees patient names on cases, and nothing else about the patient.
+Notes:
+- **Admin has every permission,** including clinical edits, sending claims and approving AI output. That is a demo convenience, not a recommendation: a real admin role would be limited to configuration and audit.
+- **Lab tech** sees patient names on cases, and nothing else about the patient.
+- **How a refusal looks.** Pages and API routes return a real HTTP 403 (a 403 page, or JSON `{"error":"forbidden"}`), and 401 when not signed in. Buttons and forms use server actions, which cannot change the HTTP status: they return `{ ok: false, status: 403, error }` and the screen shows the message. The same permission check runs in both paths, and the data layer repeats it.
+- The role-to-permission map is in code (`src/lib/permissions.ts`) and covered by `src/lib/permissions.test.ts`.
 
 ## Known limitations
 - **Not HIPAA compliant, not SOC 2 audited, not for clinical use.** Synthetic data only. See [COMPLIANCE](docs/COMPLIANCE.md).
 - Demo passwords are public; there is no MFA, SSO, lockout or rate limiting.
 - The audit log rejects UPDATE and DELETE, but a database owner can still truncate it or drop the trigger.
-- Server actions report a refusal as a result with `status: 403`; route handlers and blocked pages return a real HTTP 403.
-- The case pipeline status (`SCANNED` to `SEATED`) is derived from a more detailed workflow stage. `MILLING` is never used.
+- Refused button actions show a 403 message instead of changing the HTTP status (see the permission notes above).
+- The case pipeline status (`SCANNED` to `SEATED`) is derived from a more detailed workflow stage. `MILLING` is never used. See [ADR 0001](docs/adr/0001-case-status-mapping.md).
 - One practice, one time zone. The schedule window is 10 days back to 20 days ahead, 8 AM to 6 PM.
 - Eligibility, the claims clearinghouse, appeal drafts and attachments are mocked. Printer and scanner events are simulated.
 
