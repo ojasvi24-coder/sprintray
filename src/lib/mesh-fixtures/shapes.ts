@@ -33,7 +33,7 @@ export function bridge(seed: number): Mesh {
 }
 
 /** A 10 mm cube: 8 vertices, 12 triangles, faceted shading. The smallest valid closed mesh in the set. */
-export function cube(_seed: number): Mesh {
+export function cube(): Mesh {
   return box([10, 10, 10]);
 }
 
@@ -77,10 +77,10 @@ export function broken(seed: number): Mesh {
     positions.push(positions[a * 3], positions[a * 3 + 1], positions[a * 3 + 2]);
     kept.push(a, copy, c);
   }
-  // Degenerate kind 3: three collinear points away from the body.
+  // Degenerate kind 3: three collinear points (exact in float32) just beside the crown, so they do not stretch its bounds.
   for (let k = 0; k < 6; k++) {
     const first = positions.length / 3;
-    for (let j = 0; j < 3; j++) positions.push(50 + k * 4 + j, 50, 50);
+    for (let j = 0; j < 3; j++) positions.push(-2 + k * 0.5 + j * 0.125, 0.5, 3);
     kept.push(first, first + 1, first + 2);
   }
   return { positions: Float32Array.from(positions), indices: Uint32Array.from(kept), smooth: true };

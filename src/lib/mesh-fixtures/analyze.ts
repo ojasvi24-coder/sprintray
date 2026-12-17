@@ -27,7 +27,8 @@ export function analyze(m: Mesh): MeshReport {
   for (let i = 0; i < p.length; i += 3) for (let k = 0; k < 3; k++) { min[k] = Math.min(min[k], p[i + k]); max[k] = Math.max(max[k], p[i + k]); }
 
   let degenerate = 0, volume = 0;
-  const edges = new Map<string, { count: number; forward: number }>();
+  const edges = new Map<number, { count: number; forward: number }>();
+  const V = p.length / 3; // edge key: low * V + high, exact as a number for any mesh under about 90 million vertices
   const parent = new Map<number, number>();
   const find = (a: number): number => { let r = a; while (parent.get(r) !== r) r = parent.get(r)!; parent.set(a, r); return r; };
   const union = (a: number, b: number) => { if (!parent.has(a)) parent.set(a, a); if (!parent.has(b)) parent.set(b, b); parent.set(find(a), find(b)); };
@@ -40,7 +41,7 @@ export function analyze(m: Mesh): MeshReport {
     if (a === b || b === c || a === c || Math.hypot(cx, cy, cz) < AREA_EPS) { degenerate++; continue; }
     volume += (p[a * 3] * (p[b * 3 + 1] * p[c * 3 + 2] - p[b * 3 + 2] * p[c * 3 + 1]) - p[a * 3 + 1] * (p[b * 3] * p[c * 3 + 2] - p[b * 3 + 2] * p[c * 3]) + p[a * 3 + 2] * (p[b * 3] * p[c * 3 + 1] - p[b * 3 + 1] * p[c * 3])) / 6;
     for (const [s, e] of [[a, b], [b, c], [c, a]] as const) {
-      const key = s < e ? `${s}:${e}` : `${e}:${s}`;
+      const key = s < e ? s * V + e : e * V + s;
       const rec = edges.get(key) ?? { count: 0, forward: 0 };
       rec.count++; if (s < e) rec.forward++;
       edges.set(key, rec);

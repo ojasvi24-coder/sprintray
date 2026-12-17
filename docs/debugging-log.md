@@ -29,3 +29,22 @@ Entries are things that were observed and checked, newest last. Guesses are mark
 - The `< 500 ms` search timing assertion in `today.test.ts`: it never failed in any run.
 
 **Still open.** Whether the original failure had this exact cause. It is consistent with it (heavy machine load, one test failing), but that run's output is gone.
+
+## 2. Case page says "The 3D viewer could not start (WebGL may be unavailable)"
+
+**Symptom.** On the case page the scan panel showed "The 3D viewer could not start (WebGL may be unavailable)" in Chrome. WebGL was available. The reporter saw no request for `/meshes/fixture-crown.glb` and no console error.
+
+**What I observed.** I drove the reporter's running dev server (port 3100) with Playwright in installed Chrome, signed in as a demo user and opened the first case. In that browser `WebGL 2.0 (OpenGL ES 3.0 Chromium)` was available. The page requested `/meshes/mesh_cbc16c3244.glb`, not a fixture. That request returned 404, and Chrome logged `Failed to load resource: the server responded with a status of 404`. The panel showed the "could not start" message.
+A read-only query on that dev database showed 8 `ImagingAsset` rows of kind `mesh` with keys `mesh_*` and `src` `/meshes/mesh_*.glb`, and 14 cases pointing at them. Those are the removed real-scan files. The seed had been run before the meshes were generated in code, and the seed does not run again on an existing database.
+Control: a database seeded after the change (a production build on port 3221, and `next dev` on port 3222 from a clean worktree) requested `/meshes/fixture-crown.glb` and the viewer reached its ready state ("Drag to rotate, scroll to zoom") in the same Chrome.
+
+**Root cause.** Stale data, not WebGL and not a setup exception. The dev database still pointed cases at dataset files that were deleted, so the download returned 404. `MeshViewer` passed every failure, including that one, to a single `setState("error")` that always said WebGL may be unavailable, and it logged nothing. That is why the message was wrong and the cause was invisible. The unseen fixture request is explained too: the page was asking for the old file name.
+
+**Fix.**
+- `MeshViewer` now separates three failures (WebGL context, file download, GLB parse), shows which one happened, logs `console.error` with the cause (stack in development), and shows the raw error text in the dev UI. The download uses `fetch` so an HTTP status is reported as `HTTP 404`.
+- Migration `20261217120000_repoint_legacy_scan_assets` repoints cases from removed dataset assets to the generated crown (crown cases) or bridge (all others), adds the generated assets, and deletes the old rows. It does nothing on a database that has no such rows. Run `npm run db:migrate` on an existing database, or `npm run db:reset` to wipe and reseed.
+- Not part of the cause, but found while checking: the camera framing cut off the crown, and the broken mesh's collinear points sat far from the body and shrank it in view. Both fixed.
+
+**Regression tests.** `e2e/viewer.spec.ts`: the crown fixture reaches `ready`, has lit pixels in the canvas and no console errors (screenshot in `docs/screenshots/viewer-crown.png`); the broken fixture shows the scan-check message (holes, flipped faces, 26 degenerate triangles) over a rendered mesh (`viewer-broken.png`); a 404 on the scan file is reported as a failed download, not as WebGL, and the real status is logged. `src/server/legacyMeshes.test.ts`: the migration repoints cases, removes the old rows, creates the generated assets when missing, and leaves a current database untouched.
+
+**Not verified.** Whether the reporter's browser failed for the 404 reason on every case: I tested the first case only on their server. I did not reproduce a failure that happens before any request, and found no evidence for one.
