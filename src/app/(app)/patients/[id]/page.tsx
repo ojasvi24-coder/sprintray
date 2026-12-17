@@ -5,6 +5,7 @@ import { can } from "@/lib/permissions";
 import { getChart } from "@/server/chart";
 import { getPatient } from "@/server/patients";
 import { ChartWorkspace } from "@/components/ChartWorkspace";
+import { DemographicsForm } from "@/components/DemographicsForm";
 import { Badge, DemoBadge } from "@/components/ui";
 import { usd } from "@/domain/money";
 import { isId } from "@/server/validate";
@@ -30,6 +31,7 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
         <h1 className="text-[32px] font-bold leading-tight">{p.firstName} {p.lastName}</h1>
         <p className="text-muted">{age} y · {p.sex === "F" ? "Female" : p.sex === "M" ? "Male" : p.sex}{policy ? ` · ${policy.carrier}` : ""}</p>
       </div>
+      {can(actor.role, "patient.demographics.write") && <DemographicsForm patientId={id} firstName={p.firstName} lastName={p.lastName} city={p.city} state={p.state} />}
       {allergies.length > 0 && (
         <p role="alert" className="mt-3 rounded-sm border border-danger px-3 py-2 text-sm"><strong className="text-danger">Allergies:</strong> {allergies.map((a) => a.label).join(", ")}</p>
       )}
