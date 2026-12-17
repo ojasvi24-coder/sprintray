@@ -4,7 +4,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     env:
-      DATABASE_URL: postgresql://practice:practice_demo_only@localhost:5433/practice
+      DATABASE_URL: postgresql://practice:practice_demo_only@127.0.0.1:5433/practice
       AUTH_SECRET: ci-only-secret-not-used-anywhere-else
       AUTH_TRUST_HOST: "true"
       E2E_CHANNEL: chromium
