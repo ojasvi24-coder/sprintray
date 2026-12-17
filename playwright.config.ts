@@ -11,7 +11,8 @@ export default defineConfig({
   // Uses the installed Google Chrome. Set E2E_CHANNEL=chromium after `npx playwright install chromium`.
   use: { baseURL: `http://localhost:${PORT}`, channel: process.env.E2E_CHANNEL ?? "chrome", viewport: { width: 1280, height: 1100 }, timezoneId: "Asia/Tokyo", trace: "retain-on-failure" },
   webServer: {
-    command: `npm run build && npm run start -- -p ${PORT}`,
+    // CI builds in its own earlier step; locally this builds first so the test always runs the current code.
+    command: process.env.CI ? `npm run start -- -p ${PORT}` : `npm run build && npm run start -- -p ${PORT}`,
     url: `http://localhost:${PORT}/login`,
     timeout: 400_000,
     reuseExistingServer: false,
