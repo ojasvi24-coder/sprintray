@@ -94,7 +94,7 @@ Status as of 2026-12-16. Honest list, updated each phase.
 | | State |
 |---|---|
 | Real and tested | Case state machine, Postgres schema and seed, Auth.js sign-in, role permissions with field-level access, audit log with before and after, API authz, server-side booking conflicts, CDT code table and insurance estimator (fees and coverage are assumptions) |
-| Real data | Patient identity, payers, conditions, meds, allergies from the public Synthea sample; radiographs from DENTEX (CC BY 4.0); intraoral photos from AlphaDent (Apache-2.0); 3D intraoral scan meshes from ProsthoObjects3D (CC BY 4.0) |
+| Real data | Patient identity, payers, conditions, meds, allergies from the public Synthea sample; radiographs from DENTEX (CC BY 4.0); intraoral photos from AlphaDent (Apache-2.0); 3D intraoral scan meshes from ProsthoObjects3D (CC BY 4.0; scans of real patients, see [ATTRIBUTION](ATTRIBUTION.md)) |
 | Generated | Appointments, plans, cases, claims, resin use (seeded RNG, no public dental PMS dataset exists) |
 | Simulated | Eligibility, clearinghouse, appeal drafts; printer events, scan arrival and AI design are not built |
 | Built and checked in a browser | Patient list with instant filter, patient chart with FDI odontogram and undo, treatment plan with insurance breakdown, accept-to-lab creating a case, Today board, eligibility check, Claim Shield with submit, appeal draft, audit log screen, light theme, operatory schedule with drag, keyboard move and conflict rejection, case pipeline board, case page with 3D scan viewer and role hand-offs, Ctrl+K palette |

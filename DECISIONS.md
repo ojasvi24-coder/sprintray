@@ -7,7 +7,7 @@ Format: decision, options considered, choice and why.
 3. **Stack.** Next.js, TypeScript, Drizzle, libSQL, Tailwind. Boring for the core; novelty is in the workflow engine and AI.
 4. **Database on Vercel.** Options: SQLite file (read-only/ephemeral on serverless); Turso libSQL hosted; Vercel Postgres/Neon. Chose libSQL: file in dev, Turso in prod, same code. Needs a Turso account (user action, or fall back to seeded `/tmp` DB that resets). Postgres remains the scale path.
 5. **Realtime.** SSE locally; polling the event table on Vercel because instances do not share memory. Same client API.
-6. **Scan meshes.** NC-licensed datasets rejected (DATASETS.md). Generate original parametric meshes, labeled synthetic.
+6. **Scan meshes.** NC-licensed datasets rejected (DATASETS.md). Superseded by 18: ProsthoObjects3D meshes are used, and they are not synthetic.
 7. **Odontogram.** Adopt MIT react-advanced-odontogram behind our wrapper rather than build from scratch (saves about a day). Fallback: own SVG chart if adult+primary support or license of artwork fails review.
 8. **Calendar.** Custom operatory-column day grid with drag to reschedule. FullCalendar's resource timeline is paid, and the free core lacks operatory columns.
 9. **Claims.** Mock 837D via pinned cosyte/x12 behind `ClaimsAdapter`. Static fee schedule and estimates are assumptions, not real payer rules.

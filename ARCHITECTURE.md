@@ -20,7 +20,7 @@
 | Next.js + TypeScript | One repo for UI and API; Vercel deploy; fast to build | Server actions on serverless make long-lived state awkward (see Live updates) |
 | Prisma + Postgres | Typed client, SQL migrations, exclusion constraints for bookings, one-command local DB in Docker | Needs Docker locally |
 | Tailwind + own tokens | Tokens in one file; no default component library look | More hand-built components |
-| three.js | Mesh viewer (STL/PLY) | Bundle size; lazy loaded on the case page only |
+| three.js | Mesh viewer (GLB) | Bundle size; lazy loaded on the case page only |
 | react-advanced-odontogram (MIT) | Working, tested chart (RECON.md) | Dependency on a young project; wrapped behind our own `Odontogram` component so it can be swapped |
 | cosyte/x12 (MIT, pinned) | 837D generation/validation | Young repo; wrapped behind `ClaimsAdapter` |
 | Anthropic API with mock fallback | AI features; demo never breaks without key or network | Mock output is canned; labeled everywhere |
