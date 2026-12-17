@@ -9,9 +9,10 @@ async function main() {
   try {
     const r = await refreshDates(db, { dryRun: process.argv.includes("--dry-run") });
     if (!r.anchor) return console.log("No appointments found. Run `npm run db:reset` to seed.");
-    if (r.shiftedDays === 0) return console.log(`Dates are already current (${r.today}).`);
+    const weekend = r.target === r.today ? "" : ` Today (${r.today}) is a weekend and the practice books weekdays only, so the nearest weekday is used.`;
+    if (r.shiftedDays === 0) return console.log(`Dates are already current (${r.target}).${weekend}`);
     const verb = process.argv.includes("--dry-run") ? "Would move" : "Moved";
-    console.log(`${verb} the demo data by ${r.shiftedDays} days: ${r.anchor} becomes ${r.today}.`);
+    console.log(`${verb} the demo data by ${r.shiftedDays} business days (Monday to Friday): ${r.anchor} becomes ${r.target}.${weekend}`);
   } finally {
     await db.$disconnect();
   }

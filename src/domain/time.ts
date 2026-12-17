@@ -22,6 +22,28 @@ export function addDays(date: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** 1 = Monday ... 7 = Sunday, for a calendar date (YYYY-MM-DD). */
+export function isoWeekday(date: string): number {
+  const d = new Date(`${date}T00:00:00Z`).getUTCDay();
+  return d === 0 ? 7 : d;
+}
+export const isWeekend = (date: string) => isoWeekday(date) >= 6;
+
+/** The date itself on a weekday; Saturday goes back to Friday and Sunday forward to Monday (the closer one). */
+export function nearestBusinessDay(date: string): string {
+  const w = isoWeekday(date);
+  return w === 6 ? addDays(date, -1) : w === 7 ? addDays(date, 1) : date;
+}
+
+/**
+ * Position of a date in a count of Monday to Friday days (Monday 2001-01-01 is 0). A weekend date takes the index of the
+ * Friday before it. Moving data by a whole number of these steps moves a weekday to a weekday.
+ */
+export function businessIndex(date: string): number {
+  const n = Math.round(Date.parse(`${date}T00:00:00Z`) / 86_400_000) - Math.round(Date.parse("2001-01-01T00:00:00Z") / 86_400_000);
+  return Math.floor(n / 7) * 5 + Math.min(isoWeekday(date) - 1, 4);
+}
+
 export const formatTime = (at: Date | string, tz = DEFAULT_TZ) => new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" }).format(new Date(at));
 export const formatDateTime = (at: Date | string, tz = DEFAULT_TZ) => new Intl.DateTimeFormat("en-US", { timeZone: tz, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(at));
 export const formatDay = (date: string) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" }).format(new Date(`${date}T12:00:00Z`));
