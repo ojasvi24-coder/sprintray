@@ -1,0 +1,147 @@
+import { createHash } from "node:crypto";
+import { z } from "zod";
+import { assertCan } from "@/lib/permissions";
+import { clearinghouse } from "@/adapters/clearinghouse";
+import { appealInput, appealOutput, APPEAL_PROMPT, llmProvider } from "@/adapters/llm";
+import { blocking, scanClaim, type Attachment, type Issue } from "@/domain/claimRules";
+import { getCdt } from "@/domain/cdt";
+import { audit, changes, created, type Actor } from "./audit";
+import { getDb, type Db } from "./db";
+import { id as idSchema, parse, ValidationError } from "./validate";
+import type { ClaimStatus } from "@/generated/prisma/enums";
+
+type Claim = NonNullable<Awaited<ReturnType<Db["claim"]["findFirst"]>>>;
+export const CLAIM_PAGE = 50;
+const withParts = { lines: { orderBy: { id: "asc" } }, attachments: true } as const;
+const dateOf = (c: Claim) => c.dateOfService ?? c.createdAt.toISOString().slice(0, 10);
+
+/** Scan a set of claims with one extra query for history. */
+async function detailer(db: Db, patientIds: string[]) {
+  const history = patientIds.length ? await db.procedureHistory.findMany({ where: { patientId: { in: patientIds } } }) : [];
+  return (c: Claim & { lines: { cdtCode: string; tooth: string | null; surfaces: string | null; feeCents: number }[]; attachments: { kind: string }[] }): { issues: Issue[]; feeCents: number } => ({
+    issues: c.status === "draft" || c.status === "rejected"
+      ? scanClaim({ lines: c.lines, narrative: c.narrative, attachments: c.attachments.map((a) => a.kind as Attachment), dateOfService: dateOf(c), history: history.filter((h) => h.patientId === c.patientId) })
+      : [],
+    feeCents: c.lines.reduce((s, l) => s + l.feeCents, 0),
+  });
+}
+
+export async function listClaims(actor: Actor, opts: { status?: ClaimStatus; page?: number } = {}) {
+  assertCan(actor.role, "billing.read");
+  const db = getDb();
+  const rows = await db.claim.findMany({
+    where: opts.status ? { status: opts.status } : {}, orderBy: [{ createdAt: "desc" }, { id: "asc" }], take: CLAIM_PAGE, skip: Math.max(0, opts.page ?? 0) * CLAIM_PAGE,
+    include: { ...withParts, patient: { select: { firstName: true, lastName: true } } },
+  });
+  const detail = await detailer(db, [...new Set(rows.map((r) => r.patientId))]);
+  await audit(db, actor, "read", "claim_list", undefined, `n=${rows.length}`);
+  return rows.map((c) => {
+    const d = detail(c);
+    return { id: c.id, patient: `${c.patient.firstName} ${c.patient.lastName}`, carrier: c.carrier, status: c.status, dateOfService: dateOf(c), rejectReason: c.rejectReason, feeCents: d.feeCents, blockers: blocking(d.issues).length };
+  });
+}
+
+async function load(db: Db, claimId: string) {
+  const c = await db.claim.findUnique({ where: { id: parse(idSchema, claimId) }, include: withParts });
+  if (!c) throw new ValidationError("Claim not found");
+  return { claim: c, lines: c.lines, attachments: c.attachments, ...(await detailer(db, [c.patientId]))(c) };
+}
+
+export async function getClaim(actor: Actor, claimId: string) {
+  assertCan(actor.role, "billing.read");
+  const db = getDb();
+  const c = await db.claim.findUnique({ where: { id: parse(idSchema, claimId) }, include: { ...withParts, patient: true } });
+  if (!c) return null;
+  const d = (await detailer(db, [c.patientId]))(c);
+  const suggestion = await db.aiAction.findFirst({ where: { feature: `appeal:${c.id}`, status: "suggested" }, orderBy: { at: "desc" } });
+  await audit(db, actor, "read", "claim", c.id, `patient=${c.patientId}`);
+  return {
+    claim: { ...c, createdAt: c.createdAt.toISOString(), dateOfService: dateOf(c) },
+    patient: { id: c.patientId, name: `${c.patient.firstName} ${c.patient.lastName}` }, lines: c.lines, attachments: c.attachments, ...d, suggestion,
+  };
+}
+
+function assertOpen(c: Claim) {
+  if (c.status !== "draft" && c.status !== "rejected") throw new ValidationError("This claim has already been sent.");
+}
+
+export async function saveNarrative(actor: Actor, claimId: string, narrative: string) {
+  assertCan(actor.role, "billing.write");
+  const text = parse(z.string().max(2000, "Narrative is too long"), narrative).trim() || null;
+  const db = getDb();
+  const { claim } = await load(db, claimId);
+  assertOpen(claim);
+  await db.claim.update({ where: { id: claim.id }, data: { narrative: text } });
+  await audit(db, actor, "update", "claim", claim.id, "narrative", changes({ narrative: claim.narrative }, { narrative: text }));
+}
+
+export async function attachRecord(actor: Actor, claimId: string, kind: Attachment) {
+  assertCan(actor.role, "billing.write");
+  const k = parse(z.enum(["xray", "perio_chart"], { error: "Unknown attachment type" }), kind);
+  const db = getDb();
+  const { claim, attachments } = await load(db, claimId);
+  assertOpen(claim);
+  if (attachments.some((a) => a.kind === k)) return;
+  const p = await db.patient.findUniqueOrThrow({ where: { id: claim.patientId } });
+  const data = { claimId: claim.id, kind: k, ref: k === "xray" ? p.imagingAssetId ?? "demo-sample-radiograph" : "demo-sample-perio-chart", at: new Date() };
+  const row = await db.claimAttachment.create({ data });
+  await audit(db, actor, "create", "claim_attachment", row.id, `claim=${claim.id}`, created(data));
+}
+
+export async function setSurfaces(actor: Actor, claimId: string, lineId: string, surfaces: string) {
+  assertCan(actor.role, "billing.write");
+  const value = parse(z.string().regex(/^[MODBL]{0,5}$/, "Surfaces are letters from M, O, D, B, L."), surfaces.trim().toUpperCase());
+  const db = getDb();
+  const { claim, lines } = await load(db, claimId);
+  assertOpen(claim);
+  const line = lines.find((l) => l.id === lineId);
+  if (!line) throw new ValidationError("Unknown claim line");
+  await db.claimLine.update({ where: { id: line.id }, data: { surfaces: value } });
+  await audit(db, actor, "update", "claim_line", line.id, `claim=${claim.id}`, changes({ surfaces: line.surfaces }, { surfaces: value }));
+}
+
+/** Claim Shield is enforced here, on the server, so no screen can send a blocked claim. */
+export async function submitClaim(actor: Actor, claimId: string) {
+  assertCan(actor.role, "billing.write");
+  const db = getDb();
+  const { claim, lines, attachments, issues } = await load(db, claimId);
+  assertOpen(claim);
+  const stop = blocking(issues);
+  if (stop.length) throw new ValidationError(`Claim Shield found ${stop.length} problem${stop.length > 1 ? "s" : ""}. Open the claim to fix them.`);
+  const r = await clearinghouse.submit({ claimId: claim.id, carrier: claim.carrier, lines, narrative: claim.narrative, attachments: attachments.map((a) => a.kind) });
+  const after = { status: (r.accepted ? "submitted" : "rejected") as ClaimStatus, submittedAt: new Date(), rejectReason: r.reason, payload: JSON.stringify({ mode: clearinghouse.mode, reference: r.reference }) };
+  await db.claim.update({ where: { id: claim.id }, data: after });
+  if (r.accepted) await db.procedureHistory.createMany({ data: lines.map((l) => ({ patientId: claim.patientId, cdtCode: l.cdtCode, tooth: l.tooth, performedAt: dateOf(claim) })) });
+  await audit(db, actor, "update", "claim", claim.id, `submit ${clearinghouse.mode} ${r.reference} accepted=${r.accepted}`, changes(claim, after));
+  return r;
+}
+
+export async function draftAppeal(actor: Actor, claimId: string) {
+  assertCan(actor.role, "billing.write");
+  const db = getDb();
+  const { claim, lines, attachments } = await load(db, claimId);
+  if (claim.status !== "rejected") throw new ValidationError("Appeals are for denied claims.");
+  const input = appealInput.parse({
+    carrier: claim.carrier, claimId: claim.id, dateOfService: dateOf(claim), denialReason: claim.rejectReason ?? "Not given",
+    lines: lines.map((l) => ({ cdtCode: l.cdtCode, label: getCdt(l.cdtCode).label, tooth: l.tooth })), narrative: claim.narrative, attachments: attachments.map((a) => a.kind),
+  });
+  const output = appealOutput.parse(await llmProvider.draftAppeal(input));
+  const json = JSON.stringify(input);
+  const row = await db.aiAction.create({
+    data: { feature: `appeal:${claim.id}`, mode: llmProvider.mode, inputHash: createHash("sha256").update(json).digest("hex"), input: json, promptVersion: APPEAL_PROMPT.version, output: JSON.stringify(output), status: "suggested", at: new Date() },
+  });
+  await audit(db, actor, "create", "ai_action", row.id, `appeal claim=${claim.id} ${APPEAL_PROMPT.version}`);
+  return row.id;
+}
+
+/** A person accepts or rejects every suggestion; only an accepted letter is saved on the claim. */
+export async function decideAppeal(actor: Actor, actionId: string, accept: boolean) {
+  assertCan(actor.role, "billing.write");
+  const db = getDb();
+  const a = await db.aiAction.findUnique({ where: { id: parse(idSchema, actionId) } });
+  if (!a || a.status !== "suggested" || !a.feature.startsWith("appeal:")) throw new ValidationError("That suggestion is no longer open.");
+  const status = accept ? "approved" : "rejected";
+  await db.aiAction.update({ where: { id: a.id }, data: { status, approvedBy: actor.id, decidedAt: new Date() } });
+  if (accept) await db.claim.update({ where: { id: a.feature.slice(7) }, data: { appealDraft: appealOutput.parse(JSON.parse(a.output)).letter } });
+  await audit(db, actor, "update", "ai_action", a.id, status, changes({ status: a.status }, { status }));
+}
