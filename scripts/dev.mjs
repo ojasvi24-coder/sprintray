@@ -13,7 +13,8 @@ async function checkSchedule() {
     const n = Number((await client.query(
       `SELECT count(*) FROM "Appointment" WHERE "deletedAt" IS NULL AND ("startsAt" AT TIME ZONE $1)::date = (now() AT TIME ZONE $1)::date`, [tz])).rows[0].count);
     if (n === 0) console.warn("\n[demo] Today's schedule is empty, so the demo data is out of date. Run `npm run db:refresh-dates` (keeps your data) or `npm run db:reset` (wipes and reseeds).\n");
-  } catch {
+  } catch (e) {
+    if (e?.code === "42P01") return console.warn("\n[demo] The database has no tables yet. Run `npm run setup` (or `npm run db:migrate` then `npm run db:seed`).\n");
     console.warn("\n[demo] Could not reach the database. Start it with `docker compose up -d --wait`, or run `npm run setup`.\n");
   } finally {
     await client.end().catch(() => {});
