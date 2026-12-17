@@ -417,7 +417,7 @@ model Recall {
 
 model ImagingAsset {
   id        String    @id @default(cuid())
-  key       String    @unique // dataset id, e.g. used by meshes.json
+  key       String    @unique // stable id, e.g. fixture-crown for generated meshes
   kind      String // pano | intraoral | mesh
   src       String
   dataset   String

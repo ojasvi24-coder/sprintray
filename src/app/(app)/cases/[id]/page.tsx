@@ -47,8 +47,8 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <section aria-label="Scan">
           <h2 className="font-medium mb-2">Scan</h2>
-          {d.mesh ? <MeshViewer src={d.mesh.src} label="3D intraoral scan, public sample mesh" /> : <p className="text-muted">No scan attached yet.</p>}
-          <p className="text-xs text-muted mt-2">Public sample scan (ProsthoObjects3D, CC BY 4.0), not this patient. <a className="underline" href="/credits">Credits</a></p>
+          {d.mesh ? <MeshViewer src={d.mesh.src} label="3D scan, generated demo mesh" /> : <p className="text-muted">No scan attached yet.</p>}
+          <p className="text-xs text-muted mt-2">Generated demo mesh, not a scan of this patient or of any person. <a className="underline" href="/privacy">Data and privacy</a></p>
         </section>
         <div className="grid gap-5 content-start">
           <section aria-label="History" className="rounded-md border border-line bg-surface p-4">

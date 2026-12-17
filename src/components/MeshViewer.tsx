@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
-/** Orbit viewer for a decimated intraoral scan (GLB). Renders on demand to stay light, and degrades to a message without WebGL. */
+/** Orbit viewer for a generated demo mesh (GLB). Renders on demand to stay light, and degrades to a message without WebGL. */
 export function MeshViewer({ src, label }: { src: string; label: string }) {
   const host = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");

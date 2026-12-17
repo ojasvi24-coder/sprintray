@@ -3,9 +3,9 @@ import { assertCan, can } from "@/lib/permissions";
 import { CDT_CODES, estimate, getCdt, type CdtCodeNumber } from "@/domain/cdt";
 import { estimatePlan, type Benefits } from "@/domain/estimate";
 import { KIT_FOR_INDICATION, MATERIAL_FOR_INDICATION } from "@/domain/config";
-import { CONDITION_CHOICES, isTooth, toDatasetNotation } from "@/domain/teeth";
+import { CONDITION_CHOICES, isTooth } from "@/domain/teeth";
 import { zonedParts } from "@/domain/time";
-import meshes from "@/data/meshes.json";
+import { fixtureForIndication, fixtureKey } from "@/lib/mesh-fixtures";
 import { audit, created, removed, changes, type Actor } from "./audit";
 import { getDb } from "./db";
 import { latestSnapshots, snapshotIssues } from "./eligibility";
@@ -98,9 +98,7 @@ export async function acceptPlanItem(actor: Actor, itemId: string) {
   const now = new Date(), tz = await getTimeZone(), today = zonedParts(now, tz).date;
   const upcoming = (await db.appointment.findMany({ where: { patientId: item.patientId, deletedAt: null, status: { notIn: ["CANCELLED", "MISSED"] } }, orderBy: { startsAt: "asc" } }))
     .find((a) => zonedParts(a.startsAt, tz).date >= today);
-  const want = item.tooth ? toDatasetNotation(item.tooth) : null;
-  const mesh = (want && meshes.meshes.find((m) => m.annotations.some((a) => a.quadrant === want.quadrant && a.tooth === want.tooth))) || meshes.meshes[0];
-  const asset = await db.imagingAsset.findUnique({ where: { key: mesh.id } });
+  const asset = await db.imagingAsset.findUnique({ where: { key: fixtureKey(fixtureForIndication(def.indication)) } });
   const practice = await db.practice.findFirstOrThrow();
   const data = {
     practiceId: practice.id, patientId: item.patientId, treatmentItemId: item.id, appointmentId: upcoming?.id ?? null, type: def.indication,

@@ -12,6 +12,7 @@ import { addDays, DEFAULT_TZ, zonedParts, zonedToUtc } from "@/domain/time";
 import { DEMO_PASSWORD, DEMO_USERS } from "@/lib/demo";
 import type { AppointmentStatus } from "@/generated/prisma/enums";
 import type { Db } from "./db";
+import { FIXTURE_DATASET, FIXTURE_LICENSE, FIXTURE_NAMES, FIXTURE_SOURCE, fixtureForIndication, fixtureKey, fixtureSrc } from "@/lib/mesh-fixtures";
 
 const MIN = 60_000;
 // Deterministic RNG so the demo is reproducible.
@@ -19,7 +20,6 @@ function rng(seed: number) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5
 
 interface Item { label: string; since: string }
 interface Extract { patients: { syntheaId: string; first: string; last: string; birth: string; sex: string; city: string; state: string; payer: string; conditions: Item[]; medications: Item[]; allergies: Item[] }[] }
-interface Mesh { id: string; src: string; annotations: { quadrant: string; tooth: number }[] }
 
 const DURATIONS: Record<string, number> = { D2391: 45, D2740: 90, D9944: 30, D8680: 30 };
 const KINDS: [kind: string, minutes: number, code: CdtCodeNumber][] = [
@@ -52,8 +52,6 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
 
   const extract: Extract = JSON.parse(fs.readFileSync("data/seed/synthea-extract.json", "utf-8"));
   const imaging: { id: string; kind: string; src: string; dataset: string; license: string; url: string }[] = JSON.parse(fs.readFileSync("src/data/imaging.json", "utf-8"));
-  // Scan meshes: ProsthoObjects3D (CC BY 4.0), decimated by scripts/ingest_meshes.py.
-  const meshDoc: { dataset: string; license: string; url: string; meshes: Mesh[] } = JSON.parse(fs.readFileSync("src/data/meshes.json", "utf-8"));
 
   const practiceId = (await db.practice.create({ data: { name: "Maple Street Dental (fictional)", timeZone: tz } })).id;
 
@@ -81,12 +79,11 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
   const assets = await db.imagingAsset.createManyAndReturn({
     data: [
       ...imaging.map((i) => ({ key: i.id, kind: i.kind, src: i.src, dataset: i.dataset, license: i.license, sourceUrl: i.url })),
-      ...meshDoc.meshes.map((m) => ({ key: m.id, kind: "mesh", src: m.src, dataset: meshDoc.dataset, license: meshDoc.license, sourceUrl: meshDoc.url })),
+      // Scan meshes are generated in code (src/lib/mesh-fixtures) and served at /meshes/<key>.glb. No scan of a person is used.
+      ...FIXTURE_NAMES.map((n) => ({ key: fixtureKey(n), kind: "mesh", src: fixtureSrc(n), dataset: FIXTURE_DATASET, license: FIXTURE_LICENSE, sourceUrl: FIXTURE_SOURCE })),
     ],
   });
   const assetId = new Map(assets.map((a) => [a.key, a.id]));
-  // Hero tooth is FDI 36 = lower left first molar = quadrant LL, tooth 6 in the dataset's notation.
-  const heroMesh = meshDoc.meshes.find((m) => m.annotations.some((a) => a.quadrant === "LL" && a.tooth === 6)) ?? meshDoc.meshes[0];
   const panos = imaging.filter((i) => i.kind === "pano");
 
   // Patients from the public Synthea sample
@@ -178,7 +175,7 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
     if (k === 0) created = at(0, 8);
     const pickedTooth = pickOf(["36", "46", "16", "26", "14", "24"]);
     const tooth = ind === "crown" ? (k === 0 ? "36" : pickedTooth) : null;
-    const meshKey = k === 0 ? heroMesh.id : meshDoc.meshes[k % meshDoc.meshes.length].id;
+    const meshKey = fixtureKey(fixtureForIndication(ind));
     const policy = await db.insurancePolicy.findFirstOrThrow({ where: { patientId } });
     const insuranceCents = estimate(code, policy).insuranceCents;
     const item = await db.treatmentItem.create({ data: { patientId, procedureTypeId: typeIds.get(code)!, phase: 1, tooth, cdtCode: code, label: def.label, feeCents: def.feeCents, insuranceCents, status: k === 0 ? "accepted" : "in_case" } });

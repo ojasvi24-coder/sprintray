@@ -16,7 +16,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en" data-theme={theme} className={roboto.variable}>
       <body className="min-h-screen flex flex-col bg-bg text-fg">
         <div role="note" className="bg-overlay text-muted text-sm px-4 py-2 border-b border-line">
-          Demo data, not for clinical use. Synthetic patients only. AI and printer output are simulated and labeled.
+          Demo data, not for clinical use. Synthetic patients only. 3D scans are generated in code. AI and printer output are simulated and labeled.
         </div>
         <div className="flex-1">{children}</div>
         <footer className="border-t border-line px-4 py-3 text-sm text-muted flex flex-wrap gap-x-4 gap-y-1">

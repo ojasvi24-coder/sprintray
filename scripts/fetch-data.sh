@@ -15,12 +15,4 @@ zipfile.ZipFile(p).extractall('data/raw/dentex')"
 python scripts/fetch_alphadent.py data/raw/alphadent 12
 node scripts/ingest-images.mjs
 
-# Scan meshes: ProsthoObjects3D (CC BY 4.0), doi:10.5281/zenodo.18488594. One 142 MB archive, md5 from the Zenodo record.
-mkdir -p data/raw/prostho public/meshes
-curl -sL -o data/raw/prostho/MetaData.csv "https://zenodo.org/records/18488594/files/MetaData.csv?download=1"
-curl -sL -o data/raw/prostho/601-650.zip "https://zenodo.org/records/18488594/files/601-650.zip?download=1"
-python -c "
-import hashlib
-assert hashlib.md5(open('data/raw/prostho/601-650.zip','rb').read()).hexdigest()=='7cc8ebb961ba8cffb9a3bea63984ea00','ProsthoObjects3D checksum mismatch'"
-pip install --quiet trimesh fast-simplification
-python scripts/ingest_meshes.py data/raw/prostho/601-650.zip data/raw/prostho/MetaData.csv public/meshes src/data/meshes.json 40000
+# 3D scan meshes are not downloaded. They are generated in code: src/lib/mesh-fixtures.
