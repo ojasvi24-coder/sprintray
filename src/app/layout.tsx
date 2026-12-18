@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Roboto } from "next/font/google";
+import { Geist } from "next/font/google";
 import { cookies } from "next/headers";
 import "./globals.css";
 
-const roboto = Roboto({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--font-roboto", display: "swap" });
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
 
 export const metadata: Metadata = {
   title: "SprintRay Concept",
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const theme = (await cookies()).get("sp_theme")?.value === "light" ? "light" : "dark";
   return (
-    <html lang="en" data-theme={theme} className={roboto.variable}>
+    <html lang="en" data-theme={theme} className={geist.variable}>
       <body className="min-h-screen flex flex-col bg-bg text-fg">
         <div className="flex-1">{children}</div>
         <footer className="border-t border-line px-4 py-3 text-sm text-muted flex flex-wrap gap-x-4 gap-y-1">

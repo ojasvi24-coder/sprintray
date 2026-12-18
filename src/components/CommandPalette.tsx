@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Search } from "lucide-react";
 import type { NavItem } from "@/domain/nav";
 
 interface Item { id: string; label: string; hint: string; href?: string; run?: () => void }
@@ -68,12 +69,12 @@ export function CommandPalette({ nav, onShortcuts }: { nav: NavItem[]; onShortcu
 
   return (
     <>
-      <button onClick={() => { setQ(""); setActive(0); setOpen(true); }} className="min-h-11 px-3 rounded-sm bg-overlay text-sm text-muted inline-flex items-center gap-2 transition-colors duration-150 hover:bg-line" aria-label="Open search and commands">
-        Search <kbd className="text-xs border border-line rounded-sm px-1.5 py-0.5">Ctrl K</kbd>
+      <button onClick={() => { setQ(""); setActive(0); setOpen(true); }} className="min-h-11 px-3 sm:min-w-64 rounded-sm border border-line bg-surface text-sm text-muted inline-flex items-center gap-2 transition-colors duration-150 hover:border-primary" >
+        <Search aria-hidden className="size-4" /><span className="sr-only sm:hidden">Search</span><span className="hidden sm:inline flex-1 text-left">Search patients, cases, actions</span><kbd className="hidden sm:inline text-xs border border-line rounded-sm px-1.5 py-0.5">Ctrl K</kbd>
       </button>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] bg-black/60" onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
-          <div role="dialog" aria-modal="true" aria-label="Search and commands" className="w-full max-w-xl rounded-md border border-line bg-raised shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] bg-black/60 backdrop-blur-sm" onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
+          <div role="dialog" aria-modal="true" aria-label="Search and commands" className="w-full max-w-xl rounded-md border border-line bg-raised shadow-modal">
             <input
               ref={input} value={q} onChange={(e) => { setQ(e.target.value); setActive(0); }}
               role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-activedescendant={results[active] ? `cmdk-${results[active].id}` : undefined}

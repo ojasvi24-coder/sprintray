@@ -14,9 +14,9 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   const error = ERRORS[(await searchParams).error ?? ""];
   const field = "mt-1 block w-full min-h-11 rounded-sm border border-line bg-raised px-3";
   return (
-    <main className="mx-auto max-w-3xl p-6">
-      <p className="text-sm text-muted">SprintRay <span className="ml-1 rounded-sm border border-line px-1.5 py-0.5 text-xs">Concept</span></p>
-      <h1 className="text-[32px] font-bold mt-1">{demoMode() ? "Pick a role to start the demo" : "Sign in"}</h1>
+    <main className="page-glow min-h-[70vh] mx-auto max-w-3xl p-6 sm:pt-16">
+      <p className="flex items-center gap-2 font-semibold"><span aria-hidden className="grid size-8 place-items-center rounded-sm bg-primary text-sm font-bold text-white">S</span>SprintRay <span className="rounded-sm border border-line px-1.5 py-0.5 text-xs font-normal text-muted">Concept</span></p>
+      <h1 className="text-3xl sm:text-4xl font-semibold mt-6">{demoMode() ? "Pick a role to start the demo" : "Sign in"}</h1>
       {error && <p role="status" className="mt-4 rounded-sm border border-warn px-3 py-2 text-sm">{error}</p>}
       {demoMode() && (
         <>
@@ -26,7 +26,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
               <li key={u.key}>
                 <form action={signInAs}>
                   <input type="hidden" name="user" value={u.key} />
-                  <button className="w-full min-h-11 text-left rounded-md border border-line bg-raised p-4 transition-colors duration-200 hover:border-fg focus-visible:border-fg">
+                  <button className="w-full min-h-11 text-left rounded-md border border-line bg-raised p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-primary hover:shadow-pop focus-visible:border-primary">
                     <span className="block font-medium">{u.name}</span>
                     <span className="block text-sm text-muted">{roleLabel(u.role)}</span>
                     <span className="block text-sm text-muted mt-1">{ROLE_COPY[u.role]}</span>

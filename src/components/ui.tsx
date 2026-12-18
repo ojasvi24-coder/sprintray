@@ -4,7 +4,7 @@ import { AlertTriangle, CheckCircle2, CircleDot, Info, XCircle } from "lucide-re
 export type Tone = "ok" | "warn" | "error" | "info" | "muted";
 
 export const btn = "min-h-11 px-4 rounded-sm text-sm inline-flex items-center justify-center gap-2 transition-colors duration-150 disabled:opacity-50";
-export const btnPrimary = `${btn} bg-primary text-white font-medium hover:opacity-90`;
+export const btnPrimary = `${btn} bg-primary text-white font-medium shadow-card hover:brightness-110 active:brightness-95`;
 export const btnSecondary = `${btn} bg-overlay hover:bg-line`;
 
 const TONES: Record<Tone, { cls: string; Icon: typeof Info }> = {
@@ -35,7 +35,7 @@ export function Card({ title, aside, children, className = "" }: { title?: React
 export function PageHeader({ title, sub, children }: { title: string; sub?: string; children?: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
-      <div><h1 className="text-[32px] font-bold leading-tight">{title}</h1>{sub && <p className="text-muted mt-1">{sub}</p>}</div>
+      <div><h1 className="text-2xl sm:text-[32px] font-semibold leading-tight">{title}</h1>{sub && <p className="text-muted mt-1">{sub}</p>}</div>
       {children}
     </div>
   );

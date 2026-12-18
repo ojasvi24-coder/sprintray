@@ -1,0 +1,168 @@
+"use client";
+import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import { AnimatePresence, motion } from "framer-motion";
+import { Bell, CalendarDays, ChevronsLeft, ChevronsRight, ClipboardList, Home, Menu, ReceiptText, ScrollText, Users, X, type LucideIcon } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { logout, signInAs } from "@/app/login/actions";
+import { CommandPalette } from "@/components/CommandPalette";
+import { Shortcuts } from "@/components/Shortcuts";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { NAV_GROUPS, type NavItem } from "@/domain/nav";
+import { DEMO_USERS } from "@/lib/demo";
+import { roleLabel, type Role } from "@/lib/permissions";
+import { PageTransition } from "./PageTransition";
+import { ToastProvider } from "./toast";
+
+const ICONS: Record<string, LucideIcon> = { today: Home, patients: Users, schedule: CalendarDays, cases: ClipboardList, claims: ReceiptText, audit: ScrollText };
+interface Note { id: string; title: string; detail: string; href: string }
+
+function Wordmark({ compact, glyph = true }: { compact: boolean; glyph?: boolean }) {
+  return (
+    <span className="inline-flex items-center gap-2 min-w-0">
+      <span aria-hidden className={`${glyph ? "grid" : "hidden"} size-8 shrink-0 place-items-center rounded-sm bg-primary text-sm font-bold text-white`}>S</span>
+      {!compact && <span className="font-semibold tracking-tight">SprintRay</span>}
+      <span className="rounded-sm border border-line px-1.5 py-0.5 text-xs text-muted">Concept</span>
+    </span>
+  );
+}
+
+function Notifications() {
+  const [data, setData] = useState<{ total: number; items: Note[] } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const load = () => fetch("/api/v1/notifications").then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => { setData(d); setFailed(false); }).catch(() => setFailed(true));
+  useEffect(() => { void load(); }, []);
+  return (
+    <Dropdown.Root onOpenChange={(o) => { if (o) void load(); }}>
+      <Dropdown.Trigger aria-label={data ? `Notifications, ${data.total} need attention` : "Notifications"} className="relative grid size-11 place-items-center rounded-sm bg-overlay hover:bg-line transition-colors">
+        <Bell aria-hidden className="size-4" />
+        {data && data.total > 0 && <span aria-hidden className="absolute right-1.5 top-1.5 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] font-bold leading-4 text-white">{data.total > 99 ? "99+" : data.total}</span>}
+      </Dropdown.Trigger>
+      <Dropdown.Portal>
+        <Dropdown.Content align="end" sideOffset={8} className="z-50 w-80 max-w-[calc(100vw-1rem)] rounded-md border border-line bg-raised p-1 shadow-pop">
+          <p className="px-3 py-2 text-sm font-medium">Needs attention{data ? ` (${data.total})` : ""}</p>
+          {failed && <p className="px-3 py-2 text-sm text-danger">Could not load. Try again.</p>}
+          {data?.items.length === 0 && <p className="px-3 py-4 text-sm text-muted">Nothing needs attention right now.</p>}
+          {data?.items.map((n) => (
+            <Dropdown.Item key={n.id} asChild><Link href={n.href} className="block rounded-sm px-3 py-2 text-sm outline-none data-[highlighted]:bg-overlay"><span className="block font-medium">{n.title}</span><span className="block text-muted">{n.detail}</span></Link></Dropdown.Item>
+          ))}
+        </Dropdown.Content>
+      </Dropdown.Portal>
+    </Dropdown.Root>
+  );
+}
+
+function UserMenu({ name, role, demo }: { name: string; role: Role; demo: boolean }) {
+  const item = "w-full min-h-11 px-3 text-left text-sm rounded-sm outline-none data-[highlighted]:bg-overlay cursor-pointer flex flex-col justify-center";
+  const initials = name.replace(/^Dr\.\s*/, "").split(/[\s,]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("");
+  return (
+    <Dropdown.Root>
+      <Dropdown.Trigger className="flex min-h-11 items-center gap-2 rounded-sm bg-overlay pl-1.5 pr-1.5 md:pr-3 hover:bg-line transition-colors">
+        <span aria-hidden className="grid size-8 place-items-center rounded-full bg-primary text-xs font-semibold text-white">{initials}</span><span className="sr-only md:hidden">Account menu, {name}</span>
+        <span className="hidden text-left text-sm leading-tight md:block"><span className="block font-medium">{name}</span><span className="block text-xs text-muted">{roleLabel(role)}</span></span>
+      </Dropdown.Trigger>
+      <Dropdown.Portal>
+        <Dropdown.Content align="end" sideOffset={8} className="z-50 w-64 rounded-md border border-line bg-raised p-1 shadow-pop">
+          <div className="px-3 py-2"><p className="text-sm font-medium">{name}</p><p className="text-xs text-muted">Signed in as {roleLabel(role)}</p></div>
+          <Dropdown.Separator className="my-1 h-px bg-line" />
+          <Dropdown.Item asChild><button className={`${item} sm:hidden`} onClick={() => document.querySelector<HTMLButtonElement>("[data-theme-toggle]")?.click()}>Switch light or dark theme</button></Dropdown.Item>
+          {demo && <p className="px-3 pt-1 text-xs text-muted">Demo mode: switch role</p>}
+          {demo && DEMO_USERS.map((u) => (
+            <form key={u.key} action={signInAs}>
+              <input type="hidden" name="user" value={u.key} />
+              <Dropdown.Item asChild><button className={item}>{roleLabel(u.role)}<span className="block text-xs text-muted">{u.name}</span></button></Dropdown.Item>
+            </form>
+          ))}
+          {demo && <Dropdown.Separator className="my-1 h-px bg-line" />}
+          <form action={logout}><Dropdown.Item asChild><button className={item}>Sign out</button></Dropdown.Item></form>
+        </Dropdown.Content>
+      </Dropdown.Portal>
+    </Dropdown.Root>
+  );
+}
+
+function NavLinks({ nav, collapsed, onNavigate }: { nav: NavItem[]; collapsed: boolean; onNavigate?: () => void }) {
+  const path = usePathname();
+  return (
+    <nav aria-label="Main" className="flex-1 overflow-y-auto px-2 pb-4">
+      {NAV_GROUPS.map((g) => {
+        const items = nav.filter((n) => n.group === g);
+        if (items.length === 0) return null;
+        return (
+          <div key={g} className="mt-4 first:mt-0">
+            {!collapsed && <p className="px-3 pb-1 text-xs font-medium uppercase tracking-wider text-muted">{g}</p>}
+            {collapsed && <div className="mx-3 my-2 h-px bg-line" />}
+            <ul className="space-y-0.5">
+              {items.map((l) => {
+                const on = path === l.href || path.startsWith(l.href + "/");
+                const Icon = ICONS[l.id] ?? Home;
+                return (
+                  <li key={l.id}>
+                    <Link href={l.href} onClick={onNavigate} aria-current={on ? "page" : undefined} title={collapsed ? l.label : undefined}
+                      className={`flex min-h-11 items-center gap-3 rounded-sm px-3 text-sm transition-colors ${collapsed ? "justify-center" : ""} ${on ? "bg-primary/15 font-medium text-fg" : "text-muted hover:bg-overlay hover:text-fg"}`}>
+                      <Icon aria-hidden className={`size-4 shrink-0 ${on ? "text-link" : ""}`} />
+                      {collapsed ? <span className="sr-only">{l.label}</span> : l.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      })}
+    </nav>
+  );
+}
+
+export function AppShell(props: { name: string; role: Role; homePath: string; theme: "dark" | "light"; demo: boolean; nav: NavItem[]; collapsedInitial: boolean; children: React.ReactNode }) {
+  const { name, role, homePath, theme, demo, nav, children } = props;
+  const [collapsed, setCollapsed] = useState(props.collapsedInitial);
+  const [drawer, setDrawer] = useState(false);
+  const [keys, setKeys] = useState(false);
+  const openKeys = useMemo(() => () => setKeys(true), []);
+  const toggle = () => { const next = !collapsed; setCollapsed(next); document.cookie = `sp_nav=${next ? "collapsed" : "open"}; path=/; max-age=31536000; samesite=lax`; };
+
+  return (
+    <ToastProvider>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[70] focus:rounded-sm focus:bg-primary focus:px-3 focus:py-2 focus:text-white">Skip to content</a>
+      <div className="flex min-h-[calc(100vh-3.5rem)]">
+        <aside className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-line bg-surface transition-[width] duration-200 lg:flex ${collapsed ? "w-[72px]" : "w-60"}`}>
+          <div className="flex h-16 items-center px-4"><Link href={homePath}><Wordmark compact={collapsed} /></Link></div>
+          <NavLinks nav={nav} collapsed={collapsed} />
+          <button onClick={toggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-pressed={collapsed} className="m-2 flex min-h-11 items-center gap-3 rounded-sm px-3 text-sm text-muted hover:bg-overlay hover:text-fg">
+            {collapsed ? <ChevronsRight aria-hidden className="mx-auto size-4" /> : <><ChevronsLeft aria-hidden className="size-4" />Collapse</>}
+          </button>
+        </aside>
+
+        <AnimatePresence>
+          {drawer && (
+            <>
+              <motion.div className="fixed inset-0 z-40 bg-black/60 lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setDrawer(false)} />
+              <motion.aside role="dialog" aria-modal="true" aria-label="Navigation" className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-surface shadow-modal lg:hidden"
+                initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}>
+                <div className="flex h-16 items-center justify-between px-4"><Wordmark compact={false} /><button aria-label="Close navigation" className="grid size-11 place-items-center rounded-sm hover:bg-overlay" onClick={() => setDrawer(false)}><X aria-hidden className="size-4" /></button></div>
+                <NavLinks nav={nav} collapsed={false} onNavigate={() => setDrawer(false)} />
+              </motion.aside>
+            </>
+          )}
+        </AnimatePresence>
+
+        <div className="page-glow flex min-w-0 flex-1 flex-col">
+          <header className="glass sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-line px-3 sm:px-5">
+            <button aria-label="Open navigation" className="grid size-11 place-items-center rounded-sm hover:bg-overlay lg:hidden" onClick={() => setDrawer(true)}><Menu aria-hidden className="size-5" /></button>
+            <Link href={homePath} className="lg:hidden"><Wordmark compact={false} glyph={false} /></Link>
+            <div className="ml-auto flex items-center gap-2">
+              <CommandPalette nav={nav} onShortcuts={openKeys} />
+              <Notifications />
+              <span className="hidden sm:block"><ThemeToggle initial={theme} /></span>
+              <UserMenu name={name} role={role} demo={demo} />
+            </div>
+          </header>
+          <div id="main" tabIndex={-1} className="flex-1 outline-none"><PageTransition>{children}</PageTransition></div>
+        </div>
+      </div>
+      <Shortcuts nav={nav} open={keys} setOpen={setKeys} />
+    </ToastProvider>
+  );
+}

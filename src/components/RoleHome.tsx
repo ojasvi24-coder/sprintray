@@ -2,7 +2,9 @@ import { redirect } from "next/navigation";
 import { can } from "@/lib/permissions";
 import { listCases } from "@/server/cases";
 import { requireActor } from "@/server/session";
+import { getDashboardStats } from "@/server/dashboard";
 import { getToday } from "@/server/today";
+import { Dashboard } from "@/ui/Dashboard";
 import { TodayBoard } from "./TodayBoard";
 import { EmptyState, PageHeader } from "./ui";
 
@@ -17,11 +19,12 @@ export async function RoleHome({ home }: { home: keyof typeof COPY }) {
   const actor = await requireActor();
   if (actor.homePath !== home) redirect(actor.homePath);
   const lab = !can(actor.role, "patient.read");
-  const sections = lab ? [] : await getToday(actor);
+  const [sections, stats] = await Promise.all([lab ? Promise.resolve([]) : getToday(actor), getDashboardStats(actor)]);
   const open = lab ? (await listCases(actor)).filter((c) => !["delivered", "billed"].includes(c.state)) : [];
   return (
-    <main className="mx-auto max-w-6xl p-6">
+    <main className="mx-auto max-w-6xl p-4 sm:p-6">
       <PageHeader title={COPY[home].title} sub={COPY[home].sub} />
+      <Dashboard stats={stats} />
       {!lab && <TodayBoard sections={sections} canVerify={can(actor.role, "eligibility.verify")} canSign={can(actor.role, "clinical.write")} />}
       {lab && (
         <ul className="mt-6 divide-y divide-line rounded-md border border-line bg-raised">

@@ -12,8 +12,8 @@ const subscribeNone = () => () => {};
 const START_H = 8, END_H = 18, HOUR_PX = 80;
 const HEIGHT = (END_H - START_H) * HOUR_PX;
 const STATUS: Record<string, string> = {
-  scheduled: "border-line bg-raised", confirmed: "border-link bg-raised", checked_in: "border-progress bg-raised", in_progress: "border-done bg-raised", completed: "border-line bg-surface opacity-60",
-  no_show: "border-dashed border-line bg-surface opacity-50 line-through", cancelled: "border-dashed border-line bg-surface opacity-50 line-through", rescheduled: "border-dashed border-line bg-surface opacity-50",
+  scheduled: "border-line bg-raised", confirmed: "border-link bg-raised", checked_in: "border-progress bg-raised", in_progress: "border-done bg-raised", completed: "border-line bg-overlay",
+  no_show: "border-dashed border-line bg-overlay line-through", cancelled: "border-dashed border-line bg-overlay line-through", rescheduled: "border-dashed border-line bg-overlay",
 };
 
 export function ScheduleBoard({ operatories, providers, appointments, canWrite, timeZone }: Props) {
@@ -165,11 +165,13 @@ export function ScheduleBoard({ operatories, providers, appointments, canWrite, 
                   className={`absolute rounded-sm border-l-4 border p-1.5 text-xs overflow-hidden select-none touch-none outline-none focus-visible:ring-2 focus-visible:ring-link ${STATUS[a.status] ?? STATUS.scheduled} ${can ? "cursor-grab active:cursor-grabbing" : ""} ${g ? (g.bad ? "!border-danger ring-2 ring-danger z-20 shadow-2xl" : "!border-done ring-2 ring-done z-20 shadow-2xl") : "transition-[top,left] duration-200"} ${grab === a.id ? "ring-2 ring-link" : ""}`}
                   style={{ top, height: h, left: `calc(${(opIdx / operatories.length) * 100}% + 3px)`, width: `calc(${100 / operatories.length}% - 6px)` }}
                 >
+                  <div aria-hidden>
                   <p className="font-medium text-sm leading-tight truncate">{a.patient}</p>
                   <p className="text-muted truncate">{g ? fmt(new Date(placement(a, g.opIdx, g.start).startsAt)) : fmt(s)} · {a.kind}</p>
                   {a.benefitAlert && <p className="text-warn truncate font-medium" title={a.benefitAlert}>{"\u26a0"} {a.benefitAlert}</p>}
                   {a.caseId && <p className="text-progress truncate">Case linked</p>}
                   {g?.bad && <p className="text-danger">Conflict</p>}
+                  </div>
                 </div>
               );
             })}
