@@ -7,7 +7,7 @@ export default function Credits() {
     <main className="mx-auto max-w-3xl p-6">
       <p className="text-sm text-muted">SprintRay Concept</p>
       <h1 className="text-[32px] font-bold mt-1">Data and Credits</h1>
-      <p className="text-muted mt-2">The radiographs and intraoral photos in this demo come from public research datasets. They are sample images, not images of any fictional patient shown in the app. Metadata was removed and file names replaced before use.</p>
+      <p className="text-muted mt-2">The radiographs in this demo come from a public research dataset. They are sample images, not images of any fictional patient shown in the app. Metadata was removed and file names replaced before use.</p>
       <ul className="mt-6 space-y-3">
         {SETS.map((d) => (
           <li key={d.dataset} className="rounded-md border border-line bg-raised p-4">
