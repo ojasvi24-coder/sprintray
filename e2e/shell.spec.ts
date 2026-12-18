@@ -19,7 +19,7 @@ async function axe(page: Page) {
 
 test("identity: plain wordmark with a Concept tag, no banner, required footer line", async ({ page }) => {
   await page.goto("/login");
-  await expect(page.getByText("Independent concept project built for a challenge brief. Not affiliated with or endorsed by SprintRay.")).toBeVisible();
+  await expect(page.getByText("Independent concept project, not affiliated with SprintRay.")).toBeVisible();
   await expect(page.getByRole("note")).toHaveCount(0);
   await signIn(page, "Sam Okafor");
   const mark = page.locator("aside").first();

@@ -30,7 +30,7 @@ class ViewerError extends Error {
  * Mount it with key={src}: a new file starts again from the loading state. Every failure is shown with its real cause and logged with console.error: a failed download is reported as a failed
  * download, not as missing WebGL. After loading, the mesh is checked for holes, flipped faces and degenerate triangles.
  */
-export function MeshViewer({ src, label }: { src: string; label: string }) {
+export function MeshViewer({ src, label, format = "glb" }: { src: string; label: string; format?: "glb" | "stl" | "ply" }) {
   const host = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<State>({ kind: "loading" });
 
@@ -41,6 +41,8 @@ export function MeshViewer({ src, label }: { src: string; label: string }) {
       try {
         const THREE = await import("three");
         const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
+        const { mergeVertices } = await import("three/examples/jsm/utils/BufferGeometryUtils.js");
+        const mergeVerticesOf = (g: import("three").BufferGeometry) => mergeVertices(g, 1e-4);
         const { OrbitControls } = await import("three/examples/jsm/controls/OrbitControls.js");
         const el = host.current; if (!el || disposed) return;
 
@@ -74,24 +76,39 @@ export function MeshViewer({ src, label }: { src: string; label: string }) {
         } catch (e) { throw new ViewerError("load", `The scan file could not be loaded. ${e instanceof Error ? e.message : String(e)}`, { cause: e }); }
         if (disposed) return;
 
-        let gltf: import("three/examples/jsm/loaders/GLTFLoader.js").GLTF;
-        try { gltf = await new GLTFLoader().parseAsync(bytes, ""); }
-        catch (e) { throw new ViewerError("parse", `The scan file is not a valid GLB. ${e instanceof Error ? e.message : String(e)}`, { cause: e }); }
+        let model: import("three").Object3D;
+        try {
+          if (format === "glb") model = (await new GLTFLoader().parseAsync(bytes, "")).scene;
+          else {
+            let geo: import("three").BufferGeometry;
+            if (format === "stl") geo = new (await import("three/examples/jsm/loaders/STLLoader.js")).STLLoader().parse(bytes);
+            else geo = new (await import("three/examples/jsm/loaders/PLYLoader.js")).PLYLoader().parse(bytes);
+            if (!geo.getAttribute("position") || geo.getAttribute("position").count < 3) throw new Error("The file has no triangles.");
+            if (!geo.getAttribute("normal")) geo.computeVertexNormals();
+            model = new THREE.Mesh(geo);
+          }
+        } catch (e) { throw new ViewerError("parse", `The scan file is not a valid ${format.toUpperCase()} model. ${e instanceof Error ? e.message : String(e)}`, { cause: e }); }
         if (disposed) return;
 
         let problems: string[] = [];
-        gltf.scene.traverse((o) => {
+        model.traverse((o) => {
           const m = o as import("three").Mesh;
           if (!m.isMesh) return;
           m.material = new THREE.MeshStandardMaterial({ color: 0xe8e1d2, roughness: 0.55, metalness: 0.05 });
-          const pos = m.geometry.getAttribute("position"), index = m.geometry.getIndex();
+          let geo = m.geometry;
+          if (!geo.getIndex() && geo.getAttribute("position")) { // STL and some PLY files list every corner; weld shared corners so the check can see edges
+            if (geo.getAttribute("position").count / 3 > CHECK_LIMIT) return;
+            const keep = new THREE.BufferGeometry(); keep.setAttribute("position", geo.getAttribute("position"));
+            geo = mergeVerticesOf(keep);
+          }
+          const pos = geo.getAttribute("position"), index = geo.getIndex();
           if (pos && index && index.count / 3 <= CHECK_LIMIT) {
             const report = analyze({ positions: Float32Array.from(pos.array as ArrayLike<number>), indices: Uint32Array.from(index.array as ArrayLike<number>), smooth: true });
             problems = problems.concat(describeProblems(report));
           }
         });
-        scene.add(gltf.scene);
-        const box = new THREE.Box3().setFromObject(gltf.scene), size = box.getSize(new THREE.Vector3()).length();
+        scene.add(model);
+        const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3()).length();
         const centre = box.getCenter(new THREE.Vector3()), dist = size * 1.5; // the whole shape fits with a margin
         camera.position.copy(centre).add(new THREE.Vector3(0.5, -0.8, 0.6).normalize().multiplyScalar(dist));
         controls.target.copy(centre); controls.update(); draw();
@@ -105,7 +122,7 @@ export function MeshViewer({ src, label }: { src: string; label: string }) {
       }
     })();
     return () => { disposed = true; cleanup(); };
-  }, [src]);
+  }, [src, format]);
 
   return (
     <div className="relative rounded-md border border-line bg-[#0d0d0d]" data-testid="mesh-viewer" data-state={state.kind} data-mesh={src}>

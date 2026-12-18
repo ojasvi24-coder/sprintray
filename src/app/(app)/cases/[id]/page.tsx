@@ -6,6 +6,8 @@ import { MATERIAL_FOR_INDICATION, PRINT_MINUTES, WASH_MINUTES, CURE_MINUTES } fr
 import { getProcedure } from "@/domain/procedures";
 import { MeshViewer } from "@/components/MeshViewer";
 import { CaseActions } from "@/components/CaseActions";
+import { ScanUpload } from "@/components/ScanUpload";
+import { uploadedFormat } from "@/server/scans";
 import Link from "next/link";
 import { LocalTime } from "@/components/LocalTime";
 import { can } from "@/lib/permissions";
@@ -47,8 +49,9 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <section aria-label="Scan">
           <h2 className="font-medium mb-2">Scan</h2>
-          {d.mesh ? <MeshViewer key={d.mesh.src} src={d.mesh.src} label="3D scan, generated demo mesh" /> : <p className="text-muted">No scan attached yet.</p>}
-          <p className="text-xs text-muted mt-2">Generated demo mesh, not a scan of this patient or of any person. <a className="underline" href="/privacy">Data and privacy</a></p>
+          {d.mesh ? <MeshViewer key={d.mesh.src} src={d.mesh.src} format={uploadedFormat(d.mesh.key) ?? "glb"} label={uploadedFormat(d.mesh.key) ? "3D scan, uploaded file" : "3D scan, generated sample mesh"} /> : <p className="text-muted">No scan attached yet. Upload an STL or PLY file to see it here.</p>}
+          {can(actor.role, "case.advance") && <ScanUpload caseId={c.id} hasScan={!!d.mesh} />}
+          {d.mesh && !uploadedFormat(d.mesh.key) && <p className="text-xs text-muted mt-2">Generated sample mesh, not a scan of this patient or of any person. <a className="underline" href="/privacy">Data and privacy</a></p>}
         </section>
         <div className="grid gap-5 content-start">
           <section aria-label="History" className="rounded-md border border-line bg-surface p-4">

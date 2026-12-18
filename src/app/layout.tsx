@@ -17,7 +17,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-screen flex flex-col bg-bg text-fg">
         <div className="flex-1">{children}</div>
         <footer className="border-t border-line px-4 py-3 text-sm text-muted flex flex-wrap gap-x-4 gap-y-1">
-          <span>Independent concept project built for a challenge brief. Not affiliated with or endorsed by SprintRay.</span>
+          <span>Independent concept project, not affiliated with SprintRay.</span>
           <a className="underline" href="/about">About</a>
           <a className="underline" href="/privacy">Data and privacy</a>
           <a className="underline" href="/credits">Data and Credits</a>
