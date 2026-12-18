@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PROCEDURES, codeForIndication, estimate, getProcedure, isProcedureCode } from "./procedures";
+import { PROCEDURES, codeForIndication, estimate, getProcedure, internalCodeSet, isProcedureCode } from "./procedures";
 
 const policy = { annualMax: 150000, usedYtd: 0, coverageBasic: 0.8, coverageMajor: 0.5 };
 
@@ -22,6 +22,13 @@ describe("procedure catalog", () => {
       expect(codeForIndication(i).indication).toBe(i);
     }
     expect(codeForIndication("crown").code).toBe("SR-401");
+  });
+});
+
+describe("code set adapter", () => {
+  it("exposes the internal catalog and maps no external codes", () => {
+    expect(internalCodeSet.list()).toBe(PROCEDURES);
+    expect(PROCEDURES.every((x) => internalCodeSet.externalCode(x.code) === null)).toBe(true);
   });
 });
 
