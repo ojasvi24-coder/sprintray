@@ -2,14 +2,14 @@
 import { motion } from "framer-motion";
 import { CalendarDays, ClipboardList, ReceiptText } from "lucide-react";
 import Link from "next/link";
-import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import dynamic from "next/dynamic";
 import type { DashboardStats } from "@/server/dashboard";
 import { Counter } from "./Counter";
 
 const container = { hidden: {}, show: { transition: { staggerChildren: 0.06 } } };
 const tile = { hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0, transition: { duration: 0.28, ease: [0.2, 0, 0, 1] as const } } };
 const card = "rounded-md border border-line bg-surface p-5 shadow-card";
-const axis = { fontSize: 12, fill: "var(--text-muted)" };
+const WeekChart = dynamic(() => import("./WeekChart").then((m) => m.WeekChart), { ssr: false, loading: () => <div className="skeleton h-full" aria-hidden /> });
 
 function Stat({ icon: Icon, label, value, note, href }: { icon: typeof CalendarDays; label: string; value: number; note?: string; href: string }) {
   return (
@@ -36,17 +36,7 @@ export function Dashboard({ stats }: { stats: DashboardStats }) {
         <motion.div variants={tile} className={`${card} md:col-span-3`}>
           <h2 className="font-medium">Appointments, next 7 days</h2>
           <div className="mt-3 h-48" role="img" aria-label={`Appointments per day: ${a.byDay.map((d) => `${d.label} ${d.count}`).join(", ")}`}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={a.byDay} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
-                <CartesianGrid vertical={false} stroke="var(--border)" />
-                <XAxis dataKey="label" tick={axis} tickLine={false} axisLine={false} />
-                <YAxis allowDecimals={false} tick={axis} tickLine={false} axisLine={false} />
-                <Tooltip cursor={{ fill: "var(--overlay)" }} contentStyle={{ background: "var(--raised)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text)" }} />
-                <Bar dataKey="count" name="Appointments" radius={[6, 6, 0, 0]} animationDuration={700}>
-                  {a.byDay.map((d, i) => <Cell key={d.label + i} fill={i === 0 ? "var(--primary)" : "var(--progress)"} fillOpacity={i === 0 ? 1 : 0.55} />)}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            <WeekChart data={a.byDay} />
           </div>
         </motion.div>
       )}
