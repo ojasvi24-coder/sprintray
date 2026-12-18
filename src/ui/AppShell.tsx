@@ -1,7 +1,7 @@
 "use client";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, CalendarDays, Sparkles, ChevronsLeft, ChevronsRight, ClipboardList, Home, Inbox, Menu, ReceiptText, ScrollText, Users, X, type LucideIcon } from "lucide-react";
+import { BarChart3, Bell, CalendarDays, Sparkles, ChevronsLeft, ChevronsRight, ClipboardList, Home, Inbox, Menu, MessageSquare, ReceiptText, ScrollText, Users, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -16,7 +16,7 @@ import { roleLabel, type Role } from "@/lib/permissions";
 import { PageTransition } from "./PageTransition";
 import { ToastProvider } from "./toast";
 
-const ICONS: Record<string, LucideIcon> = { today: Home, patients: Users, schedule: CalendarDays, cases: ClipboardList, claims: ReceiptText, audit: ScrollText, inbox: Inbox };
+const ICONS: Record<string, LucideIcon> = { today: Home, patients: Users, schedule: CalendarDays, cases: ClipboardList, claims: ReceiptText, audit: ScrollText, inbox: Inbox, insights: BarChart3, comms: MessageSquare };
 interface Note { id: string; title: string; detail: string; href: string }
 
 function Wordmark({ compact, glyph = true }: { compact: boolean; glyph?: boolean }) {
@@ -36,7 +36,7 @@ function Notifications() {
   useEffect(() => { void load(); }, []);
   return (
     <Dropdown.Root onOpenChange={(o) => { if (o) void load(); }}>
-      <Dropdown.Trigger aria-label={data ? `Notifications, ${data.total} need attention` : "Notifications"} className="relative grid size-11 place-items-center rounded-sm bg-overlay hover:bg-line transition-colors">
+      <Dropdown.Trigger aria-label={data ? `Notifications, ${data.total > 99 ? "99+" : data.total} need attention` : "Notifications"} className="relative grid size-11 place-items-center rounded-sm bg-overlay hover:bg-line transition-colors">
         <Bell aria-hidden className="size-4" />
         {data && data.total > 0 && <span aria-hidden className="absolute right-1.5 top-1.5 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] font-bold leading-4 text-white">{data.total > 99 ? "99+" : data.total}</span>}
       </Dropdown.Trigger>

@@ -49,7 +49,7 @@ test("front desk shell: sidebar groups, notifications, user menu, no axe violati
 
 test("main pages pass axe in dark and light", async ({ page }) => {
   await signIn(page, "Sam Okafor");
-  for (const path of ["/patients", "/schedule", "/cases", "/claims", "/about", "/credits"]) {
+  for (const path of ["/patients", "/schedule", "/cases", "/claims", "/insights", "/comms", "/inbox", "/about", "/credits"]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(400);

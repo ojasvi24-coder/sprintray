@@ -73,15 +73,16 @@ Eight workstreams is far more than one working session. Order below is by risk a
 
 Typecheck, lint and tests pass on a fresh database; a short PR file in `docs/pr/`; known gaps listed in that file.
 
-## Status (end of first session)
+## Status (2026-12-17)
 
 | Item | State |
 |---|---|
-| Plan | done |
-| Rules pass (identity, footer, About, Data and Credits, procedure adapter, licenses, NOTICE) | done, PR file `docs/pr/00-rules-pass.md` |
-| Data re-verification of images already in the repo | done: DENTEX pass, AlphaDent removed |
-| WS1 design system and shell | not started |
-| WS2 module layout, docs hub, feature flags | not started |
-| WS3 data audit of remaining candidates, new import scripts, 200-patient seed | not started |
-| WS4 to WS7 AI features | not started (also missing from phase 2: design proposals, approval-gated agent) |
-| WS8 axe, Lighthouse, golden path spec, demo script | not started |
+| Plan, rules pass | done ([PR 0](../pr/00-rules-pass.md)) |
+| WS1 design system and shell | done, mobile performance 78 is below target ([PR 1](../pr/01-design-system-shell.md)) |
+| WS2 modules, docs hub, ADRs, flags | partial: docs, ADRs, flags done; older code not moved into `src/modules` ([ADR 0004](../adr/0004-module-layout.md)) |
+| WS3 data audit and seed | partial: Synthea verified, 200-patient seed built; other candidate sources not evaluated, no new import scripts ([PR 6](../pr/06-seed-and-data.md)) |
+| WS4 staff copilot | done with mock provider, live provider unrun ([PR 2](../pr/02-copilot.md)) |
+| WS5 patient portal bot | done ([PR 3](../pr/03-patient-portal.md)) |
+| WS6 clinical assist | partial: viewer and SOAP done, plan explanation drafter not built ([PR 4](../pr/04-clinical-assist.md)) |
+| WS7 operations and insights | partial: insights, no-show rules, messages done; scrubber extension and AI appeal draft not built ([PR 5](../pr/05-insights-and-messages.md)) |
+| WS8 quality and docs | README, demo script, golden-path spec, axe, Lighthouse (partial) done; CI already runs typecheck, lint, Vitest (eval included), build and Playwright (axe included) |

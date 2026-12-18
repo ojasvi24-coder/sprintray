@@ -4,7 +4,7 @@
 
 **Thesis:** the PMS where the chart, the schedule and the printer are one system. Hero flow: a same-day crown from chart to claim without retyping.
 
-Docs: [SCOPE](SCOPE.md) · [VISION](VISION.md) · [ARCHITECTURE](ARCHITECTURE.md) · [DECISIONS](DECISIONS.md) · [DESIGN](DESIGN.md) · [RECON](RECON.md) · [DATASETS](DATASETS.md) · [AI_LOG](AI_LOG.md) · [PLAN](docs/PLAN.md) · [CHANGES](docs/CHANGES.md) · [DEMO](docs/DEMO.md) · [COMPLIANCE](docs/COMPLIANCE.md)
+Docs: [SCOPE](SCOPE.md) · [VISION](VISION.md) · [ARCHITECTURE](ARCHITECTURE.md) · [DECISIONS](DECISIONS.md) · [DESIGN](DESIGN.md) · [RECON](RECON.md) · [DATASETS](DATASETS.md) · [AI_LOG](AI_LOG.md) · [PLAN](docs/PLAN.md) · [CHANGES](docs/CHANGES.md) · [DEMO](docs/DEMO.md) · [COMPLIANCE](docs/COMPLIANCE.md) · [INDEX](docs/INDEX.md) · [Demo script](docs/demo-script.md) · [CONTRIBUTING](CONTRIBUTING.md) · [Third-party licenses](THIRD_PARTY_LICENSES.md)
 
 ## Setup
 Needs Node 24 (20.19 or newer should work) and Docker.
@@ -44,19 +44,22 @@ Fictional staff. Password for all: `Demo-Practice-2026!`. The login page and the
 `DEMO_MODE="false"` hides the shortcuts, but the seeded accounts still use the public password above. Do not expose a seeded database.
 
 ## Architecture
+Full overview with module map: [docs/architecture.md](docs/architecture.md).
 ```mermaid
 flowchart LR
   B[Browser] --> P[proxy.ts: session and section 403]
   P --> R[Pages, server actions, route handlers]
-  R --> S["src/server: permission check, Zod, audit"]
+  R --> S["src/server and src/modules: permission check, Zod, audit"]
   S --> D[(Postgres via Prisma)]
-  S --> X[Demo adapters: eligibility, clearinghouse, appeal drafts]
+  S --> X[Demo adapters: eligibility, clearinghouse, messages, AI providers]
   A[Auth.js credentials, bcrypt] --> D
   P -.-> A
   M[src/lib/permissions.ts] -.-> P
   M -.-> S
 ```
 Times are stored in UTC and shown in the practice time zone (`America/Los_Angeles`). Overlapping bookings for an operatory or provider are refused twice: by the server with a readable message, and by a Postgres exclusion constraint.
+
+AI features (staff copilot, patient portal bot, note drafting, ask-your-data) live in `src/modules/{ai,portal,clinical,insights,comms}`. Each has a deterministic mock provider that runs with no key, can be switched off with `FEATURE_COPILOT`, `FEATURE_PATIENT_BOT`, `FEATURE_CLINICAL_ASSIST` or `FEATURE_OPS_AI` set to `false`, and never changes a record without a person approving it. See [docs/architecture.md](docs/architecture.md).
 
 ## Permission matrix
 Source of truth: [`src/lib/permissions.ts`](src/lib/permissions.ts), checked on the server.
@@ -78,6 +81,11 @@ Source of truth: [`src/lib/permissions.ts`](src/lib/permissions.ts), checked on 
 | See claims | yes | no | yes | no | yes |
 | Send claims | no | no | yes | no | yes |
 | Read the audit log | no | no | no | no | yes |
+| See Insights (metrics, no-show list) | yes | no | yes | no | yes |
+| Messages (simulated sends) | yes | yes | yes | no | yes |
+| Use the staff copilot | as the signed-in role | as the signed-in role | as the signed-in role | as the signed-in role | as the signed-in role |
+
+The copilot never has more rights than the person using it. Read tools run under that person's permissions; write tools only create a proposal that a person with the right permission approves, and the audit log shows the agent as actor and the approver by id.
 
 Notes:
 - **Admin has every permission,** including clinical edits, sending claims and approving AI output. That is a demo convenience, not a recommendation: a real admin role would be limited to configuration and audit.
@@ -86,27 +94,33 @@ Notes:
 - The role-to-permission map is in code (`src/lib/permissions.ts`) and covered by `src/lib/permissions.test.ts`.
 
 ## Known limitations
-- **Not HIPAA compliant, not SOC 2 audited, not for clinical use.** Synthetic patients and generated 3D meshes only, plus sample radiographs and photos from public datasets (see [DATASETS](DATASETS.md)). See [COMPLIANCE](docs/COMPLIANCE.md).
-- Demo passwords are public; there is no MFA, SSO, lockout or rate limiting.
+- **Not HIPAA compliant, not SOC 2 audited, not for clinical use.** Synthetic and generated patients only, plus sample radiographs from a public dataset (see [DATASETS](DATASETS.md)). See [COMPLIANCE](docs/COMPLIANCE.md).
+- **No live AI model has been run.** Every AI feature uses a deterministic mock (keyword routing, templates, rules). A live Anthropic provider is written (`src/modules/ai/liveProvider.ts`) and reads its key from the environment, but it has never been run against the real API. The copilot answers from a fixed set of tools, so it is not a general assistant.
+- **No radiograph detector is installed.** The viewer supports zoom, pan, brightness, contrast, a pixel ruler and clinician markup. No AI findings are shown. Dataset annotations are not shipped because they are not in the public validation archive.
+- **No-show risk is hand-set rules,** not a trained model. Insights "ask your data" matches a question to one of six fixed metrics by keyword.
+- **Patient portal verification is weak by design:** last name plus birth date, a signed 30-minute cookie, in-memory rate limits (they reset when the server restarts). A real portal needs stronger proof of identity.
+- **Mobile performance:** Lighthouse mobile performance on the front-desk page is 78 under 4x CPU throttling, below the 90 goal. Desktop scores and accessibility results are in [docs/reports/lighthouse.md](docs/reports/lighthouse.md). Insights, Messages, Inbox and the patient chart were not measured.
+- **Schedule cards:** appointment blocks are excluded from the axe label-in-name rule (the visible text is shorter than the full spoken label). A known gap, documented in `e2e/shell.spec.ts`.
+- **Module layout is partial.** Newer features live in `src/modules`. Scheduling, patients, cases, billing and inventory code is still in `src/server` and `src/components`.
+- Demo passwords are public; there is no MFA, SSO or lockout on staff sign-in.
 - The audit log rejects UPDATE and DELETE, but a database owner can still truncate it or drop the trigger.
 - Refused button actions show a 403 message instead of changing the HTTP status (see the permission notes above).
 - The case pipeline status (`SCANNED` to `SEATED`) is derived from a more detailed workflow stage. `MILLING` is never used. See [ADR 0001](docs/adr/0001-case-status-mapping.md).
 - One practice, one time zone. The schedule window is 10 days back to 20 days ahead, 8 AM to 6 PM.
-- Eligibility, the claims clearinghouse, appeal drafts and attachments are mocked. Printer and scanner events are simulated.
+- The migration that renames procedure codes (`cdtCode` to `procedureCode`, D-codes to SR-codes) was only run on fresh databases. Its data remapping has not been run against a database that held old D-codes.
 
 ## What is real, simulated, and left out
-Status as of 2026-12-16. Honest list, updated each phase.
+Status as of 2026-12-17. Honest list, updated each phase.
 
-**Demo mode (mocked, no live integration):** insurance eligibility, the claims clearinghouse, the appeal letter drafter (a template, not a model), sample claim attachments.
+**Demo mode (mocked, no live integration):** insurance eligibility, the claims clearinghouse, appeal drafts, text and email sending (Messages only records the attempt), every AI feature (deterministic mocks), printer and scanner events.
 
 | | State |
 |---|---|
-| Real and tested | Case state machine, Postgres schema and seed, Auth.js sign-in, role permissions with field-level access, audit log with before and after, API authz, server-side booking conflicts, procedure catalog (own codes) and insurance estimator (fees and coverage are assumptions) |
-| Real data | Patient identity, payers, conditions, meds, allergies are synthetic (the public Synthea sample). Radiographs are from the public DENTEX dataset (CC BY 4.0), images of real people from a research dataset whose record reports ethics committee approval, attached to fictional patients at random. No intraoral photos are used. 3D scan meshes are synthetic and generated in code (`src/lib/mesh-fixtures`) |
-| Generated | Appointments, plans, cases, claims, resin use (seeded RNG, no public dental PMS dataset exists) |
-| Simulated | Eligibility, clearinghouse, appeal drafts; printer events, scan arrival and AI design are not built |
-| Built and checked in a browser | Patient list with instant filter, patient chart with FDI odontogram and undo, treatment plan with insurance breakdown, accept-to-lab creating a case, Today board, eligibility check, Claim Shield with submit, appeal draft, audit log screen, light theme, operatory schedule with drag, keyboard move and conflict rejection, case pipeline board, case page with 3D scan viewer and role hand-offs, Ctrl+K palette |
-| Not built yet | Print queue and batching, schedule-aware timing, resin inventory screen, billing ledger and payments, ambient notes, owner reports, live updates, printer simulator, deploy |
+| Real and tested | Case state machine, Postgres schema and seed, Auth.js sign-in, role permissions with field-level access, audit log with before and after, API authz, server-side booking conflicts, internal procedure catalog (own `SR-nnn` codes, no ADA CDT) and insurance estimator (fees and coverage are assumptions), copilot guardrails, redaction, retriever and approval flow (31 eval tests), portal abuse tests, note drafting rules |
+| Data from outside | 30 simulated patients from the public Synthea sample (MITRE). 28 panoramic radiographs from the public DENTEX dataset (CC BY 4.0, ethics approval reported in its paper), attached to fictional patients at random. Full source checks in [DATASETS](DATASETS.md) |
+| Generated here | About 170 more patients, 12 months of visits, the ledger, plans, recalls, cases, claims, resin use, all staff and practice details, all 3D meshes (seeded generators, no person involved) |
+| Built and checked in a browser | Design system and shell, dashboard, patient list and chart, odontogram, treatment plan with estimate, radiograph viewer, note drafting with signature, schedule, case pipeline and 3D viewer, copilot panel with approval cards, patient portal chat, staff inbox, Insights, Messages, claims and appeal drafts, audit log, light and dark themes |
+| Not built | Payments and statements, inventory reorder screen, live updates, printer simulator UI beyond case states, real integrations, deployment |
 | Cut | See [SCOPE.md](SCOPE.md) |
 
 ## UX scorecard
@@ -117,4 +131,7 @@ Nothing below is claimed until measured. Evidence will be added with the polish 
 | WCAG AA palette contrast | Measured | `node scripts/contrast.cjs`; brand red on black is 3.62:1 so it is only used for fills and large text |
 | Role-aware homes | Partial | Dentist, front desk and manager get a Today board; lab gets its open cases |
 | Server-side authz + audit | Pass | Vitest permission and audit tests; Playwright checks 403 on notes, patient pages and the audit log |
-| Everything else (speed, palette, undo, live updates, chairside targets, offline) | Not yet built | |
+| Accessibility (axe, WCAG 2 A and AA tags) | Pass on login, About, front desk, patients, cases, claims, copilot, both themes | `e2e/shell.spec.ts`, `e2e/copilot.spec.ts` (schedule cards excluded for one rule, see limitations) |
+| Lighthouse | Desktop performance 98 to 100, accessibility 100; mobile front-desk performance 78 | [docs/reports/lighthouse.md](docs/reports/lighthouse.md) |
+| Palette, shortcuts, chairside width (1024) and mobile layout | Built, checked in Playwright at 1024 and 390 | `e2e/shell.spec.ts` |
+| Live updates, offline | Not built | |
