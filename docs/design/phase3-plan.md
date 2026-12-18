@@ -72,3 +72,16 @@ Eight workstreams is far more than one working session. Order below is by risk a
 ## Definition of done per PR
 
 Typecheck, lint and tests pass on a fresh database; a short PR file in `docs/pr/`; known gaps listed in that file.
+
+## Status (end of first session)
+
+| Item | State |
+|---|---|
+| Plan | done |
+| Rules pass (identity, footer, About, Data and Credits, procedure adapter, licenses, NOTICE) | done, PR file `docs/pr/00-rules-pass.md` |
+| Data re-verification of images already in the repo | done: DENTEX pass, AlphaDent removed |
+| WS1 design system and shell | not started |
+| WS2 module layout, docs hub, feature flags | not started |
+| WS3 data audit of remaining candidates, new import scripts, 200-patient seed | not started |
+| WS4 to WS7 AI features | not started (also missing from phase 2: design proposals, approval-gated agent) |
+| WS8 axe, Lighthouse, golden path spec, demo script | not started |
