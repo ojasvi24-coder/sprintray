@@ -48,3 +48,17 @@ Control: a database seeded after the change (a production build on port 3221, an
 **Regression tests.** `e2e/viewer.spec.ts`: the crown fixture reaches `ready`, has lit pixels in the canvas and no console errors (screenshot in `docs/screenshots/viewer-crown.png`); the broken fixture shows the scan-check message (holes, flipped faces, 26 degenerate triangles) over a rendered mesh (`viewer-broken.png`); a 404 on the scan file is reported as a failed download, not as WebGL, and the real status is logged. `src/server/legacyMeshes.test.ts`: the migration repoints cases, removes the old rows, creates the generated assets when missing, and leaves a current database untouched.
 
 **Not verified.** Whether the reporter's browser failed for the 404 reason on every case: I tested the first case only on their server. I did not reproduce a failure that happens before any request, and found no evidence for one.
+
+## 3. Portal verify form lost the birth date after a failed try
+
+- **Symptom:** in the Playwright run for the patient portal, a second "Verify" click after a wrong last name never succeeded. The birth date field was empty again.
+- **Root cause:** the form used `<form action={fn}>`. In React 19 a form action resets the form's uncontrolled fields when it finishes, success or not. A patient who mistyped their name would have had to retype everything.
+- **Fix:** `src/modules/portal/PortalChat.tsx` now uses `onSubmit` with `preventDefault` and reads `FormData` itself, so fields stay after a failed attempt.
+- **Regression test:** `e2e/portal.spec.ts` ("patient asks about hours, verifies, ...") fails a wrong name first, then corrects only the name and expects success.
+
+## 4. Copilot stream closed before the last chunk (and server render touched `document`)
+
+- **Symptom:** server log showed `Controller is already closed` and `document is not defined` during the copilot e2e run. Tests still passed.
+- **Root cause:** (a) the route's event callback was async but the orchestrator did not wait for it, so the stream was closed while text chunks were still being sent. (b) `CommandPalette` called `document.querySelector` while rendering on the server.
+- **Fix:** (a) events are chained on one promise and the stream closes after it settles. (b) the palette gets a `copilotOn` prop instead of reading the DOM.
+- **Regression test:** `e2e/copilot.spec.ts` runs the same flow; the server log was clean afterwards.

@@ -4,7 +4,7 @@ import { authConfig } from "@/auth.config";
 import { can, routePermission } from "@/lib/permissions";
 
 const { auth } = NextAuth(authConfig);
-const OPEN = ["/login", "/api/auth", "/_next", "/imaging", "/favicon.ico", "/privacy", "/credits", "/about", "/api/v1/cron/"]; // cron checks its own secret
+const OPEN = ["/login", "/api/auth", "/_next", "/imaging", "/favicon.ico", "/privacy", "/credits", "/about", "/portal", "/api/v1/portal/", "/api/v1/cron/"]; // cron checks its own secret
 const FORBIDDEN = `<!doctype html><html lang="en"><meta charset="utf-8"><title>403</title><body style="font-family:system-ui;padding:2rem"><h1>403</h1><p>Your role cannot open this page.</p><p><a href="/">Back to your home screen</a></p>`;
 
 // Session gate, plus a real 403 for whole sections a role may not open. The data layer checks every call again.

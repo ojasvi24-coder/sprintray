@@ -11,6 +11,7 @@ export function navFor(role: Role, homePath: string): NavItem[] {
     { id: "today", label: "Today", href: homePath, goKey: "t", group: "Overview" as NavGroup },
     item("patient.read", "patients", "Patients", "/patients", "p", "Clinical"),
     item("schedule.read", "schedule", "Schedule", "/schedule", "s", "Operations"),
+    item("patient.read", "inbox", "Inbox", "/inbox", "i", "Operations"),
     item("case.read", "cases", "Cases", "/cases", "c", "Clinical"),
     item("billing.read", "claims", "Claims", "/claims", "l", "Finance"),
     item("audit.read", "audit", "Audit log", "/admin/audit", "a", "Admin"),
