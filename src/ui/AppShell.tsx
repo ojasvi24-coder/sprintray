@@ -1,7 +1,7 @@
 "use client";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, CalendarDays, ChevronsLeft, ChevronsRight, ClipboardList, Home, Menu, ReceiptText, ScrollText, Users, X, type LucideIcon } from "lucide-react";
+import { Bell, CalendarDays, Sparkles, ChevronsLeft, ChevronsRight, ClipboardList, Home, Menu, ReceiptText, ScrollText, Users, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -11,6 +11,7 @@ import { Shortcuts } from "@/components/Shortcuts";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { NAV_GROUPS, type NavItem } from "@/domain/nav";
 import { DEMO_USERS } from "@/lib/demo";
+import { CopilotPanel } from "@/modules/ai/CopilotPanel";
 import { roleLabel, type Role } from "@/lib/permissions";
 import { PageTransition } from "./PageTransition";
 import { ToastProvider } from "./toast";
@@ -115,11 +116,12 @@ function NavLinks({ nav, collapsed, onNavigate }: { nav: NavItem[]; collapsed: b
   );
 }
 
-export function AppShell(props: { name: string; role: Role; homePath: string; theme: "dark" | "light"; demo: boolean; nav: NavItem[]; collapsedInitial: boolean; children: React.ReactNode }) {
+export function AppShell(props: { name: string; role: Role; homePath: string; theme: "dark" | "light"; demo: boolean; nav: NavItem[]; collapsedInitial: boolean; copilotOn: boolean; children: React.ReactNode }) {
   const { name, role, homePath, theme, demo, nav, children } = props;
   const [collapsed, setCollapsed] = useState(props.collapsedInitial);
   const [drawer, setDrawer] = useState(false);
   const [keys, setKeys] = useState(false);
+  const [copilot, setCopilot] = useState(false);
   const openKeys = useMemo(() => () => setKeys(true), []);
   const toggle = () => { const next = !collapsed; setCollapsed(next); document.cookie = `sp_nav=${next ? "collapsed" : "open"}; path=/; max-age=31536000; samesite=lax`; };
 
@@ -153,7 +155,8 @@ export function AppShell(props: { name: string; role: Role; homePath: string; th
             <button aria-label="Open navigation" className="grid size-11 place-items-center rounded-sm hover:bg-overlay lg:hidden" onClick={() => setDrawer(true)}><Menu aria-hidden className="size-5" /></button>
             <Link href={homePath} className="lg:hidden"><Wordmark compact={false} glyph={false} /></Link>
             <div className="ml-auto flex items-center gap-2">
-              <CommandPalette nav={nav} onShortcuts={openKeys} />
+              <CommandPalette nav={nav} onShortcuts={openKeys} copilotOn={props.copilotOn} />
+              {props.copilotOn && <button data-copilot-toggle onClick={() => setCopilot((o) => !o)} aria-pressed={copilot} className="flex min-h-11 items-center gap-2 rounded-sm bg-overlay px-3 text-sm hover:bg-line transition-colors"><Sparkles aria-hidden className="size-4 text-link" /><span className="hidden md:inline">Copilot</span><span className="sr-only md:hidden">Copilot</span></button>}
               <Notifications />
               <span className="hidden sm:block"><ThemeToggle initial={theme} /></span>
               <UserMenu name={name} role={role} demo={demo} />
@@ -162,6 +165,7 @@ export function AppShell(props: { name: string; role: Role; homePath: string; th
           <div id="main" tabIndex={-1} className="flex-1 outline-none"><PageTransition>{children}</PageTransition></div>
         </div>
       </div>
+      {copilot && <CopilotPanel onClose={() => setCopilot(false)} />}
       <Shortcuts nav={nav} open={keys} setOpen={setKeys} />
     </ToastProvider>
   );

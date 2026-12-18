@@ -7,7 +7,7 @@ import type { NavItem } from "@/domain/nav";
 interface Item { id: string; label: string; hint: string; href?: string; run?: () => void }
 interface SearchResult { patients: { id: string; name: string; born: string }[]; cases: { id: string; label: string; patient: string; state: string }[] }
 
-export function CommandPalette({ nav, onShortcuts }: { nav: NavItem[]; onShortcuts: () => void }) {
+export function CommandPalette({ nav, onShortcuts, copilotOn = false }: { nav: NavItem[]; onShortcuts: () => void; copilotOn?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -51,6 +51,7 @@ export function CommandPalette({ nav, onShortcuts }: { nav: NavItem[]; onShortcu
     const actions: Item[] = [
       ...nav.map((n) => ({ id: `go-${n.id}`, label: n.label, hint: `Go to, G then ${n.goKey.toUpperCase()}`, href: n.href })),
       { id: "a-theme", label: "Toggle light or dark theme", hint: "Action", run: () => document.querySelector<HTMLButtonElement>("[data-theme-toggle]")?.click() },
+      ...(copilotOn ? [{ id: "a-copilot", label: "Ask the copilot", hint: "Action", run: () => document.querySelector<HTMLButtonElement>("[data-copilot-toggle]")?.click() }] : []),
       { id: "a-keys", label: "Keyboard shortcuts", hint: "Action, ?", run: onShortcuts },
       { id: "p-credits", label: "Data and Credits", hint: "Go to", href: "/credits" },
     ];
@@ -58,7 +59,7 @@ export function CommandPalette({ nav, onShortcuts }: { nav: NavItem[]; onShortcu
     if (!t) return actions;
     const people = found.q === term ? found.items : [];
     return [...people, ...actions.filter((i) => i.label.toLowerCase().includes(t))].slice(0, 10);
-  }, [nav, onShortcuts, term, found]);
+  }, [nav, onShortcuts, term, found, copilotOn]);
   const searching = !!term && found.q !== term;
 
   const go = (i?: Item) => {

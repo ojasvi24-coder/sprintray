@@ -47,8 +47,8 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
               {d.rows.map((r) => (
                 <tr key={r.id} className="align-top">
                   <td className="px-3 py-2 whitespace-nowrap">{when.format(r.at)}</td>
-                  <td className="px-3 py-2">{names.get(r.actorId) ?? r.actorId}</td>
-                  <td className="px-3 py-2">{roleLabel(r.role as Role)}</td>
+                  <td className="px-3 py-2">{r.actorId === "agent:copilot" ? "Copilot (agent)" : names.get(r.actorId) ?? r.actorId}</td>
+                  <td className="px-3 py-2">{r.role === "AGENT" ? "Agent" : roleLabel(r.role as Role)}</td>
                   <td className="px-3 py-2">{r.action}</td>
                   <td className="px-3 py-2">{r.entity.replace(/_/g, " ")}{r.entityId && <span className="block text-xs text-muted break-all">{r.entityId}</span>}</td>
                   <td className="px-3 py-2 text-muted break-all max-w-md">

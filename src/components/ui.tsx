@@ -59,3 +59,8 @@ export function PageSkeleton() {
     </main>
   );
 }
+
+/** Marks anything an AI produced. Required on every AI output. A person must accept it before it changes a record. */
+export function AiChip() {
+  return <span className="inline-flex items-center gap-1 rounded-sm border border-line bg-overlay px-1.5 py-0.5 text-xs font-medium text-fg"><span aria-hidden className="size-1.5 rounded-full bg-primary" />AI draft</span>;
+}
