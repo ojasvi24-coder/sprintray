@@ -51,7 +51,7 @@ export function CommandPalette({ nav, onShortcuts }: { nav: NavItem[]; onShortcu
       ...nav.map((n) => ({ id: `go-${n.id}`, label: n.label, hint: `Go to, G then ${n.goKey.toUpperCase()}`, href: n.href })),
       { id: "a-theme", label: "Toggle light or dark theme", hint: "Action", run: () => document.querySelector<HTMLButtonElement>("[data-theme-toggle]")?.click() },
       { id: "a-keys", label: "Keyboard shortcuts", hint: "Action, ?", run: onShortcuts },
-      { id: "p-credits", label: "Image credits", hint: "Go to", href: "/credits" },
+      { id: "p-credits", label: "Data and Credits", hint: "Go to", href: "/credits" },
     ];
     const t = term.toLowerCase();
     if (!t) return actions;

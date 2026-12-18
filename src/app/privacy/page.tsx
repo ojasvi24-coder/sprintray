@@ -9,7 +9,7 @@ export default function Privacy() {
   ];
   return (
     <main className="mx-auto max-w-3xl p-6">
-      <p className="text-sm text-muted">SprintRay Practice</p>
+      <p className="text-sm text-muted">SprintRay Concept</p>
       <h1 className="text-[32px] font-bold mt-1">Data and privacy</h1>
       <p className="text-muted mt-2">Demo data, not for clinical use.</p>
       <dl className="mt-6 space-y-3">

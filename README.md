@@ -1,6 +1,6 @@
-# SprintRay Practice (concept prototype)
+# SprintRay Concept
 
-> Concept prototype built for the SprintRay engineering challenge. Not an official SprintRay product. Demo data, not for clinical use.
+> Independent concept project built for a challenge brief. Not affiliated with or endorsed by SprintRay. Demo data, not for clinical use.
 
 **Thesis:** the PMS where the chart, the schedule and the printer are one system. Hero flow: a same-day crown from chart to claim without retyping.
 

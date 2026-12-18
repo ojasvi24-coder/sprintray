@@ -15,7 +15,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   const field = "mt-1 block w-full min-h-11 rounded-sm border border-line bg-raised px-3";
   return (
     <main className="mx-auto max-w-3xl p-6">
-      <p className="text-sm text-muted">SprintRay Practice <span className="ml-1 rounded-sm border border-line px-1.5 py-0.5 text-xs">Concept prototype</span></p>
+      <p className="text-sm text-muted">SprintRay <span className="ml-1 rounded-sm border border-line px-1.5 py-0.5 text-xs">Concept</span></p>
       <h1 className="text-[32px] font-bold mt-1">{demoMode() ? "Pick a role to start the demo" : "Sign in"}</h1>
       {error && <p role="status" className="mt-4 rounded-sm border border-warn px-3 py-2 text-sm">{error}</p>}
       {demoMode() && (

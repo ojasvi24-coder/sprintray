@@ -21,9 +21,9 @@ export function AppNav({ name, role, homePath, theme, demo }: { name: string; ro
     <header className="border-b border-line bg-surface">
       <nav aria-label="Main" className="mx-auto max-w-7xl px-4 flex items-center gap-1 flex-wrap">
         <Link href={homePath} className="font-bold mr-1 min-h-11 inline-flex items-center">
-          <span aria-hidden className="inline-block size-2.5 rounded-full bg-primary mr-2" />SprintRay Practice
+          <span aria-hidden className="inline-block size-2.5 rounded-full bg-primary mr-2" />SprintRay
         </Link>
-        <span className="mr-3 rounded-sm border border-line px-1.5 py-0.5 text-xs text-muted">Concept prototype</span>
+        <span className="mr-3 rounded-sm border border-line px-1.5 py-0.5 text-xs text-muted">Concept</span>
         {nav.map((l) => {
           const on = path === l.href || path.startsWith(l.href + "/");
           return <Link key={l.id} href={l.href} aria-current={on ? "page" : undefined} className={`${link} ${on ? "bg-overlay font-medium" : "text-muted"}`}>{l.label}</Link>;
