@@ -13,7 +13,8 @@ let a: { id: string; firstName: string; lastName: string; birthDate: string };
 let b: { id: string; firstName: string; lastName: string };
 beforeAll(async () => {
   t = await freshDb(now);
-  const people = await t.db.patient.findMany({ orderBy: { lastName: "asc" }, take: 40 });
+  // Patients with no future visit, so the visits added below are the only ones and any leak is visible.
+  const people = await t.db.patient.findMany({ where: { appointments: { none: { startsAt: { gte: now } } } }, orderBy: { lastName: "asc" }, take: 40 });
   a = people[0]; b = people.find((p) => p.lastName !== a.lastName)!;
   // Give each patient one upcoming appointment so "own visits" has something to show, and so leaks would be visible.
   const op = await t.db.operatory.findFirstOrThrow(); const prov = await t.db.provider.findFirstOrThrow();

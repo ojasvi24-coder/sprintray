@@ -12,9 +12,12 @@ import { addDays, DEFAULT_TZ, zonedParts, zonedToUtc } from "@/domain/time";
 import { DEMO_PASSWORD, DEMO_USERS } from "@/lib/demo";
 import type { AppointmentStatus } from "@/generated/prisma/enums";
 import type { Db } from "./db";
+import { generatePatients } from "./seedGenerated";
 import { FIXTURE_DATASET, FIXTURE_LICENSE, FIXTURE_NAMES, FIXTURE_SOURCE, fixtureForIndication, fixtureKey, fixtureSrc } from "@/lib/mesh-fixtures";
 
 const MIN = 60_000;
+const TARGET_PATIENTS = 200;
+const HISTORY_DAYS = 365;
 // Deterministic RNG so the demo is reproducible.
 function rng(seed: number) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -111,7 +114,13 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
   const hero = adults[0];
   // Scenario patients are picked from the end of the adult list, away from the hero.
   const [maxedOut, shield, unscheduled, denied, owing, recallA, recallB] = adults.slice(-7);
-  const bookable = adults.filter((id) => id !== unscheduled);
+  // Invented patients fill the practice out to about 200. They use their own random stream so the
+  // Synthea-based scenarios above stay exactly as they were.
+  const used = new Set(extract.patients.map((p) => `${p.first} ${p.last}`));
+  const extra = await generatePatients(db, practiceId, TARGET_PATIENTS - patientIds.length, rng(7_001), used);
+  patientIds.push(...extra.ids);
+  const flaky = new Set(extra.adults.filter((_, i) => i % 9 === 0)); // a few habitual no-shows, so the risk list has signal
+  const bookable = [...adults.filter((id) => id !== unscheduled), ...extra.adults];
 
   // Appointments: three weeks back to one week ahead on weekdays, with deliberate mess. Today is fixed.
   const appointment = (patientId: string, op: number, startsAt: Date, minutes: number, kind: string, code: string, status: AppointmentStatus) => ({
@@ -119,21 +128,24 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
     startsAt, endsAt: new Date(startsAt.getTime() + minutes * MIN), kind, status,
   });
   const book: ReturnType<typeof appointment>[] = [];
-  const statusFor = (dayOff: number): AppointmentStatus => {
+  const statusFor = (dayOff: number, patientId: string): AppointmentStatus => {
     const x = r();
     if (dayOff > 0) return x < 0.08 ? "CANCELLED" : x < 0.4 ? "CONFIRMED" : "SCHEDULED";
-    return x < 0.1 ? "MISSED" : x < 0.22 ? "CANCELLED" : "COMPLETED";
+    const miss = flaky.has(patientId) ? 0.35 : 0.06;
+    return x < miss ? "MISSED" : x < miss + 0.12 ? "CANCELLED" : "COMPLETED";
   };
-  for (let off = -21; off <= 7; off++) {
+  for (let off = -HISTORY_DAYS; off <= 7; off++) {
     if (off === 0 || [0, 6].includes(new Date(`${dateOnly(off)}T12:00:00Z`).getUTCDay())) continue;
     for (let o = 1; o <= 4; o++) {
       let h = 8 * 60;
       while (h < 16.5 * 60) {
-        if (r() < 0.25) { h += 30; continue; }
+        // The last three weeks are busy; older history is thinner so the seed stays quick.
+        if (r() < (off < -21 ? 0.7 : 0.25)) { h += 30; continue; }
         // One provider per operatory so a provider can never be double-booked. Op 3 is the hygiene room.
         const pool = o === 3 ? KINDS.filter((k) => ["Cleaning", "Comprehensive exam"].includes(k[0])) : KINDS.filter((k) => k[0] !== "Cleaning");
         const [kind, dur, code] = pickOf(pool);
-        book.push(appointment(pickOf(bookable), o, at(off, 0, h), dur, kind, code, statusFor(off)));
+        const pid = pickOf(bookable);
+        book.push(appointment(pid, o, at(off, 0, h), dur, kind, code, statusFor(off, pid)));
         h += dur + 15;
       }
     }
@@ -296,6 +308,32 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
       { patientId: owing, kind: "insurance_payment", amountCents: -12800, memo: "Insurance payment", at: at(-20, 9) },
     ],
   });
+
+  // Twelve months of money: every completed visit in the past is charged, insured patients get an
+  // insurance payment and the rest is paid by the patient. Visits from the last ten days stay unpaid.
+  const feeByType = new Map(PROCEDURES.map((c) => [typeIds.get(c.code)!, c]));
+  const policies = new Map((await db.insurancePolicy.findMany({ select: { patientId: true, coverageBasic: true } })).map((p) => [p.patientId, p.coverageBasic]));
+  const ledger: { patientId: string; kind: string; amountCents: number; memo: string; at: Date }[] = [];
+  const cutoff = at(-10, 0).getTime();
+  for (const a of appts) {
+    const code = a.procedureTypeId ? feeByType.get(a.procedureTypeId) : undefined;
+    if (!code || a.status !== "COMPLETED" || a.startsAt.getTime() >= at(0, 0).getTime() || a.patientId === owing) continue;
+    ledger.push({ patientId: a.patientId, kind: "charge", amountCents: code.feeCents, memo: `${code.code} ${code.label}`, at: a.startsAt });
+    if (a.startsAt.getTime() >= cutoff) continue;
+    const ins = Math.round(code.feeCents * (policies.get(a.patientId) ?? 0) * 0.9);
+    if (ins > 0) ledger.push({ patientId: a.patientId, kind: "insurance_payment", amountCents: -ins, memo: "Insurance payment", at: new Date(a.startsAt.getTime() + 21 * 86_400_000) });
+    ledger.push({ patientId: a.patientId, kind: "patient_payment", amountCents: -(code.feeCents - ins), memo: "Patient payment", at: new Date(a.startsAt.getTime() + 28 * 86_400_000) });
+  }
+  for (let i = 0; i < ledger.length; i += 2000) await db.ledgerEntry.createMany({ data: ledger.slice(i, i + 2000) });
+
+  // More recalls and plans so the recall list and treatment queues have depth.
+  const extraRecalls = extra.adults.filter((_, i) => i % 6 === 0).map((patientId, i) => ({ patientId, kind: i % 3 === 0 ? "Periodic exam" : "Cleaning and exam", dueDate: dateOnly(-5 - ((i * 7) % 110)), status: "due" }));
+  await db.recall.createMany({ data: extraRecalls });
+  const extraPlans = extra.adults.filter((_, i) => i % 5 === 1).map((patientId, i) => {
+    const code = (["SR-301", "SR-401", "SR-301"] as const)[i % 3]; const def = getProcedure(code);
+    return { patientId, procedureTypeId: typeIds.get(code)!, phase: 1, tooth: ["14", "26", "36", "46", "24"][i % 5], procedureCode: code, label: def.label, feeCents: def.feeCents, insuranceCents: estimate(code, null).insuranceCents, status: "proposed" };
+  });
+  await db.treatmentItem.createMany({ data: extraPlans });
 
   return {
     patients: patientIds.length, users, operatoryIds: opIds, providerIds, heroPatientId: hero, heroCaseId, heroAppointmentId: heroAppt.id,

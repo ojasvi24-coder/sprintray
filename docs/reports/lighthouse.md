@@ -1,6 +1,6 @@
 # Lighthouse results (measured 2026-12-17)
 
-Tool: Lighthouse via `npx lighthouse`, installed Chrome, headless. Production build (`next build` and `next start`) on the Playwright test database (30 synthetic patients). Signed-in pages were measured by passing the demo front-desk session cookie. Run on a laptop under other load, so treat small differences as noise.
+Tool: Lighthouse via `npx lighthouse`, installed Chrome, headless. Production build (`next build` and `next start`) on the Playwright test database (a 30-patient seed, before the seed grew to about 200). Signed-in pages were measured by passing the demo front-desk session cookie. Run on a laptop under other load, so treat small differences as noise.
 
 | Page | Preset | Performance | Accessibility | LCP | TBT |
 |---|---|---|---|---|---|

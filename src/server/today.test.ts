@@ -16,15 +16,16 @@ describe("today board", () => {
     expect(get(board, "insurance").total).toBeGreaterThan(0);
     expect(get(board, "unscheduled").items.length).toBeGreaterThan(0);
     expect(get(board, "claims").items.some((i) => i.detail.startsWith("Denied"))).toBe(true);
-    expect(get(board, "recalls").total).toBe(3);
+    expect(get(board, "recalls").total).toBeGreaterThanOrEqual(3); // three scenario recalls plus generated ones
     expect(board.find((x) => x.id === "notes")).toBeUndefined(); // the front desk cannot read notes
   });
   it("shrinks as work is done", async () => {
     await verifyUpcoming(t.front, { now });
     expect(get(await getToday(t.front, now), "insurance").items.some((i) => i.detail.includes("Annual maximum used up"))).toBe(true);
-    const recall = await t.db.recall.findFirstOrThrow();
+    const before = get(await getToday(t.front, now), "recalls").total;
+    const recall = await t.db.recall.findFirstOrThrow({ where: { status: "due" } });
     await markRecallContacted(t.front, recall.id);
-    expect(get(await getToday(t.front, now), "recalls").total).toBe(2);
+    expect(get(await getToday(t.front, now), "recalls").total).toBe(before - 1);
     const note = await t.db.clinicalNote.findFirstOrThrow();
     await expect(signNote(t.front, note.id)).rejects.toBeInstanceOf(ForbiddenError);
     await signNote(t.dentist, note.id);
