@@ -8,14 +8,14 @@ export const PERMISSIONS = [
   "schedule.read", "schedule.write",
   "case.read", "case.advance", "queue.manage",
   "billing.read", "billing.write",
-  "eligibility.verify", "ai.approve", "audit.read",
+  "eligibility.verify", "ai.approve", "audit.read", "insights.read",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
 const MAP: Record<Role, readonly Permission[]> = {
-  DENTIST: ["patient.read", "patient.medical.read", "patient.insurance.read", "chart.read", "notes.read", "clinical.write", "schedule.read", "schedule.write", "case.read", "case.advance", "billing.read", "eligibility.verify", "ai.approve"],
+  DENTIST: ["patient.read", "patient.medical.read", "patient.insurance.read", "chart.read", "notes.read", "clinical.write", "schedule.read", "schedule.write", "case.read", "case.advance", "billing.read", "eligibility.verify", "ai.approve", "insights.read"],
   HYGIENIST: ["patient.read", "patient.medical.read", "patient.insurance.read", "chart.read", "notes.read", "clinical.write", "schedule.read", "schedule.write", "case.read"],
-  FRONT_DESK: ["patient.read", "patient.demographics.write", "patient.insurance.read", "chart.read", "schedule.read", "schedule.write", "case.read", "billing.read", "billing.write", "eligibility.verify"],
+  FRONT_DESK: ["patient.read", "patient.demographics.write", "patient.insurance.read", "chart.read", "schedule.read", "schedule.write", "case.read", "billing.read", "billing.write", "eligibility.verify", "insights.read"],
   LAB_TECH: ["case.read", "case.advance", "queue.manage"],
   ADMIN: PERMISSIONS,
 };
@@ -32,6 +32,6 @@ export const roleLabel = (r: Role) => r.toLowerCase().replace("_", " ").replace(
 
 /** Route prefixes that answer 403 before rendering. The data layer checks again. */
 export const ROUTE_PERMISSIONS: readonly [string, Permission][] = [
-  ["/patients", "patient.read"], ["/inbox", "patient.read"], ["/api/v1/patients", "patient.read"], ["/schedule", "schedule.read"], ["/claims", "billing.read"], ["/admin", "audit.read"],
+  ["/patients", "patient.read"], ["/inbox", "patient.read"], ["/api/v1/patients", "patient.read"], ["/schedule", "schedule.read"], ["/claims", "billing.read"], ["/admin", "audit.read"], ["/insights", "insights.read"], ["/comms", "schedule.write"],
 ];
 export const routePermission = (path: string) => ROUTE_PERMISSIONS.find(([p]) => path === p || path.startsWith(`${p}/`))?.[1] ?? null;
