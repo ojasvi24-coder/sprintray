@@ -8,6 +8,8 @@ import { ChartWorkspace } from "@/components/ChartWorkspace";
 import { DemographicsForm } from "@/components/DemographicsForm";
 import { Badge, DemoBadge } from "@/components/ui";
 import { usd } from "@/domain/money";
+import { flags } from "@/modules/ai/flags";
+import { SoapAssistant } from "@/modules/clinical/SoapAssistant";
 import { isId } from "@/server/validate";
 
 export const dynamic = "force-dynamic";
@@ -53,6 +55,7 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
         pano={chart.pano?.src ?? null} history={other.map((m) => m.label)}
         policy={policy ? { carrier: policy.carrier, annualMax: policy.annualMax, usedYtd: policy.usedYtd } : null}
       />
+      {can(actor.role, "clinical.write") && flags.clinicalAssist() && <div className="mt-5"><SoapAssistant patientId={id} /></div>}
     </main>
   );
 }

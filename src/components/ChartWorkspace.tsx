@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { UPPER, LOWER, conditionTone, toothName, CONDITION_CHOICES, type ConditionTone } from "@/domain/teeth";
 import { PROCEDURES, type Estimate } from "@/domain/procedures";
 import { usd } from "@/domain/money";
+import { RadiographViewer } from "@/modules/clinical/RadiographViewer";
 import { acceptAction, addConditionAction, planAction, removeConditionAction, removePlanAction } from "@/app/(app)/patients/[id]/actions";
 
 interface Cond { id: string; tooth: string; condition: string }
@@ -51,7 +52,7 @@ export function ChartWorkspace(p: Props) {
     return (
       <button
         onClick={() => setSel(t)} aria-pressed={sel === t} aria-label={`Tooth ${t}, ${toothName(t)}${cs.length ? ": " + cs.map((c) => c.condition).join(", ") : ""}${plannedTeeth.has(t) ? ", treatment planned" : ""}`}
-        className={`relative min-h-11 min-w-9 flex-1 rounded-sm border-2 text-xs flex flex-col items-center justify-end pb-1 transition-colors duration-150 ${sel === t ? "bg-overlay border-link" : `bg-raised ${cs.length ? TONE[tone] : "border-line text-muted"}`} ${missing ? "opacity-50 border-dashed" : ""}`}
+        className={`relative min-h-11 min-w-9 flex-1 rounded-sm border-2 text-xs flex flex-col items-center justify-end pb-1 transition-colors duration-150 ${sel === t ? "bg-overlay border-link" : `bg-raised ${cs.length ? TONE[tone] : "border-line text-muted"}`} ${missing ? "border-dashed !bg-surface !text-muted" : ""}`}
       >
         {plannedTeeth.has(t) && <span aria-hidden className="absolute top-1 size-2 rounded-full bg-warn" />}
         <span className="font-medium">{t}</span>
@@ -114,8 +115,7 @@ export function ChartWorkspace(p: Props) {
         {p.pano && (
           <div className="mt-5">
             <h2 className="font-medium">Radiograph <span className="text-muted font-normal text-sm">· public sample image, not this patient</span></h2>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.pano} alt="Panoramic radiograph (public sample dataset image)" className="mt-2 w-full rounded-sm border border-line bg-black" />
+            <RadiographViewer src={p.pano} alt="Panoramic radiograph (public sample dataset image)" />
           </div>
         )}
       </section>

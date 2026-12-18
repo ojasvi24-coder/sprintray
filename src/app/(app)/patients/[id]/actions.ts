@@ -12,3 +12,7 @@ export async function acceptAction(itemId: string) { return runAction(async (a) 
 export async function updateDemographicsAction(patientId: string, input: unknown) {
   return runAction(async (a) => { await updatePatient(a, patientId, input); revalidatePath(`/patients/${patientId}`); });
 }
+
+export async function signSoapAction(input: unknown) {
+  return runAction(async (a) => { const { signSoapNote } = await import("@/modules/clinical/server"); const r = await signSoapNote(a, input); revalidatePath("/patients", "layout"); return r; });
+}
