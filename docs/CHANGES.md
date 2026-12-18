@@ -37,4 +37,4 @@ Apply to an existing database with `npm run db:migrate`. `npm run db:setup` rebu
 - Plan estimates share one annual maximum and deductible across the plan. Earlier, each item was estimated on its own.
 - Sessions end after 30 idle minutes (`IDLE_MINUTES`), 12 hours at most.
 - The audit log no longer stores search text.
-- The demo CDT table gained D4341 (number not checked against a licensed CDT, like the others).
+- The demo CDT table gained SR-202 (number not checked against a licensed CDT, like the others).

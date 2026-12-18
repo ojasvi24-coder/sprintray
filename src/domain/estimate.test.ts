@@ -3,7 +3,7 @@ import { estimatePlan, type Benefits } from "./estimate";
 
 const asOf = new Date("2026-12-15T12:00:00Z");
 const benefits: Benefits = { active: true, remaining: 80000, deductible: 5000, deductibleMet: 0, coverageBasic: 0.8, coverageMajor: 0.5, waitingMajorUntil: null };
-const crown = (id: string, tooth: string, phase = 1) => ({ id, code: "D2740", tooth, phase });
+const crown = (id: string, tooth: string, phase = 1) => ({ id, code: "SR-401", tooth, phase });
 
 describe("plan estimate", () => {
   it("shares one annual maximum and one deductible across the plan, in phase order", () => {
@@ -16,7 +16,7 @@ describe("plan estimate", () => {
     expect(r.totalInsuranceCents + r.totalPatientCents).toBe(r.totalFeeCents);
   });
   it("pays nothing when a frequency limit, waiting period or inactive plan applies", () => {
-    const history = [{ cdtCode: "D2740", tooth: "16", performedAt: "2024-01-05" }];
+    const history = [{ procedureCode: "SR-401", tooth: "16", performedAt: "2024-01-05" }];
     expect(estimatePlan([crown("a", "16")], benefits, history, asOf).totalInsuranceCents).toBe(0);
     expect(estimatePlan([crown("a", "26")], benefits, history, asOf).totalInsuranceCents).toBeGreaterThan(0);
     expect(estimatePlan([crown("a", "26")], { ...benefits, waitingMajorUntil: "2027-03-01" }, [], asOf).totalInsuranceCents).toBe(0);

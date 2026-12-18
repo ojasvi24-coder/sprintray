@@ -8,7 +8,7 @@ export const APPEAL_PROMPT = {
 
 export const appealInput = z.object({
   carrier: z.string(), claimId: z.string(), dateOfService: z.string(), denialReason: z.string(),
-  lines: z.array(z.object({ cdtCode: z.string(), label: z.string(), tooth: z.string().nullable() })),
+  lines: z.array(z.object({ procedureCode: z.string(), label: z.string(), tooth: z.string().nullable() })),
   narrative: z.string().nullable(), attachments: z.array(z.string()),
 });
 export type AppealInput = z.infer<typeof appealInput>;
@@ -24,7 +24,7 @@ export interface LLMProvider {
 export const mockLlm: LLMProvider = {
   mode: "mock",
   async draftAppeal(i) {
-    const items = i.lines.map((l) => `${l.cdtCode} (${l.label})${l.tooth ? ` on tooth ${l.tooth}` : ""}`).join(", ");
+    const items = i.lines.map((l) => `${l.procedureCode} (${l.label})${l.tooth ? ` on tooth ${l.tooth}` : ""}`).join(", ");
     const missing = [...(i.attachments.includes("xray") ? [] : ["pre-op X-ray"]), ...(i.narrative ? [] : ["clinical narrative"])];
     return {
       missing,

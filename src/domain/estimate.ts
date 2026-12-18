@@ -1,4 +1,4 @@
-import { estimate, getCdt, type Estimate } from "./cdt";
+import { estimate, getProcedure, type Estimate } from "./procedures";
 import { frequencyHit, type Performed } from "./planRules";
 import { usd } from "./money";
 
@@ -21,7 +21,7 @@ export interface PlanEstimate {
 }
 
 const noCoverage = (code: string, why: string): Estimate => {
-  const fee = getCdt(code).feeCents;
+  const fee = getProcedure(code).feeCents;
   return { feeCents: fee, insuranceCents: 0, patientCents: fee, cappedByAnnualMax: false, deductibleAppliedCents: 0, explain: [why, `Patient owes ${usd(fee)}.`] };
 };
 
@@ -36,7 +36,7 @@ export function estimatePlan(lines: readonly PlanLine[], benefits: Benefits | nu
   let dedLeft = benefits ? Math.max(0, benefits.deductible - benefits.deductibleMet) : 0;
   const used: Performed[] = [...history];
   for (const l of [...lines].sort((a, b) => a.phase - b.phase || a.id.localeCompare(b.id))) {
-    const def = getCdt(l.code);
+    const def = getProcedure(l.code);
     let e: Estimate;
     if (!benefits) e = estimate(l.code, null);
     else if (!benefits.active) e = noCoverage(l.code, "The plan is not active.");
@@ -51,7 +51,7 @@ export function estimatePlan(lines: readonly PlanLine[], benefits: Benefits | nu
         dedLeft -= e.deductibleAppliedCents;
       }
     }
-    used.push({ cdtCode: l.code, tooth: l.tooth, performedAt: asOf.toISOString() });
+    used.push({ procedureCode: l.code, tooth: l.tooth, performedAt: asOf.toISOString() });
     out.set(l.id, e);
   }
   const all = [...out.values()];

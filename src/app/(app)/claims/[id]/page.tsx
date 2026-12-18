@@ -5,7 +5,7 @@ import { can } from "@/lib/permissions";
 import { getClaim } from "@/server/claims";
 import { ClaimWorkspace } from "@/components/ClaimWorkspace";
 import { DemoBadge, PageHeader } from "@/components/ui";
-import { getCdt } from "@/domain/cdt";
+import { getProcedure } from "@/domain/procedures";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +22,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
       <ClaimWorkspace
         id={d.claim.id} status={d.claim.status} narrative={d.claim.narrative ?? ""} rejectReason={d.claim.rejectReason} appealDraft={d.claim.appealDraft}
         reference={d.claim.payload ? (JSON.parse(d.claim.payload) as { reference?: string }).reference ?? null : null}
-        lines={d.lines.map((l) => ({ id: l.id, cdtCode: l.cdtCode, label: getCdt(l.cdtCode).label, tooth: l.tooth, surfaces: l.surfaces ?? "", feeCents: l.feeCents }))}
+        lines={d.lines.map((l) => ({ id: l.id, procedureCode: l.procedureCode, label: getProcedure(l.procedureCode).label, tooth: l.tooth, surfaces: l.surfaces ?? "", feeCents: l.feeCents }))}
         attachments={d.attachments.map((a) => a.kind)} issues={d.issues} suggestion={suggestion} canWrite={can(actor.role, "billing.write")}
       />
     </main>

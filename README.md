@@ -101,7 +101,7 @@ Status as of 2026-12-16. Honest list, updated each phase.
 
 | | State |
 |---|---|
-| Real and tested | Case state machine, Postgres schema and seed, Auth.js sign-in, role permissions with field-level access, audit log with before and after, API authz, server-side booking conflicts, CDT code table and insurance estimator (fees and coverage are assumptions) |
+| Real and tested | Case state machine, Postgres schema and seed, Auth.js sign-in, role permissions with field-level access, audit log with before and after, API authz, server-side booking conflicts, procedure catalog (own codes) and insurance estimator (fees and coverage are assumptions) |
 | Real data | Patient identity, payers, conditions, meds, allergies are synthetic (the public Synthea sample). Radiographs are from the public DENTEX dataset (CC BY 4.0) and intraoral photos from AlphaDent (Apache-2.0); those two are images of real people from research datasets that report ethics approval, attached to fictional patients at random. 3D scan meshes are synthetic and generated in code (`src/lib/mesh-fixtures`) |
 | Generated | Appointments, plans, cases, claims, resin use (seeded RNG, no public dental PMS dataset exists) |
 | Simulated | Eligibility, clearinghouse, appeal drafts; printer events, scan arrival and AI design are not built |

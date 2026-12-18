@@ -6,7 +6,7 @@ import { usd } from "@/domain/money";
 import { useAction } from "./useAction";
 import { Badge, Card, DemoBadge, btnPrimary, btnSecondary } from "./ui";
 
-interface Line { id: string; cdtCode: string; label: string; tooth: string | null; surfaces: string; feeCents: number }
+interface Line { id: string; procedureCode: string; label: string; tooth: string | null; surfaces: string; feeCents: number }
 interface Props {
   id: string; status: string; narrative: string; rejectReason: string | null; appealDraft: string | null; reference: string | null;
   lines: Line[]; attachments: string[]; issues: Issue[];
@@ -27,7 +27,7 @@ export function ClaimWorkspace(p: Props) {
           <ul className="divide-y divide-line">
             {p.lines.map((l) => (
               <li key={l.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
-                <span>{l.cdtCode} {l.label}{l.tooth ? `, tooth ${l.tooth}` : ""}</span>
+                <span>{l.procedureCode} {l.label}{l.tooth ? `, tooth ${l.tooth}` : ""}</span>
                 <span className="flex items-center gap-2">
                   {p.issues.some((i) => i.action === "surfaces") && write && (
                     <label className="text-sm text-muted">Surface <input defaultValue={l.surfaces} maxLength={5} onBlur={(e) => run(() => surfacesAction(p.id, l.id, e.target.value))} className="ml-1 w-16 min-h-11 rounded-sm border border-line bg-raised px-2 uppercase" /></label>

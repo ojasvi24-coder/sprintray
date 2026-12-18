@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import bcrypt from "bcryptjs";
 import { CASE_STATES, transition, type CaseEvent, type CaseSnapshot } from "@/domain/caseMachine";
-import { CDT_CODES, estimate, getCdt, type CdtCodeNumber } from "@/domain/cdt";
+import { PROCEDURES, estimate, getProcedure, type ProcedureCode } from "@/domain/procedures";
 import {
   KIT_FOR_INDICATION, MATERIAL_FOR_INDICATION, PRINT_MINUTES, WASH_MINUTES, CURE_MINUTES, QC_MINUTES,
   RESIN_COST_CENTS_PER_ML, RESIN_ML_PER_UNIT,
@@ -21,10 +21,10 @@ function rng(seed: number) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5
 interface Item { label: string; since: string }
 interface Extract { patients: { syntheaId: string; first: string; last: string; birth: string; sex: string; city: string; state: string; payer: string; conditions: Item[]; medications: Item[]; allergies: Item[] }[] }
 
-const DURATIONS: Record<string, number> = { D2391: 45, D2740: 90, D9944: 30, D8680: 30 };
-const KINDS: [kind: string, minutes: number, code: CdtCodeNumber][] = [
-  ["Comprehensive exam", 60, "D0150"], ["Cleaning", 60, "D1110"], ["Filling", 45, "D2391"],
-  ["Crown prep and seat", 90, "D2740"], ["Night guard delivery", 30, "D9944"], ["Retainer fitting", 30, "D8680"],
+const DURATIONS: Record<string, number> = { "SR-301": 45, "SR-401": 90, "SR-901": 30, "SR-801": 30 };
+const KINDS: [kind: string, minutes: number, code: ProcedureCode][] = [
+  ["Comprehensive exam", 60, "SR-102"], ["Cleaning", 60, "SR-201"], ["Filling", 45, "SR-301"],
+  ["Crown prep and seat", 90, "SR-401"], ["Night guard delivery", 30, "SR-901"], ["Retainer fitting", 30, "SR-801"],
 ];
 /** Today's book: 26 visits, the same every day, so the schedule is never empty. [op, hour, minute, kind index] */
 const TODAY: [number, number, number, number][] = [
@@ -70,7 +70,7 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
   for (const n of [1, 2, 3, 4]) opIds.push((await db.operatory.create({ data: { practiceId, name: `Op ${n}`, sortOrder: n } })).id);
 
   const typeIds = new Map<string, string>();
-  for (const c of CDT_CODES) {
+  for (const c of PROCEDURES) {
     const row = await db.procedureType.create({ data: { code: c.code, name: c.label, defaultDurationMin: DURATIONS[c.code] ?? 60, fee: c.feeCents } });
     typeIds.set(c.code, row.id);
   }
@@ -147,7 +147,7 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
     book.push(appointment(isHero ? hero : others[slot++ % others.length], op, at(0, h, m), dur, isHero ? "Same-day crown" : kind, code, status));
   }
   // Tomorrow's scenario chairs. Drop whatever the generator put in those slots first, so nothing double-books.
-  const scenarios = [appointment(maxedOut, 2, at(1, 9), 90, "Crown prep and seat", "D2740", "SCHEDULED"), appointment(shield, 1, at(1, 11), 45, "Filling", "D2391", "SCHEDULED")];
+  const scenarios = [appointment(maxedOut, 2, at(1, 9), 90, "Crown prep and seat", "SR-401", "SCHEDULED"), appointment(shield, 1, at(1, 11), 45, "Filling", "SR-301", "SCHEDULED")];
   const clear = book.filter((a) => !scenarios.some((s) => (a.operatoryId === s.operatoryId || a.providerId === s.providerId) && a.startsAt < s.endsAt && a.endsAt > s.startsAt));
   const appts = await db.appointment.createManyAndReturn({ data: [...clear, ...scenarios] });
   const heroAppt = appts.find((a) => a.patientId === hero && a.kind === "Same-day crown")!;
@@ -163,14 +163,14 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
 
   // Cases in every stage. Hero case first: today, crown, stage "planned" (the demo starts from the chair).
   const indications = ["crown", "crown", "crown", "night_guard", "surgical_guide", "retainer", "aligner_model", "denture", "hybrid_denture"] as const;
-  const codeFor: Record<string, CdtCodeNumber> = { crown: "D2740", night_guard: "D9944", surgical_guide: "D6190", retainer: "D8680", denture: "D5110", hybrid_denture: "D5110", aligner_model: "D8680" };
+  const codeFor: Record<string, ProcedureCode> = { crown: "SR-401", night_guard: "SR-901", surgical_guide: "SR-504", retainer: "SR-801", denture: "SR-701", hybrid_denture: "SR-701", aligner_model: "SR-801" };
   const stagePlan: (typeof CASE_STATES)[number][] = ["planned", "scan_received", "design_ready", "design_approved", "queued", "queued", "printing", "washing", "curing", "qc", "delivered", "billed", "billed", "delivered"];
   const path: CaseEvent[] = [{ type: "SCAN_RECEIVED" }, { type: "DESIGN_READY" }, { type: "DESIGN_APPROVED" }, { type: "QUEUED" }, { type: "PRINT_STARTED" }, { type: "PRINT_DONE" }, { type: "WASH_DONE" }, { type: "CURE_DONE" }, { type: "DELIVERED" }, { type: "BILLED" }];
   let heroCaseId = "";
   for (const [k, target] of stagePlan.entries()) {
     const patientId = k === 0 ? hero : adults[(k + 1) % adults.length];
     const ind = k === 0 ? "crown" : indications[k % indications.length];
-    const code = codeFor[ind], def = getCdt(code);
+    const code = codeFor[ind], def = getProcedure(code);
     let created = at(-Math.floor(r() * 12), 8, 30);
     if (k === 0) created = at(0, 8);
     const pickedTooth = pickOf(["36", "46", "16", "26", "14", "24"]);
@@ -178,7 +178,7 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
     const meshKey = fixtureKey(fixtureForIndication(ind));
     const policy = await db.insurancePolicy.findFirstOrThrow({ where: { patientId } });
     const insuranceCents = estimate(code, policy).insuranceCents;
-    const item = await db.treatmentItem.create({ data: { patientId, procedureTypeId: typeIds.get(code)!, phase: 1, tooth, cdtCode: code, label: def.label, feeCents: def.feeCents, insuranceCents, status: k === 0 ? "accepted" : "in_case" } });
+    const item = await db.treatmentItem.create({ data: { patientId, procedureTypeId: typeIds.get(code)!, phase: 1, tooth, procedureCode: code, label: def.label, feeCents: def.feeCents, insuranceCents, status: k === 0 ? "accepted" : "in_case" } });
 
     let snap: CaseSnapshot = { state: "planned", reprintCount: 0 };
     const events: { type: string; from: string; to: string; reason?: string; at: Date }[] = [];
@@ -221,7 +221,7 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
       const claim = await db.claim.create({
         data: {
           patientId, caseId: row.id, carrier: policy.carrier, status, createdAt: new Date(clock), rejectReason: status === "rejected" ? "Missing pre-op radiograph reference" : null,
-          lines: { create: { cdtCode: code, tooth, feeCents: def.feeCents, materialCostCents: Math.round(ml * RESIN_COST_CENTS_PER_ML) } },
+          lines: { create: { procedureCode: code, tooth, feeCents: def.feeCents, materialCostCents: Math.round(ml * RESIN_COST_CENTS_PER_ML) } },
         },
       });
       await db.ledgerEntry.create({ data: { patientId, kind: "charge", amountCents: def.feeCents, memo: `${code} ${def.label}`, at: new Date(clock), claimId: claim.id } });
@@ -252,29 +252,29 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
   await setPolicy(unscheduled, "Anthem", 150000, 60000);
   await setPolicy(denied, "Cigna Health", 150000, 40000);
 
-  const plan = async (patientId: string, code: CdtCodeNumber, tooth: string, status: "proposed" | "accepted") => {
-    const def = getCdt(code);
-    await db.treatmentItem.create({ data: { patientId, procedureTypeId: typeIds.get(code)!, phase: 1, tooth, cdtCode: code, label: def.label, feeCents: def.feeCents, insuranceCents: estimate(code, null).insuranceCents, status } });
+  const plan = async (patientId: string, code: ProcedureCode, tooth: string, status: "proposed" | "accepted") => {
+    const def = getProcedure(code);
+    await db.treatmentItem.create({ data: { patientId, procedureTypeId: typeIds.get(code)!, phase: 1, tooth, procedureCode: code, label: def.label, feeCents: def.feeCents, insuranceCents: estimate(code, null).insuranceCents, status } });
   };
-  await plan(maxedOut, "D2740", "26", "accepted");
-  await plan(unscheduled, "D2740", "16", "accepted");
-  await plan(unscheduled, "D2391", "14", "proposed");
+  await plan(maxedOut, "SR-401", "26", "accepted");
+  await plan(unscheduled, "SR-401", "16", "accepted");
+  await plan(unscheduled, "SR-301", "14", "proposed");
 
-  const claim = (patientId: string, code: CdtCodeNumber, tooth: string, status: "draft" | "rejected", offset: number, rejectReason: string | null) =>
+  const claim = (patientId: string, code: ProcedureCode, tooth: string, status: "draft" | "rejected", offset: number, rejectReason: string | null) =>
     db.claim.create({
       data: {
         patientId, carrier: status === "draft" ? "Humana" : "Cigna Health", status, createdAt: at(offset, 9), dateOfService: dateOnly(offset),
-        submittedAt: status === "rejected" ? at(offset + 1, 9) : null, rejectReason, lines: { create: { cdtCode: code, tooth, feeCents: getCdt(code).feeCents } },
+        submittedAt: status === "rejected" ? at(offset + 1, 9) : null, rejectReason, lines: { create: { procedureCode: code, tooth, feeCents: getProcedure(code).feeCents } },
       },
     });
   // Missing X-ray, missing narrative, and a crown on the same tooth three years ago.
-  const shieldClaim = await claim(shield, "D2740", "46", "draft", -2, null);
-  const deniedClaim = await claim(denied, "D2740", "36", "rejected", -21, "Missing pre-op radiograph reference");
+  const shieldClaim = await claim(shield, "SR-401", "46", "draft", -2, null);
+  const deniedClaim = await claim(denied, "SR-401", "36", "rejected", -21, "Missing pre-op radiograph reference");
   await db.procedureHistory.createMany({
     data: [
-      { patientId: shield, cdtCode: "D2740", tooth: "46", performedAt: dateOnly(-365 * 3) },
-      { patientId: maxedOut, cdtCode: "D1110", performedAt: dateOnly(-200) },
-      { patientId: maxedOut, cdtCode: "D1110", performedAt: dateOnly(-40) },
+      { patientId: shield, procedureCode: "SR-401", tooth: "46", performedAt: dateOnly(-365 * 3) },
+      { patientId: maxedOut, procedureCode: "SR-201", performedAt: dateOnly(-200) },
+      { patientId: maxedOut, procedureCode: "SR-201", performedAt: dateOnly(-40) },
     ],
   });
   await db.recall.createMany({
@@ -292,7 +292,7 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
   });
   await db.ledgerEntry.createMany({
     data: [
-      { patientId: owing, kind: "charge", amountCents: 21000, memo: "D2391 Filling", at: at(-40, 9) },
+      { patientId: owing, kind: "charge", amountCents: 21000, memo: "SR-301 Filling", at: at(-40, 9) },
       { patientId: owing, kind: "insurance_payment", amountCents: -12800, memo: "Insurance payment", at: at(-20, 9) },
     ],
   });

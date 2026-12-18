@@ -14,7 +14,7 @@ describe("same-day crown, start to finish", () => {
   let caseId = "", itemId = "";
 
   it("plans a crown, accepts it, and creates exactly one case with a scan attached", async () => {
-    itemId = await planProcedure(t.dentist, patient, "46", "D2740");
+    itemId = await planProcedure(t.dentist, patient, "46", "SR-401");
     caseId = (await acceptPlanItem(t.dentist, itemId))!;
     expect(caseId).toBeTruthy();
     expect(await acceptPlanItem(t.dentist, itemId)).toBeNull(); // double click creates nothing
@@ -25,7 +25,7 @@ describe("same-day crown, start to finish", () => {
   });
 
   it("enforces who may do what", async () => {
-    await expect(planProcedure(t.lab, patient, "46", "D2740")).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(planProcedure(t.lab, patient, "46", "SR-401")).rejects.toBeInstanceOf(ForbiddenError);
     await advanceCase(t.lab, caseId, "SCAN_RECEIVED");
     await advanceCase(t.lab, caseId, "DESIGN_READY");
     await expect(advanceCase(t.lab, caseId, "DESIGN_APPROVED")).rejects.toBeInstanceOf(ForbiddenError); // clinical sign-off is the dentist's
@@ -46,7 +46,7 @@ describe("same-day crown, start to finish", () => {
     const d = (await getCase(t.dentist, caseId))!;
     expect(d.claim?.status).toBe("draft");
     expect(d.lines).toHaveLength(1);
-    expect(d.lines[0]).toMatchObject({ cdtCode: "D2740", tooth: "46", feeCents: 118000 });
+    expect(d.lines[0]).toMatchObject({ procedureCode: "SR-401", tooth: "46", feeCents: 118000 });
     expect(d.lines[0].materialCostCents).toBeGreaterThan(0);
     await expect(advanceCase(t.front, caseId, "BILLED")).rejects.toThrow(/Claim Shield/);
     expect((await getCase(t.front, caseId))!.case.state).toBe("delivered");
@@ -61,7 +61,7 @@ describe("same-day crown, start to finish", () => {
   });
 
   it("failed print requeues and counts a reprint", async () => {
-    const item = await planProcedure(t.dentist, t.ids.scenario.recallB, "26", "D2740");
+    const item = await planProcedure(t.dentist, t.ids.scenario.recallB, "26", "SR-401");
     const c = (await acceptPlanItem(t.dentist, item))!;
     for (const e of ["SCAN_RECEIVED", "DESIGN_READY"] as const) await advanceCase(t.lab, c, e);
     await advanceCase(t.dentist, c, "DESIGN_APPROVED");

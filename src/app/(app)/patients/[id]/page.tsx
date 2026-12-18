@@ -47,7 +47,7 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
       )}
       <ChartWorkspace
         patientId={id} conditions={chart.conditions.map((c) => ({ id: c.id, tooth: c.tooth, condition: c.condition }))}
-        plan={chart.plan.map((i) => ({ id: i.id, tooth: i.tooth, cdtCode: i.cdtCode, label: i.label, status: i.status, feeCents: i.feeCents, estimate: i.estimate }))}
+        plan={chart.plan.map((i) => ({ id: i.id, tooth: i.tooth, procedureCode: i.procedureCode, label: i.label, status: i.status, feeCents: i.feeCents, estimate: i.estimate }))}
         cases={chart.cases.map((c) => ({ id: c.id, indication: c.indication, state: c.state }))}
         canWrite={can(actor.role, "clinical.write")} showMoney={can(actor.role, "patient.insurance.read")}
         pano={chart.pano?.src ?? null} history={other.map((m) => m.label)}

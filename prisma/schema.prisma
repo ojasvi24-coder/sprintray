@@ -194,7 +194,7 @@ model TreatmentItem {
   procedureType   ProcedureType @relation(fields: [procedureTypeId], references: [id])
   phase           Int           @default(1)
   tooth           String?
-  cdtCode         String
+  procedureCode         String
   label           String
   feeCents        Int
   insuranceCents  Int           @default(0)
@@ -327,7 +327,7 @@ model ClaimLine {
   id                String  @id @default(cuid())
   claimId           String
   claim             Claim   @relation(fields: [claimId], references: [id])
-  cdtCode           String
+  procedureCode           String
   tooth             String?
   surfaces          String?
   feeCents          Int
@@ -384,7 +384,7 @@ model ProcedureHistory {
   id          String  @id @default(cuid())
   patientId   String
   patient     Patient @relation(fields: [patientId], references: [id])
-  cdtCode     String
+  procedureCode     String
   tooth       String?
   performedAt String
 

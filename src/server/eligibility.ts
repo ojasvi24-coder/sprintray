@@ -1,7 +1,7 @@
 import { assertCan } from "@/lib/permissions";
 import { eligibilityProvider, type EligibilityProvider } from "@/adapters/eligibility";
 import { frequencyHit } from "@/domain/planRules";
-import { getCdt, isCdtCode } from "@/domain/cdt";
+import { getProcedure, isProcedureCode } from "@/domain/procedures";
 import { usd } from "@/domain/money";
 import { audit, created, type Actor } from "./audit";
 import { getDb, type Db } from "./db";
@@ -43,14 +43,14 @@ export async function verifyUpcoming(actor: Actor, opts: { now?: Date; hours?: n
     if (!pol) continue;
     const appt = appts.find((a) => a.patientId === patientId)!;
     const r = await provider.check({ carrier: pol.carrier, memberId: pol.memberId, annualMaxCents: pol.annualMax, usedYtdCents: pol.usedYtd, dateOfService: appt.startsAt.toISOString() });
-    const code = appt.procedureType && isCdtCode(appt.procedureType.code) ? appt.procedureType.code : null;
+    const code = appt.procedureType && isProcedureCode(appt.procedureType.code) ? appt.procedureType.code : null;
     const issues: string[] = [];
     if (r.error) issues.push(r.error);
     else {
       if (!r.active) issues.push("Plan is not active");
       if (r.remainingCents === 0) issues.push("Annual maximum used up");
       else if (r.remainingCents < LOW_REMAINING) issues.push(`Only ${usd(r.remainingCents)} of the annual maximum left`);
-      if (code && r.waitingMajorUntil && getCdt(code).coverage === "major") issues.push(`Waiting period on major work until ${r.waitingMajorUntil}`);
+      if (code && r.waitingMajorUntil && getProcedure(code).coverage === "major") issues.push(`Waiting period on major work until ${r.waitingMajorUntil}`);
       if (code && frequencyHit(code, null, history.filter((h) => h.patientId === patientId), appt.startsAt)) issues.push(`Frequency limit reached for ${code}`);
     }
     const status = r.error ? "failed" : issues.length ? "attention" : "verified";

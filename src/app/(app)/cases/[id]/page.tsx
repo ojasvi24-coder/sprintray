@@ -3,7 +3,7 @@ import { requireActor } from "@/server/session";
 import { getCase } from "@/server/cases";
 import { CASE_STATES, stageLabel } from "@/domain/caseMachine";
 import { MATERIAL_FOR_INDICATION, PRINT_MINUTES, WASH_MINUTES, CURE_MINUTES } from "@/domain/config";
-import { getCdt } from "@/domain/cdt";
+import { getProcedure } from "@/domain/procedures";
 import { MeshViewer } from "@/components/MeshViewer";
 import { CaseActions } from "@/components/CaseActions";
 import Link from "next/link";
@@ -64,9 +64,9 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
           </section>
           <section aria-label="Billing and material" className="rounded-md border border-line bg-surface p-4 text-sm">
             <h2 className="font-medium">Claim and material</h2>
-            {d.lines.length === 0 && <p className="text-muted mt-2">{d.claim ? "Claim has no lines." : `The claim line (${d.item?.cdtCode ?? "CDT"}) is generated automatically when the case is delivered.`}</p>}
+            {d.lines.length === 0 && <p className="text-muted mt-2">{d.claim ? "Claim has no lines." : `The claim line (${d.item?.procedureCode ?? "procedure"}) is generated automatically when the case is delivered.`}</p>}
             {d.claim && <p className="mt-2">Claim <span className="capitalize">{d.claim.status}</span> · {d.claim.carrier}{d.claim.rejectReason && <span className="block text-danger">Rejected: {d.claim.rejectReason}</span>}</p>}
-            {d.lines.map((l) => <p key={l.id} className="text-muted">{l.cdtCode} {getCdt(l.cdtCode).label}{l.tooth ? ` · ${l.tooth}` : ""} · fee {usd(l.feeCents)} · resin cost {usd(l.materialCostCents)}</p>)}
+            {d.lines.map((l) => <p key={l.id} className="text-muted">{l.procedureCode} {getProcedure(l.procedureCode).label}{l.tooth ? ` · ${l.tooth}` : ""} · fee {usd(l.feeCents)} · resin cost {usd(l.materialCostCents)}</p>)}
             <p className="mt-2 text-muted">Material: {MATERIAL_FOR_INDICATION[c.indication]}{d.uses.length > 0 ? ` · lot ${d.uses[0].lotNo}, ${d.uses[0].ml.toFixed(1)} ml` : ""}</p>
           </section>
         </div>

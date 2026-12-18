@@ -6,12 +6,12 @@ Principle: depth over breadth. One hero workflow, made the smoothest dental soft
 Storyboard (target: 3 minute demo, as few screens as possible, nothing retyped):
 1. **Front desk home**: Maria Alvarez is checked in for a 10:00 crown prep. One tap "Start visit" opens the chairside view.
 2. **Chart**: dentist taps tooth 19 on the odontogram, sets "existing: fractured cusp, needs full coverage". Primary action: "Plan crown".
-3. **Plan item**: treatment item created with CDT D2740 prefilled, fee and insurance estimate prefilled. AI suggests indication "Cemented restoration (crown)" and kit "Arch Kit", with confidence and reasons. Dentist accepts in one tap.
+3. **Plan item**: treatment item created with CDT SR-401 prefilled, fee and insurance estimate prefilled. AI suggests indication "Cemented restoration (crown)" and kit "Arch Kit", with confidence and reasons. Dentist accepts in one tap.
 4. **Case opens**: pipeline Scan, Design, Print, Wash, Cure, QC, Deliver, Bill. Scan arrives (simulated Foundation/Cloud Drive event). The 3D viewer shows the mesh.
 5. **AI design** (simulated, labeled): proposal appears, dentist approves.
 6. **Print**: case is auto-batched into an Arch Kit job. Queue shows estimated ready time. The schedule shows the delivery slot snapped to that time; if the ETA slips past the slot the front desk gets a live warning.
 7. **Wash and cure** tracked by the printer simulator over SSE. Resin used is deducted from the tank and the lot is attached to the patient record.
-8. **Deliver**: one tap. Claim line D2740 with material cost, margin and narrative is generated, patient ledger updated.
+8. **Deliver**: one tap. Claim line SR-401 with material cost, margin and narrative is generated, patient ledger updated.
 
 ## Tiers
 **Tier 1, must be flawless:** patient record, schedule, odontogram charting, treatment plan, case pipeline and print queue (hero flow), claim line generation, command palette and global search.

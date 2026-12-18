@@ -3,7 +3,7 @@ import { assertCan, can, type Permission } from "@/lib/permissions";
 import { transition, legalEvents, type CaseEvent, type CaseState } from "@/domain/caseMachine";
 import { pipelineStatus } from "@/domain/pipeline";
 import { RESIN_COST_CENTS_PER_ML, RESIN_ML_PER_UNIT } from "@/domain/config";
-import { getCdt } from "@/domain/cdt";
+import { getProcedure } from "@/domain/procedures";
 import { audit, changes, created, type Actor } from "./audit";
 import { submitClaim } from "./claims";
 import { getDb } from "./db";
@@ -82,8 +82,8 @@ async function ensureClaimDraft(actor: Actor, caseId: string) {
   const item = c.treatmentItem;
   if (!item) return;
   const pol = await db.insurancePolicy.findFirst({ where: { patientId: c.patientId } });
-  const def = getCdt(item.cdtCode), ml = RESIN_ML_PER_UNIT[c.type] ?? 0;
+  const def = getProcedure(item.procedureCode), ml = RESIN_ML_PER_UNIT[c.type] ?? 0;
   const data = { patientId: c.patientId, caseId, carrier: pol?.carrier ?? "Self pay", status: "draft" as const, createdAt: new Date(), dateOfService: new Date().toISOString().slice(0, 10) };
-  const claim = await db.claim.create({ data: { ...data, lines: { create: { cdtCode: item.cdtCode, tooth: item.tooth, feeCents: def.feeCents, materialCostCents: Math.round(ml * RESIN_COST_CENTS_PER_ML) } } } });
+  const claim = await db.claim.create({ data: { ...data, lines: { create: { procedureCode: item.procedureCode, tooth: item.tooth, feeCents: def.feeCents, materialCostCents: Math.round(ml * RESIN_COST_CENTS_PER_ML) } } } });
   await audit(db, actor, "create", "claim", claim.id, `case=${caseId}`, created(data));
 }

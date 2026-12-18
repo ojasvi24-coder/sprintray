@@ -4,7 +4,7 @@ import { assertCan } from "@/lib/permissions";
 import { clearinghouse } from "@/adapters/clearinghouse";
 import { appealInput, appealOutput, APPEAL_PROMPT, llmProvider } from "@/adapters/llm";
 import { blocking, scanClaim, type Attachment, type Issue } from "@/domain/claimRules";
-import { getCdt } from "@/domain/cdt";
+import { getProcedure } from "@/domain/procedures";
 import { audit, changes, created, type Actor } from "./audit";
 import { getDb, type Db } from "./db";
 import { id as idSchema, parse, ValidationError } from "./validate";
@@ -18,7 +18,7 @@ const dateOf = (c: Claim) => c.dateOfService ?? c.createdAt.toISOString().slice(
 /** Scan a set of claims with one extra query for history. */
 async function detailer(db: Db, patientIds: string[]) {
   const history = patientIds.length ? await db.procedureHistory.findMany({ where: { patientId: { in: patientIds } } }) : [];
-  return (c: Claim & { lines: { cdtCode: string; tooth: string | null; surfaces: string | null; feeCents: number }[]; attachments: { kind: string }[] }): { issues: Issue[]; feeCents: number } => ({
+  return (c: Claim & { lines: { procedureCode: string; tooth: string | null; surfaces: string | null; feeCents: number }[]; attachments: { kind: string }[] }): { issues: Issue[]; feeCents: number } => ({
     issues: c.status === "draft" || c.status === "rejected"
       ? scanClaim({ lines: c.lines, narrative: c.narrative, attachments: c.attachments.map((a) => a.kind as Attachment), dateOfService: dateOf(c), history: history.filter((h) => h.patientId === c.patientId) })
       : [],
@@ -111,7 +111,7 @@ export async function submitClaim(actor: Actor, claimId: string) {
   const r = await clearinghouse.submit({ claimId: claim.id, carrier: claim.carrier, lines, narrative: claim.narrative, attachments: attachments.map((a) => a.kind) });
   const after = { status: (r.accepted ? "submitted" : "rejected") as ClaimStatus, submittedAt: new Date(), rejectReason: r.reason, payload: JSON.stringify({ mode: clearinghouse.mode, reference: r.reference }) };
   await db.claim.update({ where: { id: claim.id }, data: after });
-  if (r.accepted) await db.procedureHistory.createMany({ data: lines.map((l) => ({ patientId: claim.patientId, cdtCode: l.cdtCode, tooth: l.tooth, performedAt: dateOf(claim) })) });
+  if (r.accepted) await db.procedureHistory.createMany({ data: lines.map((l) => ({ patientId: claim.patientId, procedureCode: l.procedureCode, tooth: l.tooth, performedAt: dateOf(claim) })) });
   await audit(db, actor, "update", "claim", claim.id, `submit ${clearinghouse.mode} ${r.reference} accepted=${r.accepted}`, changes(claim, after));
   return r;
 }
@@ -123,7 +123,7 @@ export async function draftAppeal(actor: Actor, claimId: string) {
   if (claim.status !== "rejected") throw new ValidationError("Appeals are for denied claims.");
   const input = appealInput.parse({
     carrier: claim.carrier, claimId: claim.id, dateOfService: dateOf(claim), denialReason: claim.rejectReason ?? "Not given",
-    lines: lines.map((l) => ({ cdtCode: l.cdtCode, label: getCdt(l.cdtCode).label, tooth: l.tooth })), narrative: claim.narrative, attachments: attachments.map((a) => a.kind),
+    lines: lines.map((l) => ({ procedureCode: l.procedureCode, label: getProcedure(l.procedureCode).label, tooth: l.tooth })), narrative: claim.narrative, attachments: attachments.map((a) => a.kind),
   });
   const output = appealOutput.parse(await llmProvider.draftAppeal(input));
   const json = JSON.stringify(input);

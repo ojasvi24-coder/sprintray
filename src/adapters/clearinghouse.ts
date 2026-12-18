@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export interface ClaimSubmission { claimId: string; carrier: string; lines: { cdtCode: string; tooth: string | null; feeCents: number }[]; narrative: string | null; attachments: string[] }
+export interface ClaimSubmission { claimId: string; carrier: string; lines: { procedureCode: string; tooth: string | null; feeCents: number }[]; narrative: string | null; attachments: string[] }
 export interface SubmissionResult { accepted: boolean; reference: string; reason: string | null }
 export interface ClaimsClearinghouse {
   readonly mode: "demo" | "live";

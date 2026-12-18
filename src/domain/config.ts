@@ -12,7 +12,7 @@ export const RESIN_ML_PER_UNIT: Record<string, number> = {
   crown: 3.5, night_guard: 14, surgical_guide: 9, retainer: 6, aligner_model: 11, hybrid_denture: 32, denture: 38,
 };
 
-// CDT codes, fees and insurance coverage live in ./cdt.ts.
+// CDT codes, fees and insurance coverage live in ./procedures.ts.
 
 export const KIT_FOR_INDICATION: Record<string, "standard" | "arch" | "duo"> = {
   crown: "arch", night_guard: "arch", surgical_guide: "arch", retainer: "arch", aligner_model: "standard", hybrid_denture: "duo", denture: "duo",

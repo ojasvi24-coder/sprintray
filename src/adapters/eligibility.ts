@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { DEDUCTIBLE_CENTS } from "@/domain/cdt";
+import { DEDUCTIBLE_CENTS } from "@/domain/procedures";
 
 export interface EligibilityRequest { carrier: string; memberId: string; annualMaxCents: number; usedYtdCents: number; dateOfService: string }
 export interface EligibilityResult {

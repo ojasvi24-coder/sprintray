@@ -26,7 +26,7 @@
 | Anthropic API with mock fallback | AI features; demo never breaks without key or network | Mock output is canned; labeled everywhere |
 
 ## Data model (core tables)
-patient, insurance_policy, medical_history, provider, operatory, appointment, tooth_condition, treatment_plan, treatment_item(cdt_code, tooth, fee, estimate), **case**(treatment_item_id, indication, kit, state, due_at), case_event(state transitions, actor, ts, failure reason), print_job(kit, material, case ids, est_start, est_ready), resin_lot, resin_tank(rfid, remaining_ml), material_use(job, lot, ml), claim, claim_line, ledger_entry, imaging_asset(attribution, kind), ai_action(feature, input hash, output, confidence, approved_by), audit_log(actor, role, action, entity, ts), user(role).
+patient, insurance_policy, medical_history, provider, operatory, appointment, tooth_condition, treatment_plan, treatment_item(procedure_code, tooth, fee, estimate), **case**(treatment_item_id, indication, kit, state, due_at), case_event(state transitions, actor, ts, failure reason), print_job(kit, material, case ids, est_start, est_ready), resin_lot, resin_tank(rfid, remaining_ml), material_use(job, lot, ml), claim, claim_line, ledger_entry, imaging_asset(attribution, kind), ai_action(feature, input hash, output, confidence, approved_by), audit_log(actor, role, action, entity, ts), user(role).
 
 ## Workflow engine
 - **Case state machine** (pure function `transition(case, event)`): `planned -> scan_received -> design_ready -> design_approved -> queued -> printing -> washing -> curing -> qc -> delivered -> billed`, plus `failed(print)` and `reprint` loops back to `queued`. Illegal transitions throw; each transition writes a `case_event`.

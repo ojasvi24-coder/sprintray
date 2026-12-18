@@ -3,12 +3,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { UPPER, LOWER, conditionTone, toothName, CONDITION_CHOICES, type ConditionTone } from "@/domain/teeth";
-import { CDT_CODES, type Estimate } from "@/domain/cdt";
+import { PROCEDURES, type Estimate } from "@/domain/procedures";
 import { usd } from "@/domain/money";
 import { acceptAction, addConditionAction, planAction, removeConditionAction, removePlanAction } from "@/app/(app)/patients/[id]/actions";
 
 interface Cond { id: string; tooth: string; condition: string }
-interface PlanItem { id: string; tooth: string | null; cdtCode: string; label: string; status: string; feeCents: number; estimate: Estimate | null }
+interface PlanItem { id: string; tooth: string | null; procedureCode: string; label: string; status: string; feeCents: number; estimate: Estimate | null }
 interface CaseRow { id: string; indication: string; state: string }
 interface Props {
   patientId: string; conditions: Cond[]; plan: PlanItem[]; cases: CaseRow[]; canWrite: boolean; showMoney: boolean;
@@ -23,7 +23,7 @@ export function ChartWorkspace(p: Props) {
   const [toast, setToast] = useState<{ msg: string; undo?: () => Promise<unknown> } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const [code, setCode] = useState("D2740");
+  const [code, setCode] = useState("SR-401");
 
   const byTooth = new Map<string, Cond[]>();
   for (const c of p.conditions) byTooth.set(c.tooth, [...(byTooth.get(c.tooth) ?? []), c]);
@@ -41,7 +41,7 @@ export function ChartWorkspace(p: Props) {
   const proposed = p.plan.filter((i) => i.status === "proposed");
   const totals = p.plan.filter((i) => i.status !== "completed").reduce((a, i) => ({ fee: a.fee + i.feeCents, ins: a.ins + (i.estimate?.insuranceCents ?? 0), pt: a.pt + (i.estimate?.patientCents ?? i.feeCents) }), { fee: 0, ins: 0, pt: 0 });
   const selConds = sel ? byTooth.get(sel) ?? [] : [];
-  const selCode = CDT_CODES.find((c) => c.code === code)!;
+  const selCode = PROCEDURES.find((c) => c.code === code)!;
   const needsTooth = selCode.tooth === "tooth";
 
   const Tooth = ({ t }: { t: string }) => {
@@ -100,7 +100,7 @@ export function ChartWorkspace(p: Props) {
                   <div className="mt-3 flex flex-wrap gap-2 items-center">
                     <label className="sr-only" htmlFor="code">Procedure</label>
                     <select id="code" value={code} onChange={(e) => setCode(e.target.value)} className="min-h-11 rounded-sm border border-line bg-raised px-2 text-sm">
-                      {CDT_CODES.map((c) => <option key={c.code} value={c.code}>{c.code} {c.label}</option>)}
+                      {PROCEDURES.map((c) => <option key={c.code} value={c.code}>{c.code} {c.label}</option>)}
                     </select>
                     <button disabled={pending} onClick={() => act(() => planAction(p.patientId, needsTooth ? sel : null, code), `Added ${code} to the plan`, async (r: { id: string }) => removePlanAction(r.id))}
                       className="min-h-11 px-4 rounded-sm bg-primary text-white text-sm font-medium transition-opacity duration-150 hover:opacity-90 disabled:opacity-50">Plan {selCode.label.toLowerCase()}{needsTooth ? ` on ${sel}` : ""}</button>
@@ -127,7 +127,7 @@ export function ChartWorkspace(p: Props) {
           <ul className="mt-2 divide-y divide-line">
             {p.plan.map((i) => (
               <li key={i.id} className="py-3">
-                <div className="flex justify-between gap-2"><span className="font-medium">{i.cdtCode} {i.label}{i.tooth ? ` · ${i.tooth}` : ""}</span><span className="text-xs uppercase text-muted">{i.status.replace("_", " ")}</span></div>
+                <div className="flex justify-between gap-2"><span className="font-medium">{i.procedureCode} {i.label}{i.tooth ? ` · ${i.tooth}` : ""}</span><span className="text-xs uppercase text-muted">{i.status.replace("_", " ")}</span></div>
                 {p.showMoney && i.estimate && (
                   <details className="text-sm mt-1">
                     <summary className="cursor-pointer min-h-9 flex items-center text-muted">Fee {usd(i.feeCents)} · plan pays about {usd(i.estimate.insuranceCents)} · patient {usd(i.estimate.patientCents)}</summary>

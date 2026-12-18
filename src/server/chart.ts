@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { assertCan, can } from "@/lib/permissions";
-import { CDT_CODES, estimate, getCdt, type CdtCodeNumber } from "@/domain/cdt";
+import { PROCEDURES, estimate, getProcedure, type ProcedureCode } from "@/domain/procedures";
 import { estimatePlan, type Benefits } from "@/domain/estimate";
 import { KIT_FOR_INDICATION, MATERIAL_FOR_INDICATION } from "@/domain/config";
 import { CONDITION_CHOICES, isTooth } from "@/domain/teeth";
@@ -13,7 +13,7 @@ import { getTimeZone } from "./practice";
 import { id as idSchema, parse, ValidationError } from "./validate";
 
 const tooth = z.string().refine(isTooth, "Unknown tooth");
-const code = z.enum(CDT_CODES.map((c) => c.code) as [CdtCodeNumber, ...CdtCodeNumber[]], { error: "Unknown procedure" });
+const code = z.enum(PROCEDURES.map((c) => c.code) as [ProcedureCode, ...ProcedureCode[]], { error: "Unknown procedure" });
 
 export async function getChart(actor: Actor, patientId: string) {
   assertCan(actor.role, "chart.read");
@@ -32,7 +32,7 @@ export async function getChart(actor: Actor, patientId: string) {
     ? { active: snap.active, remaining: snap.remaining, deductible: snap.deductible, deductibleMet: snap.deductibleMet, coverageBasic: policy.coverageBasic, coverageMajor: policy.coverageMajor, waitingMajorUntil: snap.waitingMajorUntil }
     : { active: true, remaining: Math.max(0, policy.annualMax - policy.usedYtd), deductible: 0, deductibleMet: 0, coverageBasic: policy.coverageBasic, coverageMajor: policy.coverageMajor, waitingMajorUntil: null };
   const history = showMoney ? await db.procedureHistory.findMany({ where: { patientId: patient.id } }) : [];
-  const priced = showMoney ? estimatePlan(items.filter((i) => i.status !== "completed").map((i) => ({ id: i.id, code: i.cdtCode, tooth: i.tooth, phase: i.phase })), benefits, history) : null;
+  const priced = showMoney ? estimatePlan(items.filter((i) => i.status !== "completed").map((i) => ({ id: i.id, code: i.procedureCode, tooth: i.tooth, phase: i.phase })), benefits, history) : null;
   const plan = items.map((i) => ({ ...i, estimate: priced?.lines.get(i.id) ?? null }));
   const verification = snap ? { status: snap.status, verifiedAt: snap.verifiedAt.toISOString(), version: snap.version, issues: snapshotIssues(snap), remaining: snap.remaining } : null;
   await audit(db, actor, "read", "chart", patient.id, `conditions=${conditions.length} plan=${items.length}`);
@@ -59,13 +59,13 @@ export async function removeCondition(actor: Actor, conditionId: string) {
 
 export async function planProcedure(actor: Actor, patientId: string, toothNo: string | null, procedure: string) {
   assertCan(actor.role, "clinical.write");
-  const def = getCdt(parse(code, procedure));
+  const def = getProcedure(parse(code, procedure));
   if (def.tooth === "tooth" && !(toothNo && isTooth(toothNo))) throw new ValidationError("This procedure needs a tooth");
   const db = getDb();
   const pid = parse(idSchema, patientId);
   const policy = await db.insurancePolicy.findFirst({ where: { patientId: pid } });
   const type = await db.procedureType.findUniqueOrThrow({ where: { code: def.code } });
-  const data = { patientId: pid, procedureTypeId: type.id, phase: 1, tooth: def.tooth === "tooth" ? toothNo : null, cdtCode: def.code, label: def.label, feeCents: def.feeCents, insuranceCents: estimate(def.code, policy).insuranceCents, status: "proposed" };
+  const data = { patientId: pid, procedureTypeId: type.id, phase: 1, tooth: def.tooth === "tooth" ? toothNo : null, procedureCode: def.code, label: def.label, feeCents: def.feeCents, insuranceCents: estimate(def.code, policy).insuranceCents, status: "proposed" };
   const row = await db.treatmentItem.create({ data });
   await audit(db, actor, "create", "treatment_item", row.id, `patient=${pid}`, created(data));
   return row.id;
@@ -87,7 +87,7 @@ export async function acceptPlanItem(actor: Actor, itemId: string) {
   const item = await db.treatmentItem.findFirst({ where: { id: parse(idSchema, itemId), deletedAt: null } });
   if (!item) throw new ValidationError("Plan item not found");
   if (item.status !== "proposed") return null;
-  const def = getCdt(item.cdtCode);
+  const def = getProcedure(item.procedureCode);
   const nextStatus = def.indication ? "in_case" : "accepted";
   // Claim the item first: of two concurrent clicks only one sees "proposed", so only one case is made.
   const claimed = await db.treatmentItem.updateMany({ where: { id: item.id, status: "proposed" }, data: { status: nextStatus } });

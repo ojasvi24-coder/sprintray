@@ -24,4 +24,4 @@ state its job in one line does not get built. Hero flow: same-day crown, start t
    plans a crown (plan shows the insurance share). 3. Acceptance **creates the case**; the scan
    arrives, the design is approved. 4. The **queue** suggests a batch and a start time that fits the
    appointment; the printer simulator advances it live. 5. The case reaches **delivered**; the claim
-   line (D2740) is generated from the case and the resin lot is on it. No retyping at any step.
+   line (SR-401) is generated from the case and the resin lot is on it. No retyping at any step.

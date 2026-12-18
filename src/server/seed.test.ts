@@ -22,7 +22,7 @@ describe("case status stays in step with the workflow stage", () => {
   };
   it("holds for every seeded case", check);
   it("holds after cases are created and advanced", async () => {
-    const item = await planProcedure(t.dentist, t.ids.scenario.recallA, "46", "D2740");
+    const item = await planProcedure(t.dentist, t.ids.scenario.recallA, "46", "SR-401");
     const id = (await acceptPlanItem(t.dentist, item))!;
     await advanceCase(t.lab, id, "SCAN_RECEIVED");
     await advanceCase(t.lab, id, "DESIGN_READY");
