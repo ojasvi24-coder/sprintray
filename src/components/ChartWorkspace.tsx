@@ -6,10 +6,10 @@ import { UPPER, LOWER, SURFACES, conditionTone, showTooth, toothName, CONDITION_
 import { PROCEDURES, type Estimate } from "@/domain/procedures";
 import { usd } from "@/domain/money";
 import { RadiographViewer } from "@/modules/clinical/RadiographViewer";
-import { acceptAction, addConditionAction, planAction, removeConditionAction, removePlanAction } from "@/app/(app)/patients/[id]/actions";
+import { acceptAction, declineAction, phaseAction, reconsiderAction, addConditionAction, planAction, removeConditionAction, removePlanAction } from "@/app/(app)/patients/[id]/actions";
 
 interface Cond { id: string; tooth: string; condition: string; surfaces?: string | null; note?: string | null }
-interface PlanItem { id: string; tooth: string | null; procedureCode: string; label: string; status: string; feeCents: number; estimate: Estimate | null }
+interface PlanItem { id: string; phase?: number; tooth: string | null; procedureCode: string; label: string; status: string; feeCents: number; estimate: Estimate | null }
 interface CaseRow { id: string; indication: string; state: string }
 interface Props {
   patientId: string; conditions: Cond[]; plan: PlanItem[]; cases: CaseRow[]; canWrite: boolean; showMoney: boolean;
@@ -50,7 +50,7 @@ export function ChartWorkspace(p: Props) {
     });
 
   const proposed = p.plan.filter((i) => i.status === "proposed");
-  const totals = p.plan.filter((i) => i.status !== "completed").reduce((a, i) => ({ fee: a.fee + i.feeCents, ins: a.ins + (i.estimate?.insuranceCents ?? 0), pt: a.pt + (i.estimate?.patientCents ?? i.feeCents) }), { fee: 0, ins: 0, pt: 0 });
+  const totals = p.plan.filter((i) => i.status !== "completed" && i.status !== "declined").reduce((a, i) => ({ fee: a.fee + i.feeCents, ins: a.ins + (i.estimate?.insuranceCents ?? 0), pt: a.pt + (i.estimate?.patientCents ?? i.feeCents) }), { fee: 0, ins: 0, pt: 0 });
   const selConds = sel ? byTooth.get(sel) ?? [] : [];
   const selCode = PROCEDURES.find((c) => c.code === code)!;
   const needsTooth = selCode.tooth === "tooth";
@@ -146,8 +146,20 @@ export function ChartWorkspace(p: Props) {
           {p.plan.length === 0 && <p className="text-muted text-sm mt-2">Nothing planned yet. Select a tooth and plan a procedure.</p>}
           <ul className="mt-2 divide-y divide-line">
             {p.plan.map((i) => (
-              <li key={i.id} className="py-3">
-                <div className="flex justify-between gap-2"><span className="font-medium">{i.procedureCode} {i.label}{i.tooth ? ` · ${n(i.tooth)}` : ""}</span><span className="text-xs uppercase text-muted">{i.status.replace("_", " ")}</span></div>
+              <li key={i.id} className={`py-3 ${i.status === "declined" ? "opacity-70" : ""}`}>
+                <div className="flex justify-between gap-2"><span className={`font-medium ${i.status === "declined" ? "line-through" : ""}`}>{i.procedureCode} {i.label}{i.tooth ? ` · ${n(i.tooth)}` : ""}</span><span className="text-xs uppercase text-muted">{i.status.replace("_", " ")}</span></div>
+                {p.canWrite && (i.status === "proposed" || i.status === "accepted") && (
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+                    <label className="flex items-center gap-1 text-muted">Phase
+                      <select value={i.phase ?? 1} disabled={pending} onChange={(e) => act(() => phaseAction(i.id, Number(e.target.value)), `Moved to phase ${e.target.value}`)} className="min-h-9 rounded-sm border border-line bg-raised px-1">
+                        <option value={1}>1 now</option><option value={2}>2 next</option><option value={3}>3 later</option>
+                      </select>
+                    </label>
+                    {i.status === "proposed" && <button disabled={pending} onClick={() => act(() => acceptAction(i.id), "Accepted. A case was created if this needs lab work.")} className="min-h-9 rounded-sm bg-overlay px-3 hover:bg-line disabled:opacity-50">Accept</button>}
+                    {i.status === "proposed" && <button disabled={pending} onClick={() => act(() => declineAction(i.id), "Marked declined by the patient.", async () => reconsiderAction(i.id))} className="min-h-9 rounded-sm bg-overlay px-3 hover:bg-line disabled:opacity-50">Patient declined</button>}
+                  </div>
+                )}
+                {p.canWrite && i.status === "declined" && <button disabled={pending} onClick={() => act(() => reconsiderAction(i.id), "Back on the plan.")} className="mt-1 min-h-9 px-1 text-sm text-link underline">Reconsider</button>}
                 {p.showMoney && i.estimate && (
                   <details className="text-sm mt-1">
                     <summary className="cursor-pointer min-h-9 flex items-center text-muted">Fee {usd(i.feeCents)} · plan pays about {usd(i.estimate.insuranceCents)} · patient {usd(i.estimate.patientCents)}</summary>

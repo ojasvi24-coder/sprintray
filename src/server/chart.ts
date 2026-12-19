@@ -33,7 +33,7 @@ export async function getChart(actor: Actor, patientId: string) {
     ? { active: snap.active, remaining: snap.remaining, deductible: snap.deductible, deductibleMet: snap.deductibleMet, coverageBasic: policy.coverageBasic, coverageMajor: policy.coverageMajor, waitingMajorUntil: snap.waitingMajorUntil }
     : { active: true, remaining: Math.max(0, policy.annualMax - policy.usedYtd), deductible: 0, deductibleMet: 0, coverageBasic: policy.coverageBasic, coverageMajor: policy.coverageMajor, waitingMajorUntil: null };
   const history = showMoney ? await db.procedureHistory.findMany({ where: { patientId: patient.id } }) : [];
-  const priced = showMoney ? estimatePlan(items.filter((i) => i.status !== "completed").map((i) => ({ id: i.id, code: i.procedureCode, tooth: i.tooth, phase: i.phase })), benefits, history) : null;
+  const priced = showMoney ? estimatePlan(items.filter((i) => i.status !== "completed" && i.status !== "declined").map((i) => ({ id: i.id, code: i.procedureCode, tooth: i.tooth, phase: i.phase })), benefits, history) : null;
   const plan = items.map((i) => ({ ...i, estimate: priced?.lines.get(i.id) ?? null }));
   const verification = snap ? { status: snap.status, verifiedAt: snap.verifiedAt.toISOString(), version: snap.version, issues: snapshotIssues(snap), remaining: snap.remaining } : null;
   const gaps = await gapsForPatient(patient.id, items.filter((i) => i.status === "proposed").map((i) => i.procedureCode));
@@ -112,4 +112,36 @@ export async function acceptPlanItem(actor: Actor, itemId: string) {
   await db.event.create({ data: { topic: "case", payload: JSON.stringify({ caseId: row.id, state: "planned" }) } });
   await audit(db, actor, "create", "case", row.id, `from=${item.id}`, created(data));
   return row.id;
+}
+
+/** The patient said no. The item stays on the plan, struck through, and drops out of totals and estimates. It can be reconsidered. */
+export async function declinePlanItem(actor: Actor, itemId: string) {
+  assertCan(actor.role, "clinical.write");
+  const db = getDb();
+  const item = await db.treatmentItem.findFirst({ where: { id: parse(idSchema, itemId), deletedAt: null } });
+  if (!item) throw new ValidationError("Plan item not found");
+  if (item.status !== "proposed") throw new ValidationError("Only an item that is still proposed can be declined.");
+  await db.treatmentItem.updateMany({ where: { id: item.id, status: "proposed" }, data: { status: "declined" } });
+  await audit(db, actor, "update", "treatment_item", item.id, "declined", changes({ status: item.status }, { status: "declined" }));
+}
+
+export async function reconsiderPlanItem(actor: Actor, itemId: string) {
+  assertCan(actor.role, "clinical.write");
+  const db = getDb();
+  const item = await db.treatmentItem.findFirst({ where: { id: parse(idSchema, itemId), deletedAt: null, status: "declined" } });
+  if (!item) throw new ValidationError("Plan item not found");
+  await db.treatmentItem.update({ where: { id: item.id }, data: { status: "proposed" } });
+  await audit(db, actor, "update", "treatment_item", item.id, "reconsidered", changes({ status: "declined" }, { status: "proposed" }));
+}
+
+/** Phase 1 is urgent or now, 2 is next, 3 is later. Insurance estimates run in phase order. */
+export async function setPlanPhase(actor: Actor, itemId: string, phase: number) {
+  assertCan(actor.role, "clinical.write");
+  const p = parse(z.number().int().min(1).max(3), phase);
+  const db = getDb();
+  const item = await db.treatmentItem.findFirst({ where: { id: parse(idSchema, itemId), deletedAt: null } });
+  if (!item) throw new ValidationError("Plan item not found");
+  if (item.status === "completed" || item.status === "in_case") throw new ValidationError("This item is already under way.");
+  await db.treatmentItem.update({ where: { id: item.id }, data: { phase: p } });
+  await audit(db, actor, "update", "treatment_item", item.id, undefined, changes({ phase: item.phase }, { phase: p }));
 }
