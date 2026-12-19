@@ -47,3 +47,15 @@ describe("contact details", () => {
     await expect(createPatient(t.front, { firstName: "Bad", lastName: "Email", birthDate: "2000-01-01", sex: "F", email: "nope" })).rejects.toThrow(/email/i);
   });
 });
+
+describe("allergies, conditions and medications", () => {
+  it("lets a dentist add and remove each kind, refuses duplicates and non-clinical roles", async () => {
+    const { addMedicalItem, removeMedicalItem } = await import("./patients");
+    const p = await t.db.patient.findFirstOrThrow();
+    const id = await addMedicalItem(t.dentist, { patientId: p.id, kind: "allergy", label: "Latex" });
+    await expect(addMedicalItem(t.dentist, { patientId: p.id, kind: "allergy", label: "latex" })).rejects.toThrow(/already listed/);
+    await expect(addMedicalItem(t.front, { patientId: p.id, kind: "allergy", label: "Nuts" })).rejects.toThrow();
+    await removeMedicalItem(t.dentist, id);
+    expect(await t.db.medicalItem.count({ where: { id } })).toBe(0);
+  });
+});

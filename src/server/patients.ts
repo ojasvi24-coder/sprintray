@@ -96,3 +96,26 @@ export async function createPatient(actor: Actor, raw: unknown) {
   await audit(db, actor, "create", "patient", row.id, undefined, created({ firstName: input.firstName, lastName: input.lastName }));
   return { id: row.id };
 }
+
+const medicalSchema = z.object({ patientId: idSchema, kind: z.enum(["allergy", "condition", "medication"]), label: z.string().trim().min(2, "Enter at least 2 characters.").max(80) });
+
+/** Allergies, conditions and medications are clinical facts: only roles that write the chart may change them. */
+export async function addMedicalItem(actor: Actor, input: unknown) {
+  assertCan(actor.role, "clinical.write");
+  const data = parse(medicalSchema, input);
+  const db = getDb();
+  await db.patient.findFirstOrThrow({ where: { id: data.patientId, ...live } });
+  const dupe = await db.medicalItem.findFirst({ where: { patientId: data.patientId, kind: data.kind, label: { equals: data.label, mode: "insensitive" } } });
+  if (dupe) throw new ValidationError(`${data.label} is already listed.`);
+  const row = await db.medicalItem.create({ data });
+  await audit(db, actor, "create", "medical_item", row.id, `patient=${data.patientId} kind=${data.kind}`, created(data));
+  return row.id;
+}
+
+export async function removeMedicalItem(actor: Actor, itemId: string) {
+  assertCan(actor.role, "clinical.write");
+  const db = getDb();
+  const row = await db.medicalItem.findFirstOrThrow({ where: { id: parse(idSchema, itemId) } });
+  await db.medicalItem.delete({ where: { id: row.id } });
+  await audit(db, actor, "delete", "medical_item", row.id, `patient=${row.patientId} kind=${row.kind}`);
+}

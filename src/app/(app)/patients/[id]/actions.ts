@@ -28,3 +28,10 @@ export async function phaseAction(itemId: string, phase: number) { return runAct
 export async function savePerioAction(input: unknown) {
   return runAction(async (a) => { const { savePerio } = await import("@/server/perio"); const r = await savePerio(a, input); revalidatePath(`/patients/${(input as { patientId: string }).patientId}`); return r; });
 }
+
+export async function addMedicalAction(input: unknown) {
+  return runAction(async (a) => { const { addMedicalItem } = await import("@/server/patients"); await addMedicalItem(a, input); revalidatePath(`/patients/${(input as { patientId: string }).patientId}`); });
+}
+export async function removeMedicalAction(patientId: string, itemId: string) {
+  return runAction(async (a) => { const { removeMedicalItem } = await import("@/server/patients"); await removeMedicalItem(a, itemId); revalidatePath(`/patients/${patientId}`); });
+}

@@ -27,3 +27,12 @@ describe("plan estimate", () => {
     expect(r.totalPatientCents).toBe(118000);
   });
 });
+
+describe("estimate explains a $0 insurance share", () => {
+  it("names the annual maximum, used and remaining when the plan is spent", async () => {
+    const { estimate } = await import("./procedures");
+    const e = estimate("SR-201", { annualMax: 150000, usedYtd: 150000, coverageBasic: 0.8, coverageMajor: 0.5 });
+    expect(e.insuranceCents).toBe(0);
+    expect(e.explain.join(" ")).toMatch(/Annual maximum: \$1,500\. Used: \$1,500\. Remaining: \$0\..*insurance pays \$0/);
+  });
+});

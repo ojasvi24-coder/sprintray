@@ -1,11 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { writeNumbering } from "@/lib/numbering";
 import { UPPER, LOWER, SURFACES, conditionTone, showTooth, toothName, toothKind, CONDITION_CHOICES, type ConditionTone, type Numbering } from "@/domain/teeth";
 import { PROCEDURES, type Estimate } from "@/domain/procedures";
-import { usd } from "@/domain/money";
+import { usd, usdShort } from "@/domain/money";
 import { ToothShape } from "./ToothShape";
 import { RadiographViewer } from "@/modules/clinical/RadiographViewer";
 import { acceptAction, declineAction, phaseAction, reconsiderAction, addConditionAction, planAction, removeConditionAction, removePlanAction } from "@/app/(app)/patients/[id]/actions";
@@ -24,6 +24,7 @@ export function ChartWorkspace(p: Props) {
   const router = useRouter();
   const [sel, setSel] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; undo?: () => Promise<unknown> } | null>(null);
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 5000); return () => clearTimeout(t); }, [toast]);
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const [code, setCode] = useState("SR-401");
@@ -198,7 +199,7 @@ export function ChartWorkspace(p: Props) {
         {(p.history.length > 0 || p.policy) && (
           <section aria-label="Background" className="rounded-md border border-line bg-surface p-4 text-sm">
             {p.history.length > 0 && <><h2 className="font-medium">Medical history</h2><ul className="mt-1 text-muted list-disc pl-5">{p.history.slice(0, 8).map((h, i) => <li key={i}>{h}</li>)}</ul></>}
-            {p.policy && <p className="mt-3 text-muted">{p.policy.carrier}: {usd(p.policy.annualMax - p.policy.usedYtd)} of {usd(p.policy.annualMax)} annual maximum remaining.</p>}
+            {p.policy && <p className="mt-3 text-muted">{p.policy.carrier}. Annual maximum: {usdShort(p.policy.annualMax)}. Used: {usdShort(p.policy.usedYtd)}. Remaining: {usdShort(Math.max(0, p.policy.annualMax - p.policy.usedYtd))}.</p>}
           </section>
         )}
       </aside>

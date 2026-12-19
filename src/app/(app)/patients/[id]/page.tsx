@@ -12,6 +12,7 @@ import { BillingPanel } from "@/components/BillingPanel";
 import { getLedger } from "@/server/billing";
 import { getClinicalNotes, getPatient } from "@/server/patients";
 import { ChartWorkspace } from "@/components/ChartWorkspace";
+import { MedicalAlerts } from "@/components/MedicalAlerts";
 import { DemographicsForm } from "@/components/DemographicsForm";
 import { Badge, DemoBadge } from "@/components/ui";
 import { usd } from "@/domain/money";
@@ -31,8 +32,6 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
   const notes = can(actor.role, "notes.read") ? await getClinicalNotes(actor, id) : [];
   const p = chart.patient;
   const age = new Date().getFullYear() - Number(p.birthDate.slice(0, 4));
-  const allergies = detail?.medical?.filter((m) => m.kind === "allergy") ?? [];
-  const other = detail?.medical?.filter((m) => m.kind !== "allergy") ?? [];
   const policy = detail?.insurance?.[0];
   const numbering = await getNumbering();
   const tz = await getTimeZone();
@@ -54,19 +53,14 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
           {p.guardianName && <div className="flex gap-1"><dt>Guardian</dt><dd className="text-fg">{p.guardianName}{p.guardianPhone ? `, ${p.guardianPhone}` : ""}</dd></div>}
         </dl>
       )}
-      {(allergies.length > 0 || other.length > 0) && (
-        <div role="alert" aria-label="Medical alerts" className="mt-3 rounded-sm border border-danger bg-danger/10 px-3 py-2 text-sm">
-          {allergies.length > 0 && <p><strong className="text-danger">Allergies:</strong> {allergies.map((a) => a.label).join(", ")}</p>}
-          {other.length > 0 && <p className={allergies.length ? "mt-1" : ""}><strong className="text-warn">Medical history:</strong> {other.map((m) => m.label).join(", ")}</p>}
-        </div>
-      )}
+      {detail?.medical && <MedicalAlerts patientId={id} items={detail.medical.map((m) => ({ id: m.id, kind: m.kind, label: m.label }))} canEdit={can(actor.role, "clinical.write")} />}
       {detail && detail.medical === undefined && <p className="mt-3 text-sm text-muted">{detail.insurance === undefined ? "Medical history and insurance are hidden for your role." : "Medical history is hidden for your role."}</p>}
       {chart.verification && (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
           <Badge tone={chart.verification.status === "verified" ? "ok" : chart.verification.status === "failed" ? "error" : "warn"}>
             {chart.verification.status === "verified" ? "Benefits verified" : chart.verification.issues.join(", ")}
           </Badge>
-          <span className="text-muted">{usd(chart.verification.remaining)} left this year. Check v{chart.verification.version}.</span>
+          <span className="text-muted">Remaining this year: {usd(chart.verification.remaining)}. Check v{chart.verification.version}.</span>
           <DemoBadge />
         </div>
       )}
@@ -75,7 +69,7 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
         plan={chart.plan.map((i) => ({ id: i.id, phase: i.phase, tooth: i.tooth, procedureCode: i.procedureCode, label: i.label, status: i.status, feeCents: i.feeCents, estimate: i.estimate }))}
         cases={chart.cases.map((c) => ({ id: c.id, indication: c.indication, state: c.state }))}
         canWrite={can(actor.role, "clinical.write")} showMoney={can(actor.role, "patient.insurance.read")}
-        numbering={numbering} pano={chart.pano?.src ?? null} gaps={chart.gaps.map((g) => g.message)} history={other.map((m) => m.label)}
+        numbering={numbering} pano={chart.pano?.src ?? null} gaps={chart.gaps.map((g) => g.message)} history={[]}
         policy={policy ? { carrier: policy.carrier, annualMax: policy.annualMax, usedYtd: policy.usedYtd } : null}
       />
       {can(actor.role, "clinical.write") && flags.clinicalAssist() && <div className="mt-5"><SoapAssistant patientId={id} /></div>}

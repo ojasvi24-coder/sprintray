@@ -8,6 +8,8 @@ interface Toast { id: number; kind: Kind; text: string }
 const Ctx = createContext<(kind: Kind, text: string) => void>(() => {});
 export const useToast = () => useContext(Ctx);
 
+/** Every toast clears itself after about five seconds and can be closed sooner. */
+export const TOAST_MS = 5000;
 const ICON = { success: CheckCircle2, error: XCircle, info: Info };
 const TINT = { success: "text-done", error: "text-danger", info: "text-progress" };
 
@@ -16,7 +18,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const push = useCallback((kind: Kind, text: string) => {
     const id = Date.now() + Math.random();
     setItems((t) => [...t.slice(-3), { id, kind, text }]);
-    setTimeout(() => setItems((t) => t.filter((x) => x.id !== id)), kind === "error" ? 7000 : 4000);
+    setTimeout(() => setItems((t) => t.filter((x) => x.id !== id)), TOAST_MS);
   }, []);
   const value = useMemo(() => push, [push]);
   return (

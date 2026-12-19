@@ -1,10 +1,11 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { findConflict, isActive, SNAP_MIN, snapMinutes, type Slot } from "@/domain/schedule";
 import { moveAppointmentAction } from "@/app/(app)/schedule/actions";
 import { VisitFlow } from "./VisitFlow";
-import { addDays, formatDay, formatTime, zonedParts, zonedToUtc } from "@/domain/time";
+import { addDays, formatDay, formatTime, nextWorkingDay, zonedParts, zonedToUtc } from "@/domain/time";
+import { WeekGrid } from "./WeekGrid";
 
 interface Appt { id: string; patientId: string; patient: string; providerId: string; operatoryId: string; startsAt: string; endsAt: string; kind: string; status: string; caseId: string | null; benefitAlert?: string | null }
 interface Props { operatories: { id: string; name: string }[]; providers: Record<string, string>; appointments: Appt[]; canWrite: boolean; timeZone: string; initialDay?: string }
@@ -24,7 +25,7 @@ export function ScheduleBoard({ operatories, providers, appointments, canWrite, 
   const dateOf = (at: Date | string) => zonedParts(at, timeZone).date;
   const fmt = (at: Date | string) => formatTime(at, timeZone);
   const mounted = useSyncExternalStore(subscribeNone, () => true, () => false); // the grid depends on the current time, so it renders in the browser
-  const [day, setDay] = useState(() => initialDay ?? dateOf(new Date()));
+  const [day, setDay] = useState(() => initialDay ?? nextWorkingDay(dateOf(new Date())));
   // Moves made here are layered over the server data; once persisted they agree with it.
   const [view, setView] = useState<"day" | "week">("day");
   const [moved, setMoved] = useState<Record<string, Partial<Appt>>>({});
@@ -32,6 +33,7 @@ export function ScheduleBoard({ operatories, providers, appointments, canWrite, 
   const patch = (id: string, p: Partial<Appt>) => setMoved((m) => ({ ...m, [id]: { ...m[id], ...p } }));
   const [toast, setToast] = useState<{ msg: string; undo?: () => void } | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 5000); return () => clearTimeout(t); }, [toast]);
   type Ghost = { id: string; opIdx: number; start: number; bad: boolean };
   const [ghost, setGhostState] = useState<Ghost | null>(null);
   // Mirror in a ref: pointerup can fire before React re-renders after the last pointermove.
@@ -45,6 +47,9 @@ export function ScheduleBoard({ operatories, providers, appointments, canWrite, 
   const todays = useMemo(() => appts.filter((a) => zonedParts(a.startsAt, timeZone).date === day), [appts, day, timeZone]);
   const slots: Slot[] = appts;
   const weekDays = useMemo(() => { const first = zonedParts(zonedToUtc(day, 12 * 60, timeZone), timeZone); const dow = new Date(`${first.date}T12:00:00Z`).getUTCDay(); const mon = addDays(day, -((dow + 6) % 7)); return Array.from({ length: 7 }, (_, i) => addDays(mon, i)); }, [day, timeZone]);
+  const weekSet = useMemo(() => new Set(weekDays), [weekDays]);
+  const scope = view === "week" ? appts.filter((a) => weekSet.has(zonedParts(a.startsAt, timeZone).date)) : todays;
+  const activeCount = scope.filter((a) => isActive(a.status)).length;
   const opIndex = (id: string) => Math.max(0, operatories.findIndex((o) => o.id === id));
 
   const placement = (a: Appt, opIdx: number, startMin: number) => {
@@ -136,26 +141,10 @@ export function ScheduleBoard({ operatories, providers, appointments, canWrite, 
         <button className={btn} onClick={() => setDay(dateOf(new Date()))}>Today</button>
         <button className={btn} onClick={() => shift(view === "week" ? 7 : 1)} aria-label={view === "week" ? "Next week" : "Next day"}>›</button>
         <h2 className="ml-2 font-medium" aria-live="polite">{view === "week" ? `Week of ${formatDay(weekDays[0])}` : formatDay(day)}</h2>
-        <span className="text-sm text-muted ml-auto">{todays.filter((a) => isActive(a.status)).length} active · {todays.length - todays.filter((a) => isActive(a.status)).length} cancelled or missed</span>
+        <span className="text-sm text-muted ml-auto">{activeCount} active · {scope.length - activeCount} cancelled or missed{view === "week" ? " this week" : ""}</span>
       </div>
       {err && <p role="alert" className="mt-3 text-danger text-sm">{err}</p>}
-      {view === "week" && (
-        <ol aria-label="Week" className="mt-3 grid gap-2 md:grid-cols-7">
-          {weekDays.map((d) => {
-            const list = appts.filter((a) => zonedParts(a.startsAt, timeZone).date === d && isActive(a.status));
-            return (
-              <li key={d} className={`rounded-md border bg-surface p-2 ${d === dateOf(new Date()) ? "border-primary" : "border-line"}`}>
-                <button className="w-full text-left text-sm font-medium underline-offset-2 hover:underline" onClick={() => { setDay(d); setView("day"); }}>{formatDay(d)}</button>
-                <p className="text-xs text-muted">{list.length} visit{list.length === 1 ? "" : "s"}</p>
-                <ul className="mt-1 space-y-1">
-                  {list.slice(0, 6).map((a) => <li key={a.id} className="truncate text-xs"><span className="tabular-nums text-muted">{fmt(a.startsAt)}</span> {a.patient}</li>)}
-                  {list.length > 6 && <li className="text-xs text-muted">+{list.length - 6} more</li>}
-                </ul>
-              </li>
-            );
-          })}
-        </ol>
-      )}
+      {view === "week" && <WeekGrid days={weekDays} appts={appts} timeZone={timeZone} today={dateOf(new Date())} providers={providers} onOpenDay={(d) => { setDay(d); setView("day"); }} />}
       <div className={`mt-3 overflow-x-auto rounded-md border border-line bg-surface ${view === "week" ? "hidden" : ""}`}>
         <div className="min-w-[760px] grid" style={{ gridTemplateColumns: `56px repeat(${operatories.length}, minmax(0, 1fr))` }}>
           <div />

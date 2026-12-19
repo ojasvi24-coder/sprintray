@@ -98,6 +98,7 @@ export interface Estimate {
 }
 
 const usd = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+const usdShort = (cents: number) => (cents % 100 === 0 ? `$${(cents / 100).toLocaleString("en-US")}` : usd(cents));
 
 /**
  * Estimate what insurance pays. Order: deductible (non-preventive), coverage percentage, then the
@@ -119,7 +120,11 @@ export function estimate(code: string, policy: PolicyView | null, opts: { deduct
   const explain = [`Fee ${usd(fee)} (${def.coverage}, assumed ${Math.round(pct * 100)}% coverage).`];
   if (deductible > 0) explain.push(`Deductible ${usd(deductible)} comes off first.`);
   explain.push(`Plan pays ${Math.round(pct * 100)}% of ${usd(allowed)} = ${usd(byPct)}.`);
-  if (insurance < byPct) explain.push(`Annual maximum leaves ${usd(room)}, so the plan pays ${usd(insurance)}.`);
+  if (insurance < byPct) {
+    explain.push(room === 0
+      ? `Annual maximum: ${usdShort(policy.annualMax)}. Used: ${usdShort(policy.usedYtd)}. Remaining: $0. The plan has no benefit left this year, so insurance pays $0.`
+      : `Annual maximum leaves ${usd(room)}, so the plan pays ${usd(insurance)}.`);
+  }
   explain.push(`Patient owes ${usd(fee - insurance)}.`);
   return { feeCents: fee, insuranceCents: insurance, patientCents: fee - insurance, cappedByAnnualMax: insurance < byPct, deductibleAppliedCents: deductible, explain };
 }
