@@ -101,5 +101,5 @@ describe("db:refresh-dates and weekends", () => {
     expect(zonedParts(moved.startsAt)).toEqual({ date: target, minutes: 10 * 60 });
     expect(zonedParts((await u.db.case.findUniqueOrThrow({ where: { id: u.ids.heroCaseId } })).dueAt!).date).toBe(target);
     expect(await refreshDates(u.db, { now })).toMatchObject({ shiftedDays: 0 }); // running it again does nothing
-  });
+  }, 120_000); // each case reseeds about 200 patients and a year of visits
 });

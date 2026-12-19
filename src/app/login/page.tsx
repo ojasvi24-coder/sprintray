@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { DEMO_USERS, demoMode } from "@/lib/demo";
 import { roleLabel, type Role } from "@/lib/permissions";
 import { btnPrimary } from "@/components/ui";
@@ -43,6 +44,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         <label className="block text-sm">Password<input name="password" type="password" required autoComplete="current-password" className={field} /></label>
         <button className={btnPrimary}>Sign in</button>
       </form>
+      <p className="mt-6 text-sm text-muted">New here? <Link className="underline" href="/signup">Create your practice</Link></p>
     </main>
   );
 }

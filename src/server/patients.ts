@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { assertCan, can } from "@/lib/permissions";
-import { audit, changes, type Actor } from "./audit";
+import { audit, changes, created, type Actor } from "./audit";
 import { getDb } from "./db";
 import { id as idSchema, parse, ValidationError } from "./validate";
 
@@ -62,4 +62,25 @@ export async function updatePatient(actor: Actor, patientId: string, input: unkn
   const after = await db.patient.update({ where: { id: before.id }, data });
   await audit(db, actor, "update", "patient", before.id, undefined, changes(before, after));
   return after;
+}
+
+const newPatient = z.object({
+  firstName: z.string().trim().min(1, "Enter a first name.").max(60),
+  lastName: z.string().trim().min(1, "Enter a last name.").max(60),
+  birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter the birth date.").refine((d) => { const t = Date.parse(`${d}T00:00:00Z`); return !Number.isNaN(t) && t < Date.now() && t > Date.parse("1890-01-01T00:00:00Z"); }, "That birth date is not valid."),
+  sex: z.enum(["F", "M", "O"], { error: "Choose one." }),
+  city: z.string().trim().max(60).optional(),
+  state: z.string().trim().max(30).optional(),
+});
+
+export async function createPatient(actor: Actor, raw: unknown) {
+  assertCan(actor.role, "patient.demographics.write");
+  const input = parse(newPatient, raw);
+  const db = getDb();
+  const practice = await db.practice.findFirstOrThrow({ select: { id: true } });
+  const dupe = await db.patient.findFirst({ where: { ...live, firstName: { equals: input.firstName, mode: "insensitive" }, lastName: { equals: input.lastName, mode: "insensitive" }, birthDate: input.birthDate }, select: { id: true } });
+  if (dupe) throw new ValidationError("A patient with that name and birth date already exists.");
+  const row = await db.patient.create({ data: { practiceId: practice.id, ...input, city: input.city || null, state: input.state || null } });
+  await audit(db, actor, "create", "patient", row.id, undefined, created({ firstName: input.firstName, lastName: input.lastName }));
+  return { id: row.id };
 }

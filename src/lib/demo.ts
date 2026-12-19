@@ -7,4 +7,5 @@ export const DEMO_USERS = [
   { key: "lab", name: "Dana Whitfield", email: "lab@demo.test", role: "LAB_TECH", homePath: "/lab" },
   { key: "admin", name: "Jordan Lee", email: "admin@demo.test", role: "ADMIN", homePath: "/manager" },
 ] as const;
-export const demoMode = () => process.env.DEMO_MODE !== "false";
+/** Demo shortcuts (one-click sign-in as a fictional user) exist only when DEMO_MODE is exactly "true". Off by default. */
+export const demoMode = () => process.env.DEMO_MODE === "true";

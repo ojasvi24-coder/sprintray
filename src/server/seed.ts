@@ -168,9 +168,9 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
   const mats = [...new Set(Object.values(MATERIAL_FOR_INDICATION))];
   const lots = new Map<string, string>(), tanks = new Map<string, string>();
   for (const [i, material] of mats.entries()) {
-    const lot = await db.resinLot.create({ data: { material, lotNo: `L26${String(i + 1).padStart(3, "0")}`, expires: dateOnly(200 + i * 10) } });
+    const lot = await db.resinLot.create({ data: { practiceId, material, lotNo: `L26${String(i + 1).padStart(3, "0")}`, expires: dateOnly(200 + i * 10) } });
     lots.set(material, lot.id);
-    tanks.set(material, (await db.resinTank.create({ data: { rfid: `RF-${1000 + i}`, material, lotId: lot.id, capacityMl: 1000, remainingMl: Math.round(250 + r() * 650) } })).id);
+    tanks.set(material, (await db.resinTank.create({ data: { practiceId, rfid: `RF-${1000 + i}`, material, lotId: lot.id, capacityMl: 1000, remainingMl: Math.round(250 + r() * 650) } })).id);
   }
 
   // Cases in every stage. Hero case first: today, crown, stage "planned" (the demo starts from the chair).
@@ -210,7 +210,7 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
     const readyAt = new Date(Math.min(clock, now.getTime()) + (["queued", "printing", "washing", "curing", "qc"].includes(snap.state) ? (pm + WASH_MINUTES + CURE_MINUTES + QC_MINUTES) * MIN : 0));
     const material = MATERIAL_FOR_INDICATION[ind], ml = RESIN_ML_PER_UNIT[ind];
     const printed = ["printing", "washing", "curing", "qc", "delivered", "billed"].includes(snap.state);
-    const job = printed ? await db.printJob.create({ data: { kit: KIT_FOR_INDICATION[ind], material, status: snap.state === "printing" ? "printing" : "done", estStart: new Date(clock - pm * MIN), estReady: readyAt, tankId: tanks.get(material), resinMl: ml } }) : null;
+    const job = printed ? await db.printJob.create({ data: { practiceId, kit: KIT_FOR_INDICATION[ind], material, status: snap.state === "printing" ? "printing" : "done", estStart: new Date(clock - pm * MIN), estReady: readyAt, tankId: tanks.get(material), resinMl: ml } }) : null;
     const nextVisit = appts.filter((a) => a.patientId === patientId && a.startsAt >= at(0, 0) && a.status !== "CANCELLED").sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())[0];
     const row = await db.case.create({
       data: {

@@ -19,7 +19,8 @@ beforeAll(async () => {
   // Give each patient one upcoming appointment so "own visits" has something to show, and so leaks would be visible.
   const op = await t.db.operatory.findFirstOrThrow(); const prov = await t.db.provider.findFirstOrThrow();
   for (const [i, p] of [a, b].entries()) {
-    const start = new Date(Date.now() + (3 + i) * 864e5 + i * 3 * 3600_000);
+    const day = new Date(Date.now() + (3 + i) * 864e5); day.setUTCHours(3, 0, 0, 0); // 03:00 UTC: no seeded visit is booked at night, so this never overlaps one
+    const start = new Date(day.getTime() + i * 3 * 3600_000);
     await t.db.appointment.create({ data: { practiceId: (await t.db.practice.findFirstOrThrow()).id, patientId: p.id, providerId: prov.id, operatoryId: op.id, startsAt: start, endsAt: new Date(start.getTime() + 3600_000), kind: i === 0 ? "Retainer fitting" : "Night guard delivery", status: "SCHEDULED" } });
   }
 });

@@ -46,6 +46,10 @@ model Practice {
   id          String        @id @default(cuid())
   name        String
   timeZone    String
+  slug        String?       @unique
+  createdAt   DateTime      @default(now()) @db.Timestamptz(3)
+  onboardedAt DateTime?     @db.Timestamptz(3) // set when the setup wizard is finished
+  invitations Invitation[]
   users       User[]
   providers   Provider[]
   operatories Operatory[]
@@ -61,6 +65,8 @@ model User {
   name         String
   role         Role
   homePath     String
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
   provider     Provider?
 }
 
@@ -252,6 +258,7 @@ model CaseEvent {
 
 model PrintJob {
   id       String        @id @default(cuid())
+  practiceId String? // null only for shared sample data and system rows; the data layer scopes every query to one practice
   kit      String
   material String
   status   String
@@ -262,19 +269,25 @@ model PrintJob {
   resinMl  Float?
   cases    Case[]
   uses     MaterialUse[]
+
+  @@index([practiceId])
 }
 
 model ResinLot {
   id       String        @id @default(cuid())
+  practiceId String? // null only for shared sample data and system rows; the data layer scopes every query to one practice
   material String
   lotNo    String
   expires  String
   tanks    ResinTank[]
   uses     MaterialUse[]
+
+  @@index([practiceId])
 }
 
 model ResinTank {
   id          String     @id @default(cuid())
+  practiceId String? // null only for shared sample data and system rows; the data layer scopes every query to one practice
   rfid        String
   material    String
   lotId       String
@@ -282,6 +295,8 @@ model ResinTank {
   capacityMl  Float
   remainingMl Float
   jobs        PrintJob[]
+
+  @@index([practiceId])
 }
 
 model MaterialUse {
@@ -417,6 +432,7 @@ model Recall {
 
 model ImagingAsset {
   id        String    @id @default(cuid())
+  practiceId String? // null only for shared sample data and system rows; the data layer scopes every query to one practice
   key       String    @unique // stable id, e.g. fixture-crown for generated meshes
   kind      String // pano | intraoral | mesh
   src       String
@@ -425,10 +441,13 @@ model ImagingAsset {
   sourceUrl String
   patients  Patient[]
   cases     Case[]    @relation("caseMesh")
+
+  @@index([practiceId])
 }
 
 model AiAction {
   id            String    @id @default(cuid())
+  practiceId String? // null only for shared sample data and system rows; the data layer scopes every query to one practice
   feature       String
   mode          String
   inputHash     String
@@ -442,11 +461,13 @@ model AiAction {
   decidedAt     DateTime? @db.Timestamptz(3)
 
   @@index([feature])
+  @@index([practiceId])
 }
 
 // Append only: triggers in the migration reject UPDATE and DELETE.
 model AuditLog {
   id       String   @id @default(cuid())
+  practiceId String? // null only for shared sample data and system rows; the data layer scopes every query to one practice
   at       DateTime @default(now()) @db.Timestamptz(3)
   actorId  String
   role     String
@@ -459,11 +480,32 @@ model AuditLog {
   @@index([at])
   @@index([entity, entityId])
   @@index([actorId, at])
+  @@index([practiceId])
 }
 
 model Event {
   seq     Int      @id @default(autoincrement())
+  practiceId String? // null only for shared sample data and system rows; the data layer scopes every query to one practice
   at      DateTime @default(now()) @db.Timestamptz(3)
   topic   String
   payload String
+
+  @@index([practiceId])
+}
+
+// A pending invitation to join a practice. Only the SHA-256 of the token is stored.
+model Invitation {
+  id         String    @id @default(cuid())
+  practiceId String
+  practice   Practice  @relation(fields: [practiceId], references: [id])
+  email      String
+  role       Role
+  tokenHash  String    @unique
+  invitedBy  String
+  expiresAt  DateTime  @db.Timestamptz(3)
+  acceptedAt DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([practiceId])
+  @@index([email])
 }

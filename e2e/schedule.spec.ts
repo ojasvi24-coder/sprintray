@@ -51,7 +51,7 @@ test("front desk drags an appointment, it persists, and overlaps are refused", a
 test("lab tech gets 403 for notes and patient pages; the admin sees it in the audit log", async ({ page }) => {
   await signIn(page, "Sam Okafor");
   await page.goto("/patients");
-  await page.locator('a[href^="/patients/"]').first().click();
+  await page.locator('a[href^="/patients/"]:not([href="/patients/new"])').first().click();
   await page.waitForURL(/\/patients\/.+/);
   const id = new URL(page.url()).pathname.split("/").pop()!;
   expect((await page.request.get(`/api/v1/patients/${id}/notes`)).status()).toBe(403);

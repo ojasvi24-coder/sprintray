@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { can } from "@/lib/permissions";
 import { listCases } from "@/server/cases";
 import { requireActor } from "@/server/session";
+import { getDb } from "@/server/db";
 import { getDashboardStats } from "@/server/dashboard";
 import { getToday } from "@/server/today";
 import { Dashboard } from "@/ui/Dashboard";
@@ -18,6 +19,8 @@ const COPY = {
 export async function RoleHome({ home }: { home: keyof typeof COPY }) {
   const actor = await requireActor();
   if (actor.homePath !== home) redirect(actor.homePath);
+  // A newly created practice finishes setup before anything else.
+  if (actor.role === "ADMIN" && (await getDb().practice.findFirst({ select: { onboardedAt: true } }))?.onboardedAt === null) redirect("/setup");
   const lab = !can(actor.role, "patient.read");
   const [sections, stats] = await Promise.all([lab ? Promise.resolve([]) : getToday(actor), getDashboardStats(actor)]);
   const open = lab ? (await listCases(actor)).filter((c) => !["delivered", "billed"].includes(c.state)) : [];

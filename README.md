@@ -30,6 +30,15 @@ If port 3000 is taken: `npm run dev -- -p 3100`. Setup only seeds an empty datab
 
 Settings are in `.env` (see `.env.example`): `DATABASE_URL`, `AUTH_SECRET`, `IDLE_MINUTES`, `DEMO_MODE`, `CRON_SECRET` (turns on `POST /api/v1/cron/eligibility`). The defaults are local demo values. Change the database password and `AUTH_SECRET` before putting this anywhere shared.
 
+## Using it as a real practice
+1. Open `/signup`, enter the practice name, time zone and your details. You become the administrator and the practice starts empty.
+2. Setup (`/setup`): add chairs and providers. Then invite colleagues from Team (`/admin/team`); you get a one-time link to share (this system does not send email).
+3. Add patients (`/patients/new`) and book visits (`/schedule/new`). Upload an STL or PLY scan on any case page.
+
+Practices are isolated from each other: every database query made by the app is limited to the signed-in user's practice (`src/server/tenancy.ts`), and `src/server/tenancy.test.ts` plus `e2e/onboarding.spec.ts` check it. `DEMO_MODE` is now off unless set to `true`. Uploaded scans are stored on local disk in `storage/` (set `STORAGE_DIR` to move it).
+
+Known limits of this step: the patient portal serves only the oldest practice; sign-in has no 2FA, password reset or SSO; there is no email sending; the procedure catalog and fee schedule are shared across practices; scan storage is local disk only.
+
 ## Demo credentials
 Fictional staff. Password for all: `Demo-Practice-2026!`. The login page and the "Sign in as" menu do this in one click while `DEMO_MODE` is on.
 

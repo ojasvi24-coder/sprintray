@@ -12,12 +12,12 @@ export const authConfig = {
   session: { strategy: "jwt", maxAge: IDLE_SECONDS },
   callbacks: {
     jwt({ token, user }) {
-      if (user) { token.role = (user as { role: Role }).role; token.loginAt = Date.now(); }
+      if (user) { token.role = (user as { role: Role }).role; token.practiceId = (user as { practiceId: string }).practiceId; token.loginAt = Date.now(); }
       // Absolute end of session, however active.
       return Date.now() - Number(token.loginAt ?? 0) > MAX_SESSION_MS ? null : token;
     },
     session({ session, token }) {
-      return { ...session, user: { ...session.user, id: token.sub!, role: token.role as Role } };
+      return { ...session, user: { ...session.user, id: token.sub!, role: token.role as Role, practiceId: token.practiceId as string } };
     },
   },
 } satisfies NextAuthConfig;

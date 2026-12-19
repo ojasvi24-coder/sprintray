@@ -2,6 +2,7 @@ import { cookies, headers } from "next/headers";
 import { z } from "zod";
 import { flags } from "@/modules/ai/flags";
 import { portalReply } from "@/modules/portal/bot";
+import { withPortalPractice } from "@/modules/portal/scope";
 import { chatLimiter } from "@/modules/portal/rateLimit";
 import { PORTAL_COOKIE, readToken } from "@/modules/portal/session";
 
@@ -15,6 +16,6 @@ export async function POST(req: Request) {
   if (!chatLimiter.take(ip)) return Response.json({ error: "Too many messages. Please wait a minute." }, { status: 429 });
   // The patient id comes only from the signed cookie. Nothing in the message or transcript can name one.
   const patientId = readToken((await cookies()).get(PORTAL_COOKIE)?.value);
-  const reply = await portalReply(parsed.data.message, patientId, parsed.data.transcript);
+  const reply = await withPortalPractice(() => portalReply(parsed.data.message, patientId, parsed.data.transcript));
   return Response.json({ ...reply, verified: !!patientId }, { headers: { "Cache-Control": "no-store" } });
 }

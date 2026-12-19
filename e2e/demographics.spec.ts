@@ -8,7 +8,7 @@ async function signIn(page: Page, name: string) {
 
 async function openFirstPatient(page: Page) {
   await page.goto("/patients");
-  await page.locator('a[href^="/patients/"]').first().click();
+  await page.locator('a[href^="/patients/"]:not([href="/patients/new"])').first().click();
   await page.waitForURL(/\/patients\/.+/);
 }
 
