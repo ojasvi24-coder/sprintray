@@ -105,8 +105,10 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
   };
   const patientIds: string[] = [];
   const commercial = ["Aetna", "Anthem", "Blue Cross Blue Shield", "Cigna Health", "Humana", "UnitedHealthcare"];
+  // Own stream, so fixing payers never shifts the schedule layout the rest of the seed draws from `r`.
+  const payerRng = rng(20261216);
   for (const p of extract.patients) {
-    p.payer = plausiblePayer(p.payer, p.birth, today, commercial, r);
+    p.payer = plausiblePayer(p.payer, p.birth, today, commercial, payerRng);
     const img = panos.length ? panos[Math.floor(r() * panos.length)] : undefined;
     const t = carriers[p.payer] ?? carriers["No insurance"];
     const medical = [...p.conditions.map((c) => ({ kind: "condition", ...c })), ...p.medications.map((c) => ({ kind: "medication", ...c })), ...p.allergies.map((c) => ({ kind: "allergy", ...c }))];
