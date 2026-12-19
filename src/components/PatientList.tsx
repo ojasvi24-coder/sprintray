@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { patientListEmpty } from "@/lib/emptyList";
 
 interface Row { id: string; name: string; age: number; openCases: number }
 
@@ -31,7 +32,10 @@ export function PatientList({ rows }: { rows: Row[] }) {
             </Link>
           </li>
         ))}
-        {shown.length === 0 && <li className="px-4 py-6 text-muted">No patient matches &ldquo;{q}&rdquo;. Clear the filter to see everyone.</li>}
+        {shown.length === 0 && (() => {
+          const e = patientListEmpty(q, rows.length);
+          return <li className="px-4 py-6 text-muted">{e.text} {e.clearable ? <button type="button" className="underline" onClick={() => setQ("")}>Clear the filter</button> : rows.length === 0 ? <Link className="underline" href="/patients/new">Add a patient</Link> : null}</li>;
+        })()}
       </ul>
     </div>
   );
