@@ -5,22 +5,26 @@ import { clearinghouse } from "@/adapters/clearinghouse";
 import { appealInput, appealOutput, APPEAL_PROMPT, llmProvider } from "@/adapters/llm";
 import { blocking, scanClaim, type Attachment, type Issue } from "@/domain/claimRules";
 import { getProcedure } from "@/domain/procedures";
+import { zonedParts } from "@/domain/time";
 import { audit, changes, created, type Actor } from "./audit";
 import { getDb, type Db } from "./db";
+import { getTimeZone } from "./practice";
 import { id as idSchema, parse, ValidationError } from "./validate";
 import type { ClaimStatus } from "@/generated/prisma/enums";
 
 type Claim = NonNullable<Awaited<ReturnType<Db["claim"]["findFirst"]>>>;
 export const CLAIM_PAGE = 50;
 const withParts = { lines: { orderBy: { id: "asc" } }, attachments: true } as const;
-const dateOf = (c: Claim) => c.dateOfService ?? c.createdAt.toISOString().slice(0, 10);
+/** Service date as the practice calendar shows it. A stored date is used as is; a missing one comes from the creation instant in the practice time zone. */
+const dateOf = (c: Claim, tz: string) => c.dateOfService ?? zonedParts(c.createdAt, tz).date;
 
 /** Scan a set of claims with one extra query for history. */
 async function detailer(db: Db, patientIds: string[]) {
+  const tz = await getTimeZone();
   const history = patientIds.length ? await db.procedureHistory.findMany({ where: { patientId: { in: patientIds } } }) : [];
   return (c: Claim & { lines: { procedureCode: string; tooth: string | null; surfaces: string | null; feeCents: number }[]; attachments: { kind: string }[] }): { issues: Issue[]; feeCents: number } => ({
     issues: c.status === "draft" || c.status === "rejected"
-      ? scanClaim({ lines: c.lines, narrative: c.narrative, attachments: c.attachments.map((a) => a.kind as Attachment), dateOfService: dateOf(c), history: history.filter((h) => h.patientId === c.patientId) })
+      ? scanClaim({ lines: c.lines, narrative: c.narrative, attachments: c.attachments.map((a) => a.kind as Attachment), dateOfService: dateOf(c, tz), history: history.filter((h) => h.patientId === c.patientId) })
       : [],
     feeCents: c.lines.reduce((s, l) => s + l.feeCents, 0),
   });
@@ -35,9 +39,10 @@ export async function listClaims(actor: Actor, opts: { status?: ClaimStatus; pag
   });
   const detail = await detailer(db, [...new Set(rows.map((r) => r.patientId))]);
   await audit(db, actor, "read", "claim_list", undefined, `n=${rows.length}`);
+  const tz = await getTimeZone();
   return rows.map((c) => {
     const d = detail(c);
-    return { id: c.id, patient: `${c.patient.firstName} ${c.patient.lastName}`, carrier: c.carrier, status: c.status, dateOfService: dateOf(c), rejectReason: c.rejectReason, feeCents: d.feeCents, blockers: blocking(d.issues).length };
+    return { id: c.id, patient: `${c.patient.firstName} ${c.patient.lastName}`, carrier: c.carrier, status: c.status, dateOfService: dateOf(c, tz), rejectReason: c.rejectReason, feeCents: d.feeCents, blockers: blocking(d.issues).length };
   });
 }
 
@@ -53,10 +58,11 @@ export async function getClaim(actor: Actor, claimId: string) {
   const c = await db.claim.findUnique({ where: { id: parse(idSchema, claimId) }, include: { ...withParts, patient: true } });
   if (!c) return null;
   const d = (await detailer(db, [c.patientId]))(c);
+  const tz = await getTimeZone();
   const suggestion = await db.aiAction.findFirst({ where: { feature: `appeal:${c.id}`, status: "suggested" }, orderBy: { at: "desc" } });
   await audit(db, actor, "read", "claim", c.id, `patient=${c.patientId}`);
   return {
-    claim: { ...c, createdAt: c.createdAt.toISOString(), dateOfService: dateOf(c) },
+    claim: { ...c, createdAt: c.createdAt.toISOString(), dateOfService: dateOf(c, tz) },
     patient: { id: c.patientId, name: `${c.patient.firstName} ${c.patient.lastName}` }, lines: c.lines, attachments: c.attachments, ...d, suggestion,
   };
 }
@@ -111,7 +117,7 @@ export async function submitClaim(actor: Actor, claimId: string) {
   const r = await clearinghouse.submit({ claimId: claim.id, carrier: claim.carrier, lines, narrative: claim.narrative, attachments: attachments.map((a) => a.kind) });
   const after = { status: (r.accepted ? "submitted" : "rejected") as ClaimStatus, submittedAt: new Date(), rejectReason: r.reason, payload: JSON.stringify({ mode: clearinghouse.mode, reference: r.reference }) };
   await db.claim.update({ where: { id: claim.id }, data: after });
-  if (r.accepted) await db.procedureHistory.createMany({ data: lines.map((l) => ({ patientId: claim.patientId, procedureCode: l.procedureCode, tooth: l.tooth, performedAt: dateOf(claim) })) });
+  if (r.accepted) { const tz = await getTimeZone(); await db.procedureHistory.createMany({ data: lines.map((l) => ({ patientId: claim.patientId, procedureCode: l.procedureCode, tooth: l.tooth, performedAt: dateOf(claim, tz) })) }); }
   await audit(db, actor, "update", "claim", claim.id, `submit ${clearinghouse.mode} ${r.reference} accepted=${r.accepted}`, changes(claim, after));
   return r;
 }
@@ -121,8 +127,9 @@ export async function draftAppeal(actor: Actor, claimId: string) {
   const db = getDb();
   const { claim, lines, attachments } = await load(db, claimId);
   if (claim.status !== "rejected") throw new ValidationError("Appeals are for denied claims.");
+  const tz = await getTimeZone();
   const input = appealInput.parse({
-    carrier: claim.carrier, claimId: claim.id, dateOfService: dateOf(claim), denialReason: claim.rejectReason ?? "Not given",
+    carrier: claim.carrier, claimId: claim.id, dateOfService: dateOf(claim, tz), denialReason: claim.rejectReason ?? "Not given",
     lines: lines.map((l) => ({ procedureCode: l.procedureCode, label: getProcedure(l.procedureCode).label, tooth: l.tooth })), narrative: claim.narrative, attachments: attachments.map((a) => a.kind),
   });
   const output = appealOutput.parse(await llmProvider.draftAppeal(input));

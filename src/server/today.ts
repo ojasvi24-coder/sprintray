@@ -1,5 +1,7 @@
 import { assertCan, can } from "@/lib/permissions";
 import { usd } from "@/domain/money";
+import { incompleteBody } from "@/modules/clinical/soap";
+import { zonedParts } from "@/domain/time";
 import { audit, changes, type Actor } from "./audit";
 import { listClaims } from "./claims";
 import { getDb } from "./db";
@@ -76,7 +78,7 @@ export async function getToday(actor: Actor, now = new Date()): Promise<TodaySec
   }
 
   if (can(actor.role, "schedule.write")) {
-    const rows = await db.recall.findMany({ where: { status: "due", dueDate: { lte: now.toISOString().slice(0, 10) } }, orderBy: { dueDate: "asc" }, include: named });
+    const rows = await db.recall.findMany({ where: { status: "due", dueDate: { lte: zonedParts(now, await getTimeZone()).date } }, orderBy: { dueDate: "asc" }, include: named });
     out.push(section({ id: "recalls", title: "Overdue recalls", empty: "No overdue recalls." },
       rows.map((r) => ({ key: r.patientId, title: name(r), detail: `${r.kind}, due ${r.dueDate}.`, tone: "warn", action: { kind: "recall", id: r.id, label: "Mark contacted" } }))));
   }
@@ -105,6 +107,11 @@ export async function signNote(actor: Actor, noteId: string) {
   assertCan(actor.role, "clinical.write");
   const db = getDb();
   const signedAt = new Date();
+  const note = await db.clinicalNote.findFirst({ where: { id: parse(idSchema, noteId), signedAt: null } });
+  if (note) {
+    const missing = incompleteBody(note.body);
+    if (missing.length) throw new ValidationError(`Complete these sections before signing: ${missing.join(", ")}.`);
+  }
   const done = await db.clinicalNote.updateMany({ where: { id: parse(idSchema, noteId), signedAt: null }, data: { signedAt, signedBy: actor.id } });
   if (!done.count) throw new ValidationError("That note is already signed or no longer exists.");
   await audit(db, actor, "update", "clinical_note", noteId, "signed", changes({ signedAt: null, signedBy: null }, { signedAt, signedBy: actor.id }));

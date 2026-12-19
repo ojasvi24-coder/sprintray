@@ -4,8 +4,8 @@ import { assertCan } from "@/lib/permissions";
 import { agentActor } from "@/server/agent";
 import { audit, created, type Actor } from "@/server/audit";
 import { getDb } from "@/server/db";
-import { id as idSchema, parse } from "@/server/validate";
-import { draftSoap, noteBody, type SoapDraft } from "./soap";
+import { id as idSchema, parse, ValidationError } from "@/server/validate";
+import { draftSoap, incompleteSections, noteBody, type SoapDraft } from "./soap";
 
 /** Drafting is logged with the agent as actor. The transcript is hashed, never stored: it names a patient. */
 export async function createSoapDraft(actor: Actor, transcript: string): Promise<SoapDraft> {
@@ -21,6 +21,8 @@ const saveInput = z.object({ patientId: idSchema, subjective: z.string().max(400
 export async function signSoapNote(actor: Actor, raw: unknown) {
   assertCan(actor.role, "clinical.write");
   const i = parse(saveInput, raw);
+  const missing = incompleteSections(i);
+  if (missing.length) throw new ValidationError(`Complete these sections before signing: ${missing.join(", ")}.`);
   const db = getDb();
   const body = noteBody(i);
   const now = new Date();

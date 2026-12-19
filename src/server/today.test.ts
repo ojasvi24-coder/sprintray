@@ -42,3 +42,21 @@ describe("today board", () => {
     expect(last.detail).not.toContain("Fictional");
   });
 });
+
+describe("note signing rules", () => {
+  it("refuses to sign a structured note with an empty or placeholder section, then signs when complete", async () => {
+    const { signSoapNote } = await import("@/modules/clinical/server");
+    const patient = await t.db.patient.findFirstOrThrow();
+    const base = { patientId: patient.id, subjective: "Reports cold sensitivity.", objective: "Percussion negative.", assessment: "Clinician to complete", plan: "Recheck in 2 weeks.", draftWasEdited: true };
+    await expect(signSoapNote(t.dentist, base)).rejects.toThrow(/Assessment/);
+    await expect(signSoapNote(t.dentist, { ...base, assessment: "" })).rejects.toThrow(/Assessment/);
+    const ok = await signSoapNote(t.dentist, { ...base, assessment: "Reversible pulpitis suspected by clinician." });
+    const row = await t.db.clinicalNote.findUniqueOrThrow({ where: { id: ok.id } });
+    expect(row.signedAt).not.toBeNull();
+  });
+  it("refuses to sign a stored unsigned note that still has a section marked not recorded", async () => {
+    const patient = await t.db.patient.findFirstOrThrow();
+    const n = await t.db.clinicalNote.create({ data: { patientId: patient.id, author: "Dr. Test", createdAt: now, body: "S: x\nO: [not recorded]\nA: a\nP: p" } });
+    await expect(signNote(t.dentist, n.id)).rejects.toThrow(/Objective/);
+  });
+});

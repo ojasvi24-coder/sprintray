@@ -8,7 +8,7 @@ export interface SoapDraft { subjective: string; objective: string; assessment: 
  * otherwise it is left for the clinician. Nothing here is a diagnosis.
  */
 const S = /\b(patient|pt)\s+(reports?|states?|says?|complains?|notes?|mentions?|denies)\b|\b(pain|sensitiv\w*|hurts?|ache|aching|discomfort|swelling reported)\b/i;
-const O = /\b(exam\w*|prob\w+|pockets?|radiograph\w*|x-?rays?|bitewings?|mobility|findings?|observed|visible|noted|bleeding on|margins?|occlusion|tooth \d{1,2}\b)/i;
+const O = /\b(exam\w*|prob\w+|pockets?|radiograph\w*|x-?rays?|bitewings?|mobility|findings?|observed|visible|noted|bleeding on|margins?|occlusion|percussion|palpation|probing|cold (test|testing)|thermal|ept|electric pulp|bite test|transillumination|negative|positive|wnl|within normal limits|tooth \d{1,2}\b)/i;
 const A = /^\s*(assessment|impression|diagnosis|dx)\b[:\- ]*/i;
 const P = /\b(plan|will|recommend\w*|schedule[d]?|return|follow[- ]?up|next visit|refer\w*|prescrib\w*|discussed|advised)\b/i;
 
@@ -50,4 +50,19 @@ export function draftSoap(transcript: string): SoapDraft {
 export function noteBody(d: Pick<SoapDraft, "subjective" | "objective" | "assessment" | "plan">): string {
   const sec = (h: string, t: string) => `${h}: ${t.trim() || "[not recorded]"}`;
   return [sec("S", d.subjective), sec("O", d.objective), sec("A", d.assessment), sec("P", d.plan)].join("\n");
+}
+
+export const PLACEHOLDER = /clinician to complete|\[not recorded\]/i;
+const SECTION_NAMES = { subjective: "Subjective", objective: "Objective", assessment: "Assessment", plan: "Plan" } as const;
+
+/** Sections that are empty or still hold placeholder text. A note with any of these cannot be signed. */
+export function incompleteSections(d: Pick<SoapDraft, "subjective" | "objective" | "assessment" | "plan">): string[] {
+  return (Object.keys(SECTION_NAMES) as (keyof typeof SECTION_NAMES)[]).filter((k) => !d[k].trim() || PLACEHOLDER.test(d[k])).map((k) => SECTION_NAMES[k]);
+}
+
+/** The same check for a stored body in the S:/O:/A:/P: format written by noteBody. Free-text legacy notes pass only if they name no placeholder. */
+export function incompleteBody(body: string): string[] {
+  const names: Record<string, string> = { S: "Subjective", O: "Objective", A: "Assessment", P: "Plan" };
+  if (!/^S: /m.test(body)) return PLACEHOLDER.test(body) ? ["Note"] : [];
+  return Object.keys(names).filter((k) => { const m = body.match(new RegExp(`^${k}: (.*)$`, "m")); return !m || !m[1].trim() || PLACEHOLDER.test(m[1]); }).map((k) => names[k]);
 }

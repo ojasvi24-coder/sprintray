@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { draftSoap, noteBody } from "./soap";
+import { draftSoap, incompleteBody, incompleteSections, noteBody } from "./soap";
 
 const t = "Patient reports sensitivity to cold on the upper left. Exam shows a fractured cusp on tooth 14. Bitewing radiograph taken. Assessment: clinician to confirm fracture extent. Plan to recommend a crown and schedule next week. Weather was nice.";
 
@@ -26,5 +26,21 @@ describe("SOAP drafting", () => {
   it("handles empty and huge input", () => {
     expect(draftSoap("").subjective).toBe("");
     expect(() => draftSoap("word. ".repeat(50_000))).not.toThrow();
+  });
+  it("routes exam findings like percussion and palpation to Objective, not Unsorted", () => {
+    const x = draftSoap("Percussion negative. Palpation tender, no swelling. Cold test lingering on 19. EPT within normal limits.");
+    expect(x.objective).toMatch(/Percussion negative/);
+    expect(x.objective).toMatch(/Cold test/);
+    expect(x.objective).toMatch(/EPT/);
+    expect(x.unsorted).toBe("");
+  });
+  it("lists sections that are empty or still say Clinician to complete", () => {
+    expect(incompleteSections({ subjective: "x", objective: "y", assessment: "", plan: "z" })).toEqual(["Assessment"]);
+    expect(incompleteSections({ subjective: "x", objective: "Clinician to complete", assessment: "a", plan: "z" })).toEqual(["Objective"]);
+    expect(incompleteSections({ subjective: "x", objective: "y", assessment: "a", plan: "z" })).toEqual([]);
+  });
+  it("applies the same check to stored notes", () => {
+    expect(incompleteBody(noteBody({ subjective: "x", objective: "", assessment: "a", plan: "p" }))).toEqual(["Objective"]);
+    expect(incompleteBody("Fictional demo note. Fine.")).toEqual([]);
   });
 });

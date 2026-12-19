@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireActor } from "@/server/session";
 import { can } from "@/lib/permissions";
 import { getChart } from "@/server/chart";
-import { getPatient } from "@/server/patients";
+import { getClinicalNotes, getPatient } from "@/server/patients";
 import { ChartWorkspace } from "@/components/ChartWorkspace";
 import { DemographicsForm } from "@/components/DemographicsForm";
 import { Badge, DemoBadge } from "@/components/ui";
@@ -21,6 +21,7 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
   const chart = await getChart(actor, id);
   if (!chart) notFound();
   const detail = await getPatient(actor, id);
+  const notes = can(actor.role, "notes.read") ? await getClinicalNotes(actor, id) : [];
   const p = chart.patient;
   const age = new Date().getFullYear() - Number(p.birthDate.slice(0, 4));
   const allergies = detail?.medical?.filter((m) => m.kind === "allergy") ?? [];
@@ -56,6 +57,21 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
         policy={policy ? { carrier: policy.carrier, annualMax: policy.annualMax, usedYtd: policy.usedYtd } : null}
       />
       {can(actor.role, "clinical.write") && flags.clinicalAssist() && <div className="mt-5"><SoapAssistant patientId={id} /></div>}
+      {can(actor.role, "notes.read") && (
+        <section aria-labelledby="timeline-h" className="mt-5 rounded-md border border-line bg-surface p-4">
+          <h2 id="timeline-h" className="font-medium">Visit notes</h2>
+          {notes.length === 0 ? <p className="mt-2 text-sm text-muted">No notes yet. Draft one above, then sign it to add it here.</p> : (
+            <ol className="mt-3 space-y-3">
+              {notes.map((n) => (
+                <li key={n.id} className="border-l-2 border-line pl-3 text-sm">
+                  <p className="text-muted">{n.createdAt.toISOString().slice(0, 10)} · {n.author} · {n.signedAt ? <Badge tone="ok">Signed</Badge> : <Badge tone="warn">Unsigned</Badge>}</p>
+                  <p className="mt-1 whitespace-pre-line">{n.body}</p>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      )}
     </main>
   );
 }

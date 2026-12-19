@@ -7,6 +7,8 @@ import { getProcedure } from "@/domain/procedures";
 import { audit, changes, created, type Actor } from "./audit";
 import { submitClaim } from "./claims";
 import { getDb } from "./db";
+import { getTimeZone } from "./practice";
+import { zonedParts } from "@/domain/time";
 import { id as idSchema, parse, ValidationError } from "./validate";
 
 /** Who may fire each event. Clinical sign-off is the dentist; production is the lab; billing is billing. */
@@ -47,7 +49,7 @@ export async function getCase(actor: Actor, caseId: string) {
   };
 }
 
-export async function advanceCase(actor: Actor, caseId: string, type: CaseEvent["type"], reason?: string) {
+export async function advanceCase(actor: Actor, caseId: string, type: CaseEvent["type"], reason?: string, opts: { now?: Date } = {}) {
   const event = parse(eventType, type);
   assertCan(actor.role, EVENT_PERMISSION[event]);
   const db = getDb();
@@ -69,13 +71,13 @@ export async function advanceCase(actor: Actor, caseId: string, type: CaseEvent[
   if (!moved.count) throw new ValidationError(stale);
   await db.caseEvent.create({ data: { caseId: c.id, type: event, fromState: c.state, toState: next.state, actor: actor.name, reason: "reason" in ev ? ev.reason : null, at: new Date() } });
   await db.event.create({ data: { topic: "case", payload: JSON.stringify({ caseId: c.id, state: next.state }) } });
-  if (event === "DELIVERED") await ensureClaimDraft(actor, c.id);
+  if (event === "DELIVERED") await ensureClaimDraft(actor, c.id, opts.now ?? new Date());
   await audit(db, actor, "update", "case", c.id, event, changes(c, after));
   return next.state;
 }
 
 /** Delivery generates the claim line from the case: code, tooth, fee and resin cost. Nothing is retyped. */
-async function ensureClaimDraft(actor: Actor, caseId: string) {
+async function ensureClaimDraft(actor: Actor, caseId: string, now: Date) {
   const db = getDb();
   if (await db.claim.findFirst({ where: { caseId } })) return;
   const c = await db.case.findUniqueOrThrow({ where: { id: caseId }, include: { treatmentItem: true } });
@@ -83,7 +85,7 @@ async function ensureClaimDraft(actor: Actor, caseId: string) {
   if (!item) return;
   const pol = await db.insurancePolicy.findFirst({ where: { patientId: c.patientId } });
   const def = getProcedure(item.procedureCode), ml = RESIN_ML_PER_UNIT[c.type] ?? 0;
-  const data = { patientId: c.patientId, caseId, carrier: pol?.carrier ?? "Self pay", status: "draft" as const, createdAt: new Date(), dateOfService: new Date().toISOString().slice(0, 10) };
+  const data = { patientId: c.patientId, caseId, carrier: pol?.carrier ?? "Self pay", status: "draft" as const, createdAt: now, dateOfService: zonedParts(now, await getTimeZone()).date }; // the practice's calendar day, not UTC's
   const claim = await db.claim.create({ data: { ...data, lines: { create: { procedureCode: item.procedureCode, tooth: item.tooth, feeCents: def.feeCents, materialCostCents: Math.round(ml * RESIN_COST_CENTS_PER_ML) } } } });
   await audit(db, actor, "create", "claim", claim.id, `case=${caseId}`, created(data));
 }
