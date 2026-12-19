@@ -53,7 +53,7 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
         plan={chart.plan.map((i) => ({ id: i.id, tooth: i.tooth, procedureCode: i.procedureCode, label: i.label, status: i.status, feeCents: i.feeCents, estimate: i.estimate }))}
         cases={chart.cases.map((c) => ({ id: c.id, indication: c.indication, state: c.state }))}
         canWrite={can(actor.role, "clinical.write")} showMoney={can(actor.role, "patient.insurance.read")}
-        pano={chart.pano?.src ?? null} history={other.map((m) => m.label)}
+        pano={chart.pano?.src ?? null} gaps={chart.gaps.map((g) => g.message)} history={other.map((m) => m.label)}
         policy={policy ? { carrier: policy.carrier, annualMax: policy.annualMax, usedYtd: policy.usedYtd } : null}
       />
       {can(actor.role, "clinical.write") && flags.clinicalAssist() && <div className="mt-5"><SoapAssistant patientId={id} /></div>}

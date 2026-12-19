@@ -13,7 +13,7 @@ interface PlanItem { id: string; tooth: string | null; procedureCode: string; la
 interface CaseRow { id: string; indication: string; state: string }
 interface Props {
   patientId: string; conditions: Cond[]; plan: PlanItem[]; cases: CaseRow[]; canWrite: boolean; showMoney: boolean;
-  pano: string | null; history: string[]; policy: { carrier: string; annualMax: number; usedYtd: number } | null;
+  pano: string | null; gaps?: string[]; history: string[]; policy: { carrier: string; annualMax: number; usedYtd: number } | null;
 }
 
 const TONE: Record<ConditionTone, string> = { ok: "border-done text-done", warn: "border-warn text-warn", error: "border-danger text-danger", info: "border-progress text-progress", muted: "border-line text-muted" };
@@ -144,6 +144,9 @@ export function ChartWorkspace(p: Props) {
               <dt className="text-muted">Estimated insurance</dt><dd>{usd(totals.ins)}</dd>
               <dt className="font-medium">Estimated patient share</dt><dd className="font-medium">{usd(totals.pt)}</dd>
             </dl>
+          )}
+          {proposed.length > 0 && p.gaps && p.gaps.length > 0 && (
+            <div role="status" className="mt-3 rounded-sm border border-warn px-3 py-2 text-sm"><p className="font-medium text-warn">Records missing before this plan is accepted</p><ul className="mt-1 list-disc pl-5 text-muted">{p.gaps.map((g) => <li key={g}>{g}</li>)}</ul></div>
           )}
           {p.canWrite && proposed.length > 0 && (
             <button disabled={pending} onClick={() => act(async () => { let last: { ok: boolean; error?: string } = { ok: true }; for (const i of proposed) last = await acceptAction(i.id); return last; }, "Plan accepted. Cases created and sent to the lab queue.")}

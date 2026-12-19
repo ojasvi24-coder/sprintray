@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { blocking, scanClaim, type ScanInput } from "./claimRules";
+import { blocking, payerOf, scanClaim, type ScanInput } from "./claimRules";
+import { recordGaps } from "./recordGaps";
 
 const base: ScanInput = { lines: [{ procedureCode: "SR-401", tooth: "46", surfaces: null }], narrative: null, attachments: [], dateOfService: "2026-12-10", history: [], asOf: new Date("2026-12-15") };
 const ids = (i: Partial<ScanInput>) => scanClaim({ ...base, ...i }).map((x) => x.ruleId).sort();
@@ -23,4 +24,32 @@ describe("claim shield", () => {
     expect(ids({ narrative, attachments: ["xray"], dateOfService: "2025-10-01" })).toEqual(["timely"]);
     expect(ids({ narrative, attachments: ["xray"], lines: [{ procedureCode: "SR-401", tooth: null, surfaces: null }] })).toEqual(["tooth-required"]);
   });
+});
+
+describe("payer-dependent checks", () => {
+  it("does not ask a self-pay patient's claim for a narrative, an X-ray or insurance limits", () => {
+    expect(ids({ payer: "self_pay" })).toEqual([]);
+    expect(ids({ payer: "insurance" })).toEqual(["narrative", "xray"]);
+  });
+  it("still checks the tooth and surfaces for a self-pay claim", () => {
+    expect(ids({ payer: "self_pay", lines: [{ procedureCode: "SR-401", tooth: null, surfaces: null }] })).toEqual(["tooth-required"]);
+  });
+  it("reads the payer from the carrier name", () => {
+    expect(payerOf("Self pay")).toBe("self_pay");
+    expect(payerOf(null)).toBe("self_pay");
+    expect(payerOf("Delta Demo Dental")).toBe("insurance");
+  });
+});
+
+describe("early record warnings", () => {
+  const asOf = new Date("2026-12-15");
+  const gaps = (carrier: string | null, history: { procedureCode: string; tooth: string | null; performedAt: string }[] = [], hasImage = false) =>
+    recordGaps({ procedureCodes: ["SR-401"], carrier, history, hasImage, asOf }).map((g) => g.kind).sort();
+  it("warns about a missing exam and X-ray for an insured crown", () => { expect(gaps("Delta Demo Dental")).toEqual(["exam", "xray"]); });
+  it("does not ask a self-pay patient for an X-ray", () => { expect(gaps(null)).toEqual(["exam"]); });
+  it("is quiet when an exam and an X-ray are on file", () => {
+    expect(gaps("Delta Demo Dental", [{ procedureCode: "SR-102", tooth: null, performedAt: "2026-06-01" }, { procedureCode: "SR-103", tooth: "46", performedAt: "2026-06-01" }])).toEqual([]);
+    expect(gaps("Delta Demo Dental", [{ procedureCode: "SR-101", tooth: null, performedAt: "2026-06-01" }], true)).toEqual([]);
+  });
+  it("ignores an exam older than a year", () => { expect(gaps(null, [{ procedureCode: "SR-101", tooth: null, performedAt: "2025-06-01" }])).toEqual(["exam"]); });
 });

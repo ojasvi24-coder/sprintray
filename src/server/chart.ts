@@ -10,6 +10,7 @@ import { audit, created, removed, changes, type Actor } from "./audit";
 import { getDb } from "./db";
 import { latestSnapshots, snapshotIssues } from "./eligibility";
 import { getTimeZone } from "./practice";
+import { gapsForPatient } from "./recordGaps";
 import { id as idSchema, parse, ValidationError } from "./validate";
 
 const tooth = z.string().refine(isTooth, "Unknown tooth");
@@ -35,8 +36,9 @@ export async function getChart(actor: Actor, patientId: string) {
   const priced = showMoney ? estimatePlan(items.filter((i) => i.status !== "completed").map((i) => ({ id: i.id, code: i.procedureCode, tooth: i.tooth, phase: i.phase })), benefits, history) : null;
   const plan = items.map((i) => ({ ...i, estimate: priced?.lines.get(i.id) ?? null }));
   const verification = snap ? { status: snap.status, verifiedAt: snap.verifiedAt.toISOString(), version: snap.version, issues: snapshotIssues(snap), remaining: snap.remaining } : null;
+  const gaps = await gapsForPatient(patient.id, items.filter((i) => i.status === "proposed").map((i) => i.procedureCode));
   await audit(db, actor, "read", "chart", patient.id, `conditions=${conditions.length} plan=${items.length}`);
-  return { patient: { ...patient, syntheaId: undefined }, conditions, plan, cases: patientCases.map((c) => ({ ...c, indication: c.type })), pano: patient.imagingAsset, verification };
+  return { patient: { ...patient, syntheaId: undefined }, conditions, plan, cases: patientCases.map((c) => ({ ...c, indication: c.type })), pano: patient.imagingAsset, verification, gaps };
 }
 
 export async function addCondition(actor: Actor, patientId: string, toothNo: string, condition: string) {

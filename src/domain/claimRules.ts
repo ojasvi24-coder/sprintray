@@ -6,7 +6,12 @@ import { frequencyHit, type Performed } from "./planRules";
 import { isTooth } from "./teeth";
 
 export type Attachment = "xray" | "perio_chart";
+export type Payer = "insurance" | "self_pay";
+/** A claim with no carrier, or the self-pay placeholder, is billed to the patient and has no payer rules. */
+export function payerOf(carrier: string | null | undefined): Payer { return !carrier || /^self[\s_-]?pay$/i.test(carrier.trim()) ? "self_pay" : "insurance"; }
+
 export interface ScanInput {
+  payer?: Payer;
   lines: { procedureCode: string; tooth: string | null; surfaces: string | null }[];
   narrative: string | null;
   attachments: Attachment[];
@@ -22,7 +27,9 @@ export function scanClaim(input: ScanInput): Issue[] {
   const asOf = input.asOf ?? new Date();
   const hasNarrative = (input.narrative?.trim().length ?? 0) >= MIN_NARRATIVE;
   const found: Issue[] = [];
+  const payer = input.payer ?? "insurance";
   for (const rule of rules) {
+    if ("payers" in rule && rule.payers && !(rule.payers as string[]).includes(payer)) continue;
     for (const line of input.lines) {
       if (!isProcedureCode(line.procedureCode)) continue;
       if ("codes" in rule && rule.codes && !rule.codes.includes(line.procedureCode)) continue;

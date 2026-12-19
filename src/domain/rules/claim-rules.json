@@ -1,13 +1,13 @@
 [
-  { "id": "narrative", "type": "narrative_required", "severity": "block", "codes": ["SR-401", "SR-302", "SR-503"],
+  { "id": "narrative", "payers": ["insurance"], "type": "narrative_required", "severity": "block", "codes": ["SR-401", "SR-302", "SR-503"],
     "message": "needs a narrative", "fix": "Say why the procedure was needed: fracture, decay or failed restoration, and what was left of the tooth." },
-  { "id": "xray", "type": "attachment_required", "severity": "block", "attachment": "xray", "codes": ["SR-401", "SR-302", "SR-501", "SR-503", "SR-601"],
+  { "id": "xray", "payers": ["insurance"], "type": "attachment_required", "severity": "block", "attachment": "xray", "codes": ["SR-401", "SR-302", "SR-501", "SR-503", "SR-601"],
     "message": "needs a pre-op X-ray", "fix": "Attach the pre-op radiograph." },
-  { "id": "perio", "type": "attachment_required", "severity": "block", "attachment": "perio_chart", "codes": ["SR-202"],
+  { "id": "perio", "payers": ["insurance"], "type": "attachment_required", "severity": "block", "attachment": "perio_chart", "codes": ["SR-202"],
     "message": "needs a perio chart", "fix": "Attach a current periodontal chart." },
-  { "id": "frequency", "type": "frequency", "severity": "block",
+  { "id": "frequency", "payers": ["insurance"], "type": "frequency", "severity": "block",
     "message": "exceeds the plan frequency limit", "fix": "Add a narrative that justifies early replacement, or bill the patient instead." },
-  { "id": "bundle-buildup", "type": "bundled", "severity": "warn", "code": "SR-301", "with": "SR-401",
+  { "id": "bundle-buildup", "payers": ["insurance"], "type": "bundled", "severity": "warn", "code": "SR-301", "with": "SR-401",
     "message": "is usually bundled into a crown on the same tooth", "fix": "Remove the filling line or document it as a separate surface and visit." },
   { "id": "tooth-required", "type": "tooth_required", "severity": "block",
     "message": "needs a valid tooth number", "fix": "Correct the tooth on the claim line." },
@@ -15,6 +15,6 @@
     "message": "is a back-tooth code on a front tooth", "fix": "Use the front-tooth code or correct the tooth number." },
   { "id": "surfaces", "type": "surface_count", "severity": "block", "codes": ["SR-301"], "count": 1,
     "message": "needs exactly one surface", "fix": "Record the treated surface." },
-  { "id": "timely", "type": "timely_filing", "severity": "block", "limitDays": 365, "warnDays": 270,
+  { "id": "timely", "payers": ["insurance"], "type": "timely_filing", "severity": "block", "limitDays": 365, "warnDays": 270,
     "message": "is close to or past the filing limit", "fix": "Submit now, or document why it is late." }
 ]

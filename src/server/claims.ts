@@ -3,7 +3,7 @@ import { z } from "zod";
 import { assertCan } from "@/lib/permissions";
 import { clearinghouse } from "@/adapters/clearinghouse";
 import { appealInput, appealOutput, APPEAL_PROMPT, llmProvider } from "@/adapters/llm";
-import { blocking, scanClaim, type Attachment, type Issue } from "@/domain/claimRules";
+import { blocking, payerOf, scanClaim, type Attachment, type Issue } from "@/domain/claimRules";
 import { getProcedure } from "@/domain/procedures";
 import { zonedParts } from "@/domain/time";
 import { audit, changes, created, type Actor } from "./audit";
@@ -24,7 +24,7 @@ async function detailer(db: Db, patientIds: string[]) {
   const history = patientIds.length ? await db.procedureHistory.findMany({ where: { patientId: { in: patientIds } } }) : [];
   return (c: Claim & { lines: { procedureCode: string; tooth: string | null; surfaces: string | null; feeCents: number }[]; attachments: { kind: string }[] }): { issues: Issue[]; feeCents: number } => ({
     issues: c.status === "draft" || c.status === "rejected"
-      ? scanClaim({ lines: c.lines, narrative: c.narrative, attachments: c.attachments.map((a) => a.kind as Attachment), dateOfService: dateOf(c, tz), history: history.filter((h) => h.patientId === c.patientId) })
+      ? scanClaim({ payer: payerOf(c.carrier), lines: c.lines, narrative: c.narrative, attachments: c.attachments.map((a) => a.kind as Attachment), dateOfService: dateOf(c, tz), history: history.filter((h) => h.patientId === c.patientId) })
       : [],
     feeCents: c.lines.reduce((s, l) => s + l.feeCents, 0),
   });
