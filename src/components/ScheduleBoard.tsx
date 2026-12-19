@@ -6,7 +6,7 @@ import { moveAppointmentAction } from "@/app/(app)/schedule/actions";
 import { addDays, formatDay, formatTime, zonedParts, zonedToUtc } from "@/domain/time";
 
 interface Appt { id: string; patientId: string; patient: string; providerId: string; operatoryId: string; startsAt: string; endsAt: string; kind: string; status: string; caseId: string | null; benefitAlert?: string | null }
-interface Props { operatories: { id: string; name: string }[]; providers: Record<string, string>; appointments: Appt[]; canWrite: boolean; timeZone: string }
+interface Props { operatories: { id: string; name: string }[]; providers: Record<string, string>; appointments: Appt[]; canWrite: boolean; timeZone: string; initialDay?: string }
 
 const subscribeNone = () => () => {};
 const START_H = 8, END_H = 18, HOUR_PX = 80;
@@ -16,14 +16,14 @@ const STATUS: Record<string, string> = {
   no_show: "border-dashed border-line bg-overlay line-through", cancelled: "border-dashed border-line bg-overlay line-through", rescheduled: "border-dashed border-line bg-overlay",
 };
 
-export function ScheduleBoard({ operatories, providers, appointments, canWrite, timeZone }: Props) {
+export function ScheduleBoard({ operatories, providers, appointments, canWrite, timeZone, initialDay }: Props) {
   const router = useRouter();
   // Everything on the grid is read on the practice's clock, wherever the viewer is.
   const minsOfDay = (at: Date | string) => zonedParts(at, timeZone).minutes;
   const dateOf = (at: Date | string) => zonedParts(at, timeZone).date;
   const fmt = (at: Date | string) => formatTime(at, timeZone);
   const mounted = useSyncExternalStore(subscribeNone, () => true, () => false); // the grid depends on the current time, so it renders in the browser
-  const [day, setDay] = useState(() => dateOf(new Date()));
+  const [day, setDay] = useState(() => initialDay ?? dateOf(new Date()));
   // Moves made here are layered over the server data; once persisted they agree with it.
   const [moved, setMoved] = useState<Record<string, Partial<Appt>>>({});
   const appts = useMemo(() => appointments.map((a) => (moved[a.id] ? { ...a, ...moved[a.id] } : a)), [appointments, moved]);

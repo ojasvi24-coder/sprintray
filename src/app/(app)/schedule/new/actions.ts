@@ -13,7 +13,7 @@ export async function bookAction(_p: FormState, f: FormData): Promise<FormState>
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return { error: "Choose a date and a time." };
   const tz = await getTimeZone();
   const minutes = Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
-  const r = await runAction((a) => bookAppointment(a, { patientId: g("patientId"), providerId: g("providerId"), operatoryId: g("operatoryId"), startsAt: zonedToUtc(date, minutes, tz).toISOString(), minutes: Number(g("minutes")), kind: g("kind") }));
+  const r = await runAction((a) => bookAppointment(a, { patientId: g("patientId"), providerId: g("providerId"), operatoryId: g("operatoryId"), startsAt: zonedToUtc(date, minutes, tz).toISOString(), minutes: Number(g("minutes")), kind: g("kind"), treatmentItemId: g("treatmentItemId") || undefined }));
   if (!r.ok) return { error: r.error };
-  redirect("/schedule");
+  redirect(`/schedule?day=${date}`); // back to the day that was booked, not to today
 }

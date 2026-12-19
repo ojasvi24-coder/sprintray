@@ -166,6 +166,8 @@ model Appointment {
   operatory       Operatory         @relation(fields: [operatoryId], references: [id])
   procedureTypeId String?
   procedureType   ProcedureType?    @relation(fields: [procedureTypeId], references: [id])
+  treatmentItemId String?
+  treatmentItem   TreatmentItem?    @relation(fields: [treatmentItemId], references: [id])
   startsAt        DateTime          @db.Timestamptz(3)
   endsAt          DateTime          @db.Timestamptz(3)
   kind            String
@@ -177,6 +179,7 @@ model Appointment {
   @@index([providerId, startsAt])
   @@index([patientId])
   @@index([startsAt])
+  @@index([treatmentItemId])
 }
 
 model ToothCondition {
@@ -207,6 +210,7 @@ model TreatmentItem {
   status          String // proposed | accepted | in_case | completed
   deletedAt       DateTime?     @db.Timestamptz(3)
   cases           Case[]
+  appointments    Appointment[]
 
   @@index([patientId])
   @@index([status])
