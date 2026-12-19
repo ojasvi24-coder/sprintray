@@ -34,3 +34,6 @@ export type Numbering = "universal" | "fdi";
 export const toUniversal = (fdi: string) => String(FDI_ORDER.indexOf(fdi) + 1);
 export const fromUniversal = (u: string) => FDI_ORDER[Number(u) - 1];
 export const showTooth = (fdi: string, mode: Numbering) => (mode === "universal" && isTooth(fdi) ? toUniversal(fdi) : fdi);
+
+export type ToothKind = "incisor" | "canine" | "premolar" | "molar";
+export const toothKind = (fdi: string): ToothKind => { const n = Number(fdi[1]); return n <= 2 ? "incisor" : n === 3 ? "canine" : n <= 5 ? "premolar" : "molar"; };

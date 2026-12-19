@@ -44,6 +44,7 @@ export function PageHeader({ title, sub, children }: { title: string; sub?: stri
 export function EmptyState({ children, href, action }: { children: React.ReactNode; href?: string; action?: string }) {
   return (
     <div className="rounded-sm border border-dashed border-line px-4 py-6 text-center text-sm text-muted">
+      <svg aria-hidden viewBox="0 0 48 48" className="float mx-auto mb-2 size-10 text-line" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M24 8c-6-4-14-2-15 6-1 6 2 9 3 15 1 6 3 10 5 10 3 0 2-7 4-7s1 7 4 7c2 0 4-4 5-10 1-6 4-9 3-15-1-8-9-10-15-6z" /></svg>
       <p>{children}</p>
       {href && action && <Link href={href} className={`${btnSecondary} mt-3 text-fg`}>{action}</Link>}
     </div>

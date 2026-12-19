@@ -30,6 +30,24 @@ If port 3000 is taken: `npm run dev -- -p 3100`. Setup only seeds an empty datab
 
 Settings are in `.env` (see `.env.example`): `DATABASE_URL`, `AUTH_SECRET`, `IDLE_MINUTES`, `DEMO_MODE`, `CRON_SECRET` (turns on `POST /api/v1/cron/eligibility`). The defaults are local demo values. Change the database password and `AUTH_SECRET` before putting this anywhere shared.
 
+## Environment variables
+| Variable | Needed | Meaning |
+|---|---|---|
+| `DATABASE_URL` | yes | Postgres connection string. `.env.example` has the local Docker value. |
+| `AUTH_SECRET` | yes | Signs sessions. Use a long random value anywhere shared. |
+| `AUTH_TRUST_HOST` | behind a proxy or host that sets the Host header | `true` |
+| `DEMO_MODE` | no | Exactly `true` shows one-click role sign-in, the role switcher and Reset demo data. Anything else turns them off. |
+| `IDLE_MINUTES` | no | Minutes of inactivity before sign-out. Default 30. |
+| `STORAGE_DIR` | no | Where uploaded scans are kept on disk. Default `storage/`. |
+| `CRON_SECRET` | no | Turns on `POST /api/v1/cron/eligibility`. |
+| `ANTHROPIC_API_KEY`, `COPILOT_PROVIDER`, `COPILOT_MODEL` | no | Without a key the assistant runs on a labeled mock. |
+
+## First load with no setup
+`npm run start:demo` applies migrations, seeds the sample practice only if the database is empty (200 fictional patients, today's 26 visits, cases, claims, ledger), then starts the server. Open `/login` and pick a role. A deployed copy needs only `DATABASE_URL`, `AUTH_SECRET`, `AUTH_TRUST_HOST=true` and `DEMO_MODE=true`. A manager can put the sample data back with **Reset demo data** on the manager home; it refuses to run if the database holds any real practice.
+
+## Smoke test
+`npm run test:e2e -- e2e/walkthrough.spec.ts e2e/onboarding.spec.ts` walks the product: sign up and set up a practice, add a patient, book a visit (and land on the booked day), chart a finding with surfaces and a note, plan and decline an item, chart perio depths, record a payment, print a statement, move a visit through its steps, open the recall list, move a lab case, and see the product tour on a first visit.
+
 ## Using it as a real practice
 1. Open `/signup`, enter the practice name, time zone and your details. You become the administrator and the practice starts empty.
 2. Setup (`/setup`): add chairs and providers. Then invite colleagues from Team (`/admin/team`); you get a one-time link to share (this system does not send email).

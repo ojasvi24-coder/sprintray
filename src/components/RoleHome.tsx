@@ -7,6 +7,9 @@ import { getDashboardStats } from "@/server/dashboard";
 import { getToday } from "@/server/today";
 import { Dashboard } from "@/ui/Dashboard";
 import { TodayBoard } from "./TodayBoard";
+import { demoMode } from "@/lib/demo";
+import { ResetDemo } from "./ResetDemo";
+import { HeroArt } from "./HeroArt";
 import { EmptyState, PageHeader } from "./ui";
 
 const COPY = {
@@ -26,7 +29,7 @@ export async function RoleHome({ home }: { home: keyof typeof COPY }) {
   const open = lab ? (await listCases(actor)).filter((c) => !["delivered", "billed"].includes(c.state)) : [];
   return (
     <main className="mx-auto max-w-6xl p-4 sm:p-6">
-      <PageHeader title={COPY[home].title} sub={COPY[home].sub} />
+      <div className="flex items-center justify-between gap-4"><PageHeader title={COPY[home].title} sub={COPY[home].sub} /><HeroArt className="hidden w-44 shrink-0 sm:block" /></div>
       <Dashboard stats={stats} />
       {!lab && <TodayBoard sections={sections} canVerify={can(actor.role, "eligibility.verify")} canSign={can(actor.role, "clinical.write")} />}
       {lab && (
@@ -37,6 +40,7 @@ export async function RoleHome({ home }: { home: keyof typeof COPY }) {
           {open.length === 0 && <li className="p-4"><EmptyState>No cases in production.</EmptyState></li>}
         </ul>
       )}
+      {demoMode() && can(actor.role, "team.manage") && <ResetDemo />}
     </main>
   );
 }

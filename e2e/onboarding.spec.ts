@@ -67,7 +67,8 @@ test("a new practice signs up, sets up its chairs and providers, adds a patient 
   await page.getByLabel("Date").fill(tomorrow);
   await page.getByLabel("Start time").fill("10:00");
   await page.getByRole("button", { name: "Book visit" }).click();
-  await page.waitForURL("**/schedule");
+  await page.waitForURL(`**/schedule?day=${tomorrow}`); // back to the booked day, not today
+  await expect(page.getByText("Casey Whitfield").first()).toBeVisible();
   expect(errors.filter((e) => !/favicon/.test(e))).toEqual([]);
 });
 

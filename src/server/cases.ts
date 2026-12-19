@@ -30,7 +30,11 @@ export async function listCases(actor: Actor) {
   const db = getDb();
   const rows = await db.case.findMany({ include: { patient: { select: { firstName: true, lastName: true } }, treatmentItem: { select: { tooth: true } } }, orderBy: { dueAt: "asc" } });
   await audit(db, actor, "read", "case_list", undefined, `n=${rows.length}`);
-  return rows.map((c) => ({ id: c.id, patientId: c.patientId, patient: `${c.patient.firstName} ${c.patient.lastName}`, indication: c.type, state: c.state as CaseState, dueAt: c.dueAt?.toISOString() ?? null, sameDay: c.sameDay, reprints: c.reprintCount, tooth: c.treatmentItem?.tooth ?? null }));
+  return rows.map((c) => {
+    const first = legalEvents(c.state as CaseState).find((t) => !NEEDS_REASON.has(t) && t !== "DESIGN_REJECTED");
+    return { id: c.id, patientId: c.patientId, patient: `${c.patient.firstName} ${c.patient.lastName}`, indication: c.type, state: c.state as CaseState, dueAt: c.dueAt?.toISOString() ?? null, sameDay: c.sameDay, reprints: c.reprintCount, tooth: c.treatmentItem?.tooth ?? null,
+      next: first ? { type: first, label: EVENT_LABEL[first], allowed: can(actor.role, EVENT_PERMISSION[first]) } : null };
+  });
 }
 
 export async function getCase(actor: Actor, caseId: string) {

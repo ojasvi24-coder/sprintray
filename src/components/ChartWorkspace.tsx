@@ -2,9 +2,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, useTransition } from "react";
-import { UPPER, LOWER, SURFACES, conditionTone, showTooth, toothName, CONDITION_CHOICES, type ConditionTone, type Numbering } from "@/domain/teeth";
+import { UPPER, LOWER, SURFACES, conditionTone, showTooth, toothName, toothKind, CONDITION_CHOICES, type ConditionTone, type Numbering } from "@/domain/teeth";
 import { PROCEDURES, type Estimate } from "@/domain/procedures";
 import { usd } from "@/domain/money";
+import { ToothShape } from "./ToothShape";
 import { RadiographViewer } from "@/modules/clinical/RadiographViewer";
 import { acceptAction, declineAction, phaseAction, reconsiderAction, addConditionAction, planAction, removeConditionAction, removePlanAction } from "@/app/(app)/patients/[id]/actions";
 
@@ -62,9 +63,10 @@ export function ChartWorkspace(p: Props) {
     return (
       <button
         onClick={() => setSel(t)} aria-pressed={sel === t} aria-label={`Tooth ${n(t)}, ${toothName(t)}${cs.length ? ": " + cs.map((c) => c.condition).join(", ") : ""}${plannedTeeth.has(t) ? ", treatment planned" : ""}`}
-        className={`relative min-h-11 min-w-9 flex-1 rounded-sm border-2 text-xs flex flex-col items-center justify-end pb-1 transition-colors duration-150 ${sel === t ? "bg-overlay border-link" : `bg-raised ${cs.length ? TONE[tone] : "border-line text-muted"}`} ${missing ? "border-dashed !bg-surface !text-muted" : ""}`}
+        className={`relative min-h-16 min-w-9 flex-1 rounded-sm border-2 text-xs flex flex-col items-center justify-end gap-0.5 pb-1 hover:-translate-y-0.5 transition-colors duration-150 ${sel === t ? "bg-overlay border-link" : `bg-raised ${cs.length ? TONE[tone] : "border-line text-muted"}`} ${missing ? "border-dashed !bg-surface !text-muted" : ""}`}
       >
         {plannedTeeth.has(t) && <span aria-hidden className="absolute top-1 size-2 rounded-full bg-warn" />}
+        <ToothShape kind={toothKind(t)} upper={t[0] === "1" || t[0] === "2"} missing={missing} />
         <span className="font-medium">{n(t)}</span>
       </button>
     );

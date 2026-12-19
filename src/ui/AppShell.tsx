@@ -5,6 +5,7 @@ import { BarChart3, Bell, CalendarDays, Sparkles, ChevronsLeft, ChevronsRight, C
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { Tour, openTour } from "@/components/Tour";
 import { logout, switchRole } from "@/app/login/actions";
 import { CommandPalette } from "@/components/CommandPalette";
 import { Shortcuts } from "@/components/Shortcuts";
@@ -68,6 +69,7 @@ function UserMenu({ name, role, demo, options }: { name: string; role: Role; dem
           <div className="px-3 py-2"><p className="text-sm font-medium">{name}</p><p className="text-xs text-muted">Signed in as {roleLabel(role)}</p></div>
           <Dropdown.Separator className="my-1 h-px bg-line" />
           <Dropdown.Item asChild><button className={`${item} sm:hidden`} onClick={() => document.querySelector<HTMLButtonElement>("[data-theme-toggle]")?.click()}>Switch light or dark theme</button></Dropdown.Item>
+          <Dropdown.Item asChild><button className={item} onClick={() => openTour()}>Take the product tour</button></Dropdown.Item>
           {demo && <p className="px-3 pt-1 text-xs text-muted">Demo mode: switch role</p>}
           {demo && options.map((u) => (
             <form key={u.key} action={switchRole}>
@@ -167,6 +169,7 @@ export function AppShell(props: { name: string; role: Role; homePath: string; th
       </div>
       {copilot && <CopilotPanel onClose={() => setCopilot(false)} />}
       <Shortcuts nav={nav} open={keys} setOpen={setKeys} />
+      <Tour />
     </ToastProvider>
   );
 }

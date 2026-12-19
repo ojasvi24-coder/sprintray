@@ -43,3 +43,21 @@ a { text-underline-offset: 3px; }
 .skeleton { background: linear-gradient(90deg, var(--raised), var(--overlay), var(--raised)); background-size: 200% 100%; animation: sk 1.2s linear infinite; border-radius: 12px; }
 @keyframes sk { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
+
+/* Motion. Everything here is switched off by the reduced-motion rule above. */
+@keyframes page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.page-in { animation: page-in 260ms var(--ease) both; }
+.progress-run > span { display: block; height: 100%; width: 40%; border-radius: 9999px; background: var(--progress); animation: run 1.4s var(--ease) infinite; }
+@keyframes run { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+.cheer { position: absolute; inset: 0; pointer-events: none; }
+.cheer i { position: absolute; left: 50%; top: 40%; width: 6px; height: 10px; border-radius: 2px; background: hsl(calc(var(--i) * 36) 85% 60%); animation: pop 1.2s var(--ease) forwards; }
+@keyframes pop { to { transform: translate(calc((var(--i) - 4.5) * 14px), calc(-30px + (var(--i) % 3) * 22px)) rotate(calc(var(--i) * 70deg)); opacity: 0; } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.draw { stroke-dasharray: var(--len, 400); stroke-dashoffset: var(--len, 400); animation: draw 900ms var(--ease) 150ms forwards; }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.float { animation: float 4s ease-in-out infinite; }
+@keyframes beam { 0% { transform: translateX(-10%); opacity: 0; } 15%, 85% { opacity: 1; } 100% { transform: translateX(110%); opacity: 0; } }
+.beam { animation: beam 3.2s ease-in-out infinite; }
+@keyframes check { to { stroke-dashoffset: 0; } }
+.check path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: check 420ms var(--ease) 80ms forwards; }
+@media print { header, nav, aside, [data-theme-toggle] { display: none !important; } body { background: #fff; color: #000; } }
