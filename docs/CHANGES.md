@@ -38,3 +38,10 @@ Apply to an existing database with `npm run db:migrate`. `npm run db:setup` rebu
 - Sessions end after 30 idle minutes (`IDLE_MINUTES`), 12 hours at most.
 - The audit log no longer stores search text.
 - The demo CDT table gained SR-202 (number not checked against a licensed CDT, like the others).
+
+## Competition pass (dentist workflow and polish)
+- **Bug fixes:** service, due and recall dates use the practice time zone; notes cannot be signed with an empty or placeholder section and percussion, palpation and similar findings sort into Objective; signed notes show on the patient page; Claim Shield depends on payer type and warns at plan acceptance and delivery; repeated reads inside 2 seconds are one audit event; the demo role switcher is built from the practice's providers; booking returns to the booked day, defaults the length by visit type and can link a plan item; the empty patient list no longer quotes an empty filter.
+- **Dentist features:** patient phone, email, address and guardian with a medical alert banner; Universal numbering by default with an FDI toggle; tooth surfaces and a note per finding; a perio chart; plan phases and "patient declined"; a patient ledger, payments, insurance posting, a printable statement; a week view, a visit status flow and a recall list; a read-only fee schedule.
+- **Design:** an animated hero and empty states, tooth shapes on the chart, a lab board whose cards slide between stages with a progress bar and a delivered celebration, a first-visit product tour (replay from the account menu), reduced-motion support throughout.
+- **Live-ready:** `npm run start:demo`, Reset demo data for managers, environment variable table, an end-to-end walkthrough test.
+- **Migrations:** `visit_plan_link`, `contact_and_findings`, `perio_chart`.

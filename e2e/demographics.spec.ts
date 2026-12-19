@@ -16,19 +16,19 @@ test("front desk edits demographics, it persists and is audited; the dentist has
   await signIn(page, "Sam Okafor");
   await openFirstPatient(page);
   const url = page.url();
-  await page.getByText("Edit demographics").click();
+  await page.getByText("Edit contact details and guardian").click();
   await page.getByLabel("City").fill("Testville");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
   await page.reload();
-  await page.getByText("Edit demographics").click();
+  await page.getByText("Edit contact details and guardian").click();
   await expect(page.getByLabel("City")).toHaveValue("Testville");
 
   // The dentist's role has no demographics permission, so the form is not offered.
   await page.context().clearCookies();
   await signIn(page, "Priya Raman");
   await page.goto(url);
-  await expect(page.getByText("Edit demographics")).toHaveCount(0);
+  await expect(page.getByText("Edit contact details and guardian")).toHaveCount(0);
 
   await page.context().clearCookies();
   await signIn(page, "Jordan Lee");
