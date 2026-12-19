@@ -1,7 +1,7 @@
 "use client";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { AnimatePresence, motion } from "framer-motion";
-import { BarChart3, Bell, CalendarDays, Sparkles, ChevronsLeft, ChevronsRight, ClipboardList, Home, Inbox, Menu, MessageSquare, ReceiptText, ScrollText, UserCog, Users, X, type LucideIcon } from "lucide-react";
+import { BarChart3, Bell, CalendarDays, Sparkles, ChevronsLeft, ChevronsRight, ClipboardList, Home, Inbox, Menu, MessageSquare, ReceiptText, ScrollText, Tag, UserCog, Users, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -16,7 +16,7 @@ import { roleLabel, type Role } from "@/lib/permissions";
 import { PageTransition } from "./PageTransition";
 import { ToastProvider } from "./toast";
 
-const ICONS: Record<string, LucideIcon> = { today: Home, patients: Users, schedule: CalendarDays, cases: ClipboardList, claims: ReceiptText, audit: ScrollText, inbox: Inbox, insights: BarChart3, comms: MessageSquare, team: UserCog };
+const ICONS: Record<string, LucideIcon> = { today: Home, patients: Users, schedule: CalendarDays, cases: ClipboardList, claims: ReceiptText, audit: ScrollText, inbox: Inbox, insights: BarChart3, comms: MessageSquare, team: UserCog, fees: Tag };
 interface Note { id: string; title: string; detail: string; href: string }
 
 function Wordmark({ compact, glyph = true }: { compact: boolean; glyph?: boolean }) {

@@ -15,6 +15,7 @@ export function navFor(role: Role, homePath: string): NavItem[] {
     item("patient.read", "inbox", "Inbox", "/inbox", "i", "Operations"),
     item("case.read", "cases", "Cases", "/cases", "c", "Clinical"),
     item("billing.read", "claims", "Claims", "/claims", "l", "Finance"),
+    item("billing.read", "fees", "Fee schedule", "/fees", "f", "Finance"),
     item("insights.read", "insights", "Insights", "/insights", "n", "Insights"),
     item("team.manage", "team", "Team", "/admin/team", "u", "Admin"),
     item("audit.read", "audit", "Audit log", "/admin/audit", "a", "Admin"),
