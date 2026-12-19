@@ -34,3 +34,10 @@ describe("calendar dates use the practice time zone, not UTC", () => {
     expect(claim.createdAt).toBeInstanceOf(Date);
   });
 });
+
+describe("daylight saving", () => {
+  it("8:30 PM PDT on Sep 17 is Sep 17 locally even though UTC says Sep 18", () => {
+    expect(zonedParts(new Date("2026-09-18T03:30:00Z"), "America/Los_Angeles").date).toBe("2026-09-17");
+    expect(zonedParts(new Date("2026-09-18T07:30:00Z"), "America/Los_Angeles").date).toBe("2026-09-18");
+  });
+});

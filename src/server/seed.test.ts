@@ -103,3 +103,12 @@ describe("db:refresh-dates and weekends", () => {
     expect(await refreshDates(u.db, { now })).toMatchObject({ shiftedDays: 0 }); // running it again does nothing
   }, 120_000); // each case reseeds about 200 patients and a year of visits
 });
+
+describe("plausible sample coverage", () => {
+  it("never gives Medicare or dual eligibility to anyone under 65", async () => {
+    const { freshDb } = await import("../../test/db");
+    const t = await freshDb(new Date("2026-12-15T15:00:00Z"));
+    const rows = await t.db.insurancePolicy.findMany({ where: { carrier: { in: ["Medicare", "Dual Eligible"] } }, include: { patient: true } });
+    for (const r of rows) expect(2026 - Number(r.patient.birthDate.slice(0, 4))).toBeGreaterThanOrEqual(65);
+  });
+});

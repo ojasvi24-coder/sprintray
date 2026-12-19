@@ -3,7 +3,7 @@
 import rules from "./rules/claim-rules.json";
 import { getProcedure, isProcedureCode } from "./procedures";
 import { frequencyHit, type Performed } from "./planRules";
-import { isTooth } from "./teeth";
+import { isTooth, showTooth, type Numbering } from "./teeth";
 
 export type Attachment = "xray" | "perio_chart";
 export type Payer = "insurance" | "self_pay";
@@ -18,6 +18,7 @@ export interface ScanInput {
   dateOfService: string;
   history: Performed[];
   asOf?: Date;
+  numbering?: Numbering;
 }
 export interface Issue { ruleId: string; severity: "block" | "warn"; message: string; fix: string; action?: "narrative" | "surfaces" | Attachment }
 
@@ -35,7 +36,7 @@ export function scanClaim(input: ScanInput): Issue[] {
       if ("codes" in rule && rule.codes && !rule.codes.includes(line.procedureCode)) continue;
       const issue = (extra: Partial<Issue> = {}) => found.push({
         ruleId: rule.id, severity: rule.severity as Issue["severity"],
-        message: `${line.procedureCode}${line.tooth ? ` on ${line.tooth}` : ""} ${rule.message}`, fix: rule.fix, ...extra,
+        message: `${line.procedureCode}${line.tooth ? ` on ${showTooth(line.tooth, input.numbering ?? "fdi")}` : ""} ${rule.message}`, fix: rule.fix, ...extra,
       });
       switch (rule.type) {
         case "narrative_required": if (!hasNarrative) issue({ action: "narrative" }); break;

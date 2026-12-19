@@ -15,12 +15,19 @@ function lastMonths(now: Date, tz: string): string[] {
   return Array.from({ length: MONTHS }, (_, i) => { const t = (y * 12 + (m - 1)) - (MONTHS - 1 - i); return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, "0")}`; });
 }
 
+/** Month totals computed in the database: thousands of ledger rows are never sent to the app. The practice id comes from a scoped query, so it is always the signed-in practice. */
 async function ledgerByMonth(now: Date, kinds: string[]) {
   const tz = await getTimeZone();
   const months = lastMonths(now, tz);
-  const rows = await getDb().ledgerEntry.findMany({ where: { kind: { in: kinds }, at: { gte: new Date(now.getTime() - 200 * 86400_000), lte: now } }, select: { at: true, amountCents: true } });
+  const db = getDb();
+  const practiceId = (await db.practice.findFirstOrThrow({ select: { id: true } })).id;
+  const rows = await db.$queryRaw<{ m: string; cents: bigint }[]>`
+    SELECT to_char(l."at" AT TIME ZONE ${tz}, 'YYYY-MM') AS m, SUM(ABS(l."amountCents"))::bigint AS cents
+    FROM "LedgerEntry" l JOIN "Patient" p ON p."id" = l."patientId"
+    WHERE p."practiceId" = ${practiceId} AND l."kind" = ANY(${kinds}) AND l."at" >= ${new Date(now.getTime() - 200 * 86400_000)} AND l."at" <= ${now}
+    GROUP BY 1`;
   const sums = new Map(months.map((m) => [m, 0]));
-  for (const r of rows) { const k = monthKey(r.at, tz); if (sums.has(k)) sums.set(k, sums.get(k)! + Math.abs(r.amountCents)); }
+  for (const r of rows) if (sums.has(r.m)) sums.set(r.m, Number(r.cents));
   return months.map((m) => ({ label: monthLabel(m), value: sums.get(m)! / 100 }));
 }
 
@@ -46,9 +53,14 @@ export const METRICS: MetricDef[] = [
     async run(now) {
       const tz = await getTimeZone();
       const months = lastMonths(now, tz);
-      const rows = await getDb().appointment.findMany({ where: { deletedAt: null, startsAt: { gte: new Date(now.getTime() - 200 * 86400_000), lt: now }, status: { in: ["COMPLETED", "MISSED", "CHECKED_IN", "IN_PROGRESS"] } }, select: { startsAt: true, status: true } });
+      const db = getDb();
+      const practiceId = (await db.practice.findFirstOrThrow({ select: { id: true } })).id;
+      const rows = await db.$queryRaw<{ m: string; held: bigint; missed: bigint }[]>`
+        SELECT to_char("startsAt" AT TIME ZONE ${tz}, 'YYYY-MM') AS m, COUNT(*)::bigint AS held, COUNT(*) FILTER (WHERE "status" = 'MISSED')::bigint AS missed
+        FROM "Appointment" WHERE "practiceId" = ${practiceId} AND "deletedAt" IS NULL AND "startsAt" >= ${new Date(now.getTime() - 200 * 86400_000)} AND "startsAt" < ${now}
+          AND "status" IN ('COMPLETED', 'MISSED', 'CHECKED_IN', 'IN_PROGRESS') GROUP BY 1`;
       const held = new Map(months.map((m) => [m, 0])); const missed = new Map(months.map((m) => [m, 0]));
-      for (const r of rows) { const k = monthKey(r.startsAt, tz); if (!held.has(k)) continue; held.set(k, held.get(k)! + 1); if (r.status === "MISSED") missed.set(k, missed.get(k)! + 1); }
+      for (const r of rows) if (held.has(r.m)) { held.set(r.m, Number(r.held)); missed.set(r.m, Number(r.missed)); }
       const series = months.map((m) => ({ label: monthLabel(m), value: held.get(m)! ? Math.round((missed.get(m)! / held.get(m)!) * 1000) / 10 : 0 }));
       const totalHeld = [...held.values()].reduce((a, b) => a + b, 0); const totalMissed = [...missed.values()].reduce((a, b) => a + b, 0);
       const rate = totalHeld ? Math.round((totalMissed / totalHeld) * 1000) / 10 : 0;

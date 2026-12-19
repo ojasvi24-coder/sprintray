@@ -53,3 +53,11 @@ describe("early record warnings", () => {
   });
   it("ignores an exam older than a year", () => { expect(gaps(null, [{ procedureCode: "SR-101", tooth: null, performedAt: "2025-06-01" }])).toEqual(["exam"]); });
 });
+
+describe("tooth numbering in messages", () => {
+  const msg = (numbering: "fdi" | "universal") => scanClaim({ ...base, numbering }).find((x) => x.ruleId === "xray")!.message;
+  it("names the tooth in the chosen system", () => {
+    expect(msg("fdi")).toContain("on 46");
+    expect(msg("universal")).toContain("on 30");
+  });
+});

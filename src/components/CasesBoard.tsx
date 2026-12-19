@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useLayoutEffect, useRef, useState, useTransition } from "react";
 import { advanceCaseAction } from "@/app/(app)/cases/actions";
 import { CASE_STATES, stageLabel, transition, type CaseEvent, type CaseState } from "@/domain/caseMachine";
+import { showTooth, type Numbering } from "@/domain/teeth";
 import { LocalTime } from "./LocalTime";
 
 interface Row { id: string; patient: string; indication: string; tooth: string | null; state: CaseState; dueAt: string | null; sameDay: boolean; reprints: number; next: { type: CaseEvent["type"]; label: string; allowed: boolean } | null }
@@ -15,7 +16,7 @@ const DURATION = 450;
  * the stages that run on a machine show a moving progress bar, and a delivered case gets a short celebration.
  * Reduced motion turns every animation off. The stage change is the real server transition, applied at once and confirmed by a refresh.
  */
-export function CasesBoard({ rows, tz }: { rows: Row[]; tz: string }) {
+export function CasesBoard({ rows, tz, numbering }: { rows: Row[]; tz: string; numbering: Numbering }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [local, setLocal] = useState(rows);
@@ -69,7 +70,7 @@ export function CasesBoard({ rows, tz }: { rows: Row[]; tz: string }) {
                   <div className="rounded-sm border border-line bg-raised p-2 transition-colors duration-150 hover:border-link">
                     <Link href={`/cases/${r.id}`} className="block min-h-11">
                       <p className="text-sm font-medium truncate">{r.patient}</p>
-                      <p className="text-xs text-muted capitalize">{r.indication.replace("_", " ")}{r.tooth ? ` · ${r.tooth}` : ""}</p>
+                      <p className="text-xs text-muted capitalize">{r.indication.replace("_", " ")}{r.tooth ? ` · ${showTooth(r.tooth, numbering)}` : ""}</p>
                       <p className="text-xs mt-1 flex gap-2 flex-wrap">
                         {r.sameDay && <span className="text-warn">Same day</span>}
                         {r.reprints > 0 && <span className="text-danger">{r.reprints} reprint{r.reprints > 1 ? "s" : ""}</span>}

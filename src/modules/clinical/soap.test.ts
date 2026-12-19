@@ -43,4 +43,10 @@ describe("SOAP drafting", () => {
     expect(incompleteBody(noteBody({ subjective: "x", objective: "", assessment: "a", plan: "p" }))).toEqual(["Objective"]);
     expect(incompleteBody("Fictional demo note. Fine.")).toEqual([]);
   });
+  it("puts consent and agreement statements in Plan so nothing is left unsorted", () => {
+    const x = draftSoap("Patient agrees to proceed. Patient consents to the crown. Patient wishes to schedule next week.");
+    expect(x.plan).toMatch(/agrees to proceed/);
+    expect(x.plan).toMatch(/consents/);
+    expect(x.unsorted).toBe("");
+  });
 });

@@ -10,7 +10,7 @@ export interface SoapDraft { subjective: string; objective: string; assessment: 
 const S = /\b(patient|pt)\s+(reports?|states?|says?|complains?|notes?|mentions?|denies)\b|\b(pain|sensitiv\w*|hurts?|ache|aching|discomfort|swelling reported)\b/i;
 const O = /\b(exam\w*|prob\w+|pockets?|radiograph\w*|x-?rays?|bitewings?|mobility|findings?|observed|visible|noted|bleeding on|margins?|occlusion|percussion|palpation|probing|cold (test|testing)|thermal|ept|electric pulp|bite test|transillumination|negative|positive|wnl|within normal limits|tooth \d{1,2}\b)/i;
 const A = /^\s*(assessment|impression|diagnosis|dx)\b[:\- ]*/i;
-const P = /\b(plan|will|recommend\w*|schedule[d]?|return|follow[- ]?up|next visit|refer\w*|prescrib\w*|discussed|advised)\b/i;
+const P = /\b(plan|will|recommend\w*|schedule[d]?|return|follow[- ]?up|next visit|refer\w*|prescrib\w*|discussed|advised|agree[sd]?|agreement|consent\w*|proceed\w*|accept\w*|decline[sd]?|wishes to|would like to|questions answered|treatment options)\b/i;
 
 const KEYWORDS: [RegExp, string][] = [
   [/\bcomprehensive exam\b/i, "SR-102"], [/\b(periodic|recall) exam\b/i, "SR-101"], [/\bperiapical\b/i, "SR-103"], [/\b(panoramic|pano)\b/i, "SR-104"],

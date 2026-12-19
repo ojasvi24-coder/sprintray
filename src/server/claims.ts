@@ -9,6 +9,7 @@ import { zonedParts } from "@/domain/time";
 import { audit, changes, created, type Actor } from "./audit";
 import { getDb, type Db } from "./db";
 import { postClaimCharges } from "./billing";
+import { getNumbering } from "@/lib/numbering";
 import { getTimeZone } from "./practice";
 import { id as idSchema, parse, ValidationError } from "./validate";
 import type { ClaimStatus } from "@/generated/prisma/enums";
@@ -22,10 +23,11 @@ const dateOf = (c: Claim, tz: string) => c.dateOfService ?? zonedParts(c.created
 /** Scan a set of claims with one extra query for history. */
 async function detailer(db: Db, patientIds: string[]) {
   const tz = await getTimeZone();
+  const numbering = await getNumbering();
   const history = patientIds.length ? await db.procedureHistory.findMany({ where: { patientId: { in: patientIds } } }) : [];
   return (c: Claim & { lines: { procedureCode: string; tooth: string | null; surfaces: string | null; feeCents: number }[]; attachments: { kind: string }[] }): { issues: Issue[]; feeCents: number } => ({
     issues: c.status === "draft" || c.status === "rejected"
-      ? scanClaim({ payer: payerOf(c.carrier), lines: c.lines, narrative: c.narrative, attachments: c.attachments.map((a) => a.kind as Attachment), dateOfService: dateOf(c, tz), history: history.filter((h) => h.patientId === c.patientId) })
+      ? scanClaim({ numbering, payer: payerOf(c.carrier), lines: c.lines, narrative: c.narrative, attachments: c.attachments.map((a) => a.kind as Attachment), dateOfService: dateOf(c, tz), history: history.filter((h) => h.patientId === c.patientId) })
       : [],
     feeCents: c.lines.reduce((s, l) => s + l.feeCents, 0),
   });

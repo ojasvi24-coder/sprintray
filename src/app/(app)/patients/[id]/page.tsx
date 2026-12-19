@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireActor } from "@/server/session";
 import { can } from "@/lib/permissions";
 import { getChart } from "@/server/chart";
+import { getNumbering } from "@/lib/numbering";
 import { PerioChart } from "@/components/PerioChart";
 import { getPerio } from "@/server/perio";
 import { BillingPanel } from "@/components/BillingPanel";
@@ -31,6 +32,7 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
   const allergies = detail?.medical?.filter((m) => m.kind === "allergy") ?? [];
   const other = detail?.medical?.filter((m) => m.kind !== "allergy") ?? [];
   const policy = detail?.insurance?.[0];
+  const numbering = await getNumbering();
   const perio = await getPerio(actor, id);
   const ledger = can(actor.role, "billing.read") ? await getLedger(actor, id) : null;
   return (
@@ -70,11 +72,11 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
         plan={chart.plan.map((i) => ({ id: i.id, phase: i.phase, tooth: i.tooth, procedureCode: i.procedureCode, label: i.label, status: i.status, feeCents: i.feeCents, estimate: i.estimate }))}
         cases={chart.cases.map((c) => ({ id: c.id, indication: c.indication, state: c.state }))}
         canWrite={can(actor.role, "clinical.write")} showMoney={can(actor.role, "patient.insurance.read")}
-        pano={chart.pano?.src ?? null} gaps={chart.gaps.map((g) => g.message)} history={other.map((m) => m.label)}
+        numbering={numbering} pano={chart.pano?.src ?? null} gaps={chart.gaps.map((g) => g.message)} history={other.map((m) => m.label)}
         policy={policy ? { carrier: policy.carrier, annualMax: policy.annualMax, usedYtd: policy.usedYtd } : null}
       />
       {can(actor.role, "clinical.write") && flags.clinicalAssist() && <div className="mt-5"><SoapAssistant patientId={id} /></div>}
-      <PerioChart patientId={id} saved={perio} canWrite={can(actor.role, "clinical.write")} />
+      <PerioChart patientId={id} saved={perio} canWrite={can(actor.role, "clinical.write")} numbering={numbering} />
       {ledger && <BillingPanel patientId={id} entries={ledger.entries} balanceCents={ledger.balanceCents} canWrite={can(actor.role, "billing.write")} />}
       {can(actor.role, "notes.read") && (
         <section aria-labelledby="timeline-h" className="mt-5 rounded-md border border-line bg-surface p-4">

@@ -1,3 +1,5 @@
+import { showTooth } from "@/domain/teeth";
+import { getNumbering } from "@/lib/numbering";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireActor } from "@/server/session";
@@ -12,6 +14,7 @@ export const dynamic = "force-dynamic";
 export default async function ClaimPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const actor = await requireActor();
+  const numbering = await getNumbering();
   const d = await getClaim(actor, id);
   if (!d) notFound();
   const suggestion = d.suggestion ? { id: d.suggestion.id, output: JSON.parse(d.suggestion.output) as { letter: string; missing: string[] }, version: d.suggestion.promptVersion ?? "" } : null;
@@ -22,7 +25,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
       <ClaimWorkspace
         id={d.claim.id} status={d.claim.status} narrative={d.claim.narrative ?? ""} rejectReason={d.claim.rejectReason} appealDraft={d.claim.appealDraft}
         reference={d.claim.payload ? (JSON.parse(d.claim.payload) as { reference?: string }).reference ?? null : null}
-        lines={d.lines.map((l) => ({ id: l.id, procedureCode: l.procedureCode, label: getProcedure(l.procedureCode).label, tooth: l.tooth, surfaces: l.surfaces ?? "", feeCents: l.feeCents }))}
+        lines={d.lines.map((l) => ({ id: l.id, procedureCode: l.procedureCode, label: getProcedure(l.procedureCode).label, tooth: l.tooth ? showTooth(l.tooth, numbering) : null, surfaces: l.surfaces ?? "", feeCents: l.feeCents }))}
         attachments={d.attachments.map((a) => a.kind)} issues={d.issues} suggestion={suggestion} canWrite={can(actor.role, "billing.write")}
       />
     </main>

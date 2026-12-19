@@ -1,6 +1,6 @@
 "use client";
 import { Mic, Square } from "lucide-react";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { signSoapAction } from "@/app/(app)/patients/[id]/actions";
 import { AiChip, btnPrimary, btnSecondary } from "@/components/ui";
 import { useToast } from "@/ui/toast";
@@ -19,6 +19,8 @@ export function SoapAssistant({ patientId }: { patientId: string }) {
   const [err, setErr] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
   const rec = useRef<Rec | null>(null);
+  const errRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (err) errRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [err]);
   const canDictate = useSyncExternalStore(() => () => {}, () => !!speech(), () => false);
 
   function dictate() {
@@ -58,20 +60,30 @@ export function SoapAssistant({ patientId }: { patientId: string }) {
         <button type="button" className={btnPrimary} disabled={busy || !text.trim()} onClick={make}>Draft SOAP</button>
         {!canDictate && <span className="text-xs text-muted">Dictation needs a browser with the speech API. Paste text instead.</span>}
       </div>
-      {err && <p role="alert" className="mt-2 text-sm text-danger">{err}</p>}
+      {!draft && err && <p role="alert" className="mt-2 text-sm text-danger">{err}</p>}
       {draft && (
         <div className="mt-4 space-y-3">
           <p className="text-sm"><AiChip /> <span className="text-muted">Draft. Nothing is saved until you sign.</span></p>
           {(["subjective", "objective", "assessment", "plan"] as const).map((k) => (
             <label key={k} className="block text-sm capitalize">{k}<textarea value={draft[k]} onChange={set(k)} className={area} placeholder={k === "assessment" ? "Clinician to complete" : ""} /></label>
           ))}
-          {draft.unsorted && <p className="text-sm text-muted"><strong>Unsorted:</strong> {draft.unsorted}</p>}
+          {draft.unsorted && (
+            <div className="rounded-sm border border-warn p-3 text-sm">
+              <p><strong>Unsorted, assign before signing:</strong> {draft.unsorted}</p>
+              <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Assign the unsorted text to a section">
+                {(["subjective", "objective", "assessment", "plan"] as const).map((k) => (
+                  <button key={k} type="button" className={btnSecondary} onClick={() => setDraft((d) => (d ? { ...d, [k]: `${d[k]} ${d.unsorted}`.trim(), unsorted: "" } : d))}>Add to {k}</button>
+                ))}
+              </div>
+            </div>
+          )}
           {draft.suggestedProcedures.length > 0 && (
             <div className="text-sm"><p className="font-medium">Suggested procedures <AiChip /></p>
               <ul className="mt-1 list-disc pl-5 text-muted">{draft.suggestedProcedures.map((p) => <li key={p.code}>{p.code} {p.label}. {p.why}.</li>)}</ul>
               <p className="mt-1 text-xs text-muted">Keyword matches only. Add procedures to the plan yourself on the chart.</p></div>
           )}
-          <div className="flex gap-2"><button className={btnPrimary} disabled={busy} onClick={sign}>Sign and save note</button><button className={btnSecondary} onClick={() => setDraft(null)}>Discard draft</button></div>
+          {err && <p ref={errRef} role="alert" className="text-sm text-danger">{err}</p>}
+          <div className="flex gap-2"><button className={btnPrimary} disabled={busy || !!draft.unsorted} onClick={sign}>Sign and save note</button><button className={btnSecondary} onClick={() => setDraft(null)}>Discard draft</button></div>
         </div>
       )}
     </section>

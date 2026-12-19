@@ -1,3 +1,5 @@
+import { showTooth } from "@/domain/teeth";
+import { getNumbering } from "@/lib/numbering";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { EmptyState, PageHeader } from "@/components/ui";
@@ -13,6 +15,7 @@ export const dynamic = "force-dynamic";
 
 export default async function NewVisit({ searchParams }: { searchParams: Promise<{ patient?: string; q?: string }> }) {
   const actor = await requireActor();
+  const numbering = await getNumbering();
   if (!can(actor.role, "schedule.write")) redirect("/schedule");
   const { patient: pid, q = "" } = await searchParams;
   const db = getDb();
@@ -26,7 +29,7 @@ export default async function NewVisit({ searchParams }: { searchParams: Promise
   return (
     <main className="mx-auto max-w-3xl p-4 md:p-6 space-y-4">
       <PageHeader title="Book a visit" sub={patient ? `For ${patient.firstName} ${patient.lastName}` : "Find the patient first."} />
-      {patient ? <BookForm patientId={patient.id} items={items.map((i) => ({ id: i.id, label: `${i.label}${i.tooth ? ` (tooth ${i.tooth})` : ""}`, code: i.procedureCode, minutes: i.procedureType.defaultDurationMin }))} providers={providers} operatories={operatories} /> : (
+      {patient ? <BookForm patientId={patient.id} items={items.map((i) => ({ id: i.id, label: `${i.label}${i.tooth ? ` (tooth ${showTooth(i.tooth, numbering)})` : ""}`, code: i.procedureCode, minutes: i.procedureType.defaultDurationMin }))} providers={providers} operatories={operatories} /> : (
         <>
           <form className="flex gap-2" role="search"><input name="q" defaultValue={q} placeholder="Search by name" aria-label="Search patients" className="min-h-11 flex-1 max-w-sm rounded-sm border border-line bg-raised px-3" /><button className="min-h-11 rounded-sm bg-overlay px-4 text-sm">Search</button></form>
           <ul className="divide-y divide-line rounded-md border border-line bg-raised max-w-xl">

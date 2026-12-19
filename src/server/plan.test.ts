@@ -32,3 +32,15 @@ describe("treatment plan decisions", () => {
     await expect(declinePlanItem(t.front, item.id)).rejects.toBeInstanceOf(ForbiddenError);
   });
 });
+
+describe("accepted items and their cases", () => {
+  it("gives every accepted lab item a case, including items that were accepted before cases existed", async () => {
+    const item = await t.db.treatmentItem.findFirstOrThrow({ where: { status: "proposed", procedureCode: "SR-401", deletedAt: null } });
+    await t.db.treatmentItem.update({ where: { id: item.id }, data: { status: "accepted" } }); // legacy state: accepted, no case
+    const chart = await getChart(t.dentist, item.patientId);
+    expect(chart!.cases.length).toBeGreaterThan(0);
+    expect(chart!.plan.find((i) => i.id === item.id)!.status).toBe("in_case");
+    const stray = await t.db.treatmentItem.count({ where: { status: "accepted", procedureCode: { in: ["SR-401", "SR-501", "SR-901", "SR-801"] }, cases: { none: {} } } });
+    expect(stray).toBe(0); // the seed has none either
+  });
+});

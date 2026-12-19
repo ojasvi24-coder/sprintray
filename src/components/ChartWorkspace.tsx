@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useState, useTransition } from "react";
+import { writeNumbering } from "@/lib/numbering";
 import { UPPER, LOWER, SURFACES, conditionTone, showTooth, toothName, toothKind, CONDITION_CHOICES, type ConditionTone, type Numbering } from "@/domain/teeth";
 import { PROCEDURES, type Estimate } from "@/domain/procedures";
 import { usd } from "@/domain/money";
@@ -14,14 +15,8 @@ interface PlanItem { id: string; phase?: number; tooth: string | null; procedure
 interface CaseRow { id: string; indication: string; state: string }
 interface Props {
   patientId: string; conditions: Cond[]; plan: PlanItem[]; cases: CaseRow[]; canWrite: boolean; showMoney: boolean;
-  pano: string | null; gaps?: string[]; history: string[]; policy: { carrier: string; annualMax: number; usedYtd: number } | null;
+  numbering: Numbering; pano: string | null; gaps?: string[]; history: string[]; policy: { carrier: string; annualMax: number; usedYtd: number } | null;
 }
-
-const NUMBERING_KEY = "sp_numbering";
-const numberingListeners = new Set<() => void>();
-const subscribeNumbering = (cb: () => void) => { numberingListeners.add(cb); return () => { numberingListeners.delete(cb); }; };
-const readNumbering = (): Numbering => (typeof localStorage !== "undefined" && localStorage.getItem(NUMBERING_KEY) === "fdi" ? "fdi" : "universal");
-const setNumbering = (m: Numbering) => { localStorage.setItem(NUMBERING_KEY, m); numberingListeners.forEach((f) => f()); };
 
 const TONE: Record<ConditionTone, string> = { ok: "border-done text-done", warn: "border-warn text-warn", error: "border-danger text-danger", info: "border-progress text-progress", muted: "border-line text-muted" };
 
@@ -32,7 +27,7 @@ export function ChartWorkspace(p: Props) {
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const [code, setCode] = useState("SR-401");
-  const mode = useSyncExternalStore(subscribeNumbering, readNumbering, () => "universal" as Numbering);
+  const mode = p.numbering;
   const [surf, setSurf] = useState<string[]>([]);
   const [note, setNote] = useState("");
   const n = (t: string) => showTooth(t, mode);
@@ -78,7 +73,7 @@ export function ChartWorkspace(p: Props) {
         <div className="flex items-center justify-between">
           <h2 className="font-medium">Chart <span className="text-muted font-normal text-sm">· {mode === "universal" ? "Universal" : "FDI"} numbering · tap a tooth</span></h2>
           <div role="group" aria-label="Tooth numbering" className="flex rounded-sm border border-line text-xs">
-            {(["universal", "fdi"] as const).map((m) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => setNumbering(m)} className={`min-h-9 px-3 ${mode === m ? "bg-overlay font-medium" : "text-muted"}`}>{m === "universal" ? "Universal" : "FDI"}</button>)}
+            {(["universal", "fdi"] as const).map((m) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => { writeNumbering(m); router.refresh(); }} className={`min-h-9 px-3 ${mode === m ? "bg-overlay font-medium" : "text-muted"}`}>{m === "universal" ? "Universal" : "FDI"}</button>)}
           </div>
           <ul className="hidden sm:flex gap-3 text-xs text-muted" aria-label="Legend">
             <li><span className="text-danger">●</span> Caries/fracture</li><li><span className="text-progress">●</span> Crown/implant</li><li><span className="text-done">●</span> Restored</li><li><span className="text-warn">●</span> Planned</li>

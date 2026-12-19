@@ -37,6 +37,14 @@ const TODAY: [number, number, number, number][] = [
   [4, 8, 0, 0], [4, 10, 45, 4], [4, 11, 30, 5], [4, 12, 45, 3], [4, 14, 30, 2], [4, 15, 30, 4],
 ];
 
+/** Keeps sample coverage believable: Medicare and dual eligibility from age 65, Medicaid for children and adults under 65 only when it is not a young adult on Medicare. */
+export function plausiblePayer(payer: string, birth: string, today: string, commercial: readonly string[], r: () => number): string {
+  const age = Math.floor((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${birth}T00:00:00Z`)) / (365.2425 * 864e5));
+  if ((payer === "Medicare" || payer === "Dual Eligible") && age < 65) return r() < 0.6 ? commercial[Math.floor(r() * commercial.length)] : "No insurance";
+  if (payer !== "Medicare" && payer !== "Dual Eligible" && age >= 65 && payer !== "No insurance" && r() < 0.5) return "Medicare";
+  return payer;
+}
+
 export async function isSeeded(db: Db) { return (await db.practice.count()) > 0; }
 
 export async function wipe(db: Db) {
@@ -96,7 +104,9 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
     Medicaid: { basic: 1, major: 0.2, max: 100000 }, Medicare: { basic: 0, major: 0, max: 0 }, "Dual Eligible": { basic: 0.5, major: 0.2, max: 50000 }, "No insurance": { basic: 0, major: 0, max: 0 },
   };
   const patientIds: string[] = [];
+  const commercial = ["Aetna", "Anthem", "Blue Cross Blue Shield", "Cigna Health", "Humana", "UnitedHealthcare"];
   for (const p of extract.patients) {
+    p.payer = plausiblePayer(p.payer, p.birth, today, commercial, r);
     const img = panos.length ? panos[Math.floor(r() * panos.length)] : undefined;
     const t = carriers[p.payer] ?? carriers["No insurance"];
     const medical = [...p.conditions.map((c) => ({ kind: "condition", ...c })), ...p.medications.map((c) => ({ kind: "medication", ...c })), ...p.allergies.map((c) => ({ kind: "allergy", ...c }))];
@@ -266,7 +276,13 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
 
   const plan = async (patientId: string, code: ProcedureCode, tooth: string, status: "proposed" | "accepted") => {
     const def = getProcedure(code);
-    await db.treatmentItem.create({ data: { patientId, procedureTypeId: typeIds.get(code)!, phase: 1, tooth, procedureCode: code, label: def.label, feeCents: def.feeCents, insuranceCents: estimate(code, null).insuranceCents, status } });
+    // An accepted item that is produced in a case has its case, as it does when accepted in the app.
+    const ind = def.indication;
+    const item = await db.treatmentItem.create({ data: { patientId, procedureTypeId: typeIds.get(code)!, phase: 1, tooth, procedureCode: code, label: def.label, feeCents: def.feeCents, insuranceCents: estimate(code, null).insuranceCents, status: status === "accepted" && ind ? "in_case" : status } });
+    if (status === "accepted" && ind) {
+      const c = await db.case.create({ data: { practiceId, patientId, treatmentItemId: item.id, type: ind, kit: KIT_FOR_INDICATION[ind], material: MATERIAL_FOR_INDICATION[ind], state: "planned", reprintCount: 0, dueAt: new Date(now.getTime() + 3 * 24 * 3600_000), sameDay: false, createdAt: now } });
+      await db.caseEvent.create({ data: { caseId: c.id, type: "CREATED", toState: "planned", actor: "Seed", reason: "From treatment plan", at: now } });
+    }
   };
   await plan(maxedOut, "SR-401", "26", "accepted");
   await plan(unscheduled, "SR-401", "16", "accepted");

@@ -23,6 +23,7 @@ export async function getChart(actor: Actor, patientId: string) {
   if (!patient) return null;
   const where = { patientId: patient.id, deletedAt: null };
   const conditions = await db.toothCondition.findMany({ where, orderBy: { recordedAt: "asc" } });
+  await healAcceptedItems(actor, patient.id);
   const items = await db.treatmentItem.findMany({ where, orderBy: [{ phase: "asc" }, { id: "asc" }] });
   const patientCases = await db.case.findMany({ where: { patientId: patient.id } });
   const showMoney = can(actor.role, "patient.insurance.read");
@@ -82,6 +83,18 @@ export async function removePlanItem(actor: Actor, itemId: string) {
   await audit(db, actor, "delete", "treatment_item", before.id, "soft delete", removed(before));
 }
 
+/** An accepted item that needs lab work but has no case (older data) gets its case when the chart is opened by someone who can write. */
+async function healAcceptedItems(actor: Actor, patientId: string) {
+  if (!can(actor.role, "clinical.write")) return;
+  const db = getDb();
+  const stray = await db.treatmentItem.findMany({ where: { patientId, status: "accepted", deletedAt: null, cases: { none: {} } } });
+  for (const item of stray) {
+    if (!getProcedure(item.procedureCode).indication) continue;
+    await db.treatmentItem.update({ where: { id: item.id }, data: { status: "in_case" } });
+    await openCaseFor(actor, item);
+  }
+}
+
 /** Accepting a plan item that an appliance is produced for creates its case, with the scan attached. */
 export async function acceptPlanItem(actor: Actor, itemId: string) {
   assertCan(actor.role, "clinical.write");
@@ -95,6 +108,14 @@ export async function acceptPlanItem(actor: Actor, itemId: string) {
   const claimed = await db.treatmentItem.updateMany({ where: { id: item.id, status: "proposed" }, data: { status: nextStatus } });
   if (!claimed.count) return null;
   await audit(db, actor, "update", "treatment_item", item.id, undefined, changes({ status: item.status }, { status: nextStatus }));
+  if (!def.indication) return null;
+  return openCaseFor(actor, item);
+}
+
+/** Creates the lab case for a plan item that is produced in a case. One place, used by accepting and by the backfill. */
+async function openCaseFor(actor: Actor, item: { id: string; patientId: string; procedureCode: string }) {
+  const db = getDb();
+  const def = getProcedure(item.procedureCode);
   if (!def.indication) return null;
 
   const now = new Date(), tz = await getTimeZone(), today = zonedParts(now, tz).date;

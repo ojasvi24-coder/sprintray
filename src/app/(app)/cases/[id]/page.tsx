@@ -1,3 +1,5 @@
+import { showTooth } from "@/domain/teeth";
+import { getNumbering } from "@/lib/numbering";
 import { notFound } from "next/navigation";
 import { requireActor } from "@/server/session";
 import { getCase } from "@/server/cases";
@@ -22,6 +24,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   if (!isId(id)) notFound();
   const actor = await requireActor();
+  const numbering = await getNumbering();
   const d = await getCase(actor, id);
   if (!d) notFound();
   const tz = await getTimeZone();
@@ -32,7 +35,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
     <main className="mx-auto max-w-7xl p-4 md:p-6">
       <p className="text-sm text-muted"><Link className="underline" href="/cases">Cases</Link> / {c.id}</p>
       <div className="flex flex-wrap items-end justify-between gap-3 mt-1">
-        <h1 className="text-[32px] font-bold leading-tight capitalize">{c.indication.replace("_", " ")}{d.item?.tooth ? ` · tooth ${d.item.tooth}` : ""}</h1>
+        <h1 className="text-[32px] font-bold leading-tight capitalize">{c.indication.replace("_", " ")}{d.item?.tooth ? ` · tooth ${showTooth(d.item.tooth, numbering)}` : ""}</h1>
         <p className="text-muted">{can(actor.role, "patient.read") ? <Link className="underline" href={`/patients/${d.patient.id}`}>{d.patient.name}</Link> : d.patient.name}{c.dueAt && <> · due <LocalTime tz={tz} iso={c.dueAt} /></>}{c.sameDay && <span className="text-warn"> · same day</span>}</p>
       </div>
 
@@ -72,7 +75,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
             <h2 className="font-medium">Claim and material</h2>
             {d.lines.length === 0 && <p className="text-muted mt-2">{d.claim ? "Claim has no lines." : `The claim line (${d.item?.procedureCode ?? "procedure"}) is generated automatically when the case is delivered.`}</p>}
             {d.claim && <p className="mt-2">Claim <span className="capitalize">{d.claim.status}</span> · {d.claim.carrier}{d.claim.rejectReason && <span className="block text-danger">Rejected: {d.claim.rejectReason}</span>}</p>}
-            {d.lines.map((l) => <p key={l.id} className="text-muted">{l.procedureCode} {getProcedure(l.procedureCode).label}{l.tooth ? ` · ${l.tooth}` : ""} · fee {usd(l.feeCents)} · resin cost {usd(l.materialCostCents)}</p>)}
+            {d.lines.map((l) => <p key={l.id} className="text-muted">{l.procedureCode} {getProcedure(l.procedureCode).label}{l.tooth ? ` · ${showTooth(l.tooth, numbering)}` : ""} · fee {usd(l.feeCents)} · resin cost {usd(l.materialCostCents)}</p>)}
             <p className="mt-2 text-muted">Material: {MATERIAL_FOR_INDICATION[c.indication]}{d.uses.length > 0 ? ` · lot ${d.uses[0].lotNo}, ${d.uses[0].ml.toFixed(1)} ml` : ""}</p>
           </section>
         </div>
