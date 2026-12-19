@@ -20,7 +20,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const db = getDb();
         // Sign-in is the one place that looks users up before any practice is known.
         const u = await runUnscoped(() => db.user.findUnique({ where: { email: input.data.email.toLowerCase() } }));
-        if (!u || !u.active || !(await bcrypt.compare(input.data.password, u.passwordHash))) return null;
+        if (!u || u.active === false || !(await bcrypt.compare(input.data.password, u.passwordHash))) return null;
         await runWithPractice(u.practiceId, () => audit(db, { id: u.id, role: u.role, name: u.name }, "login", "session"));
         return { id: u.id, name: u.name, email: u.email, role: u.role, practiceId: u.practiceId };
       },

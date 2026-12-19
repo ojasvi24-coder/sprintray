@@ -8,7 +8,7 @@ export async function getActor(): Promise<(Actor & { homePath: string }) | null>
   const uid = (await auth())?.user?.id;
   if (!uid) return null;
   const u = await getDb().user.findUnique({ where: { id: uid } });
-  return u && u.active ? { id: u.id, name: u.name, role: u.role, homePath: u.homePath } : null;
+  return u && u.active !== false ? { id: u.id, name: u.name, role: u.role, homePath: u.homePath } : null;
 }
 
 export async function requireActor() {

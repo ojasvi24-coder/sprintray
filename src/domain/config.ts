@@ -21,3 +21,13 @@ export const MATERIAL_FOR_INDICATION: Record<string, string> = {
   crown: "Permanent crown resin", night_guard: "Night guard resin", surgical_guide: "Surgical guide resin",
   retainer: "Clear retainer resin", aligner_model: "Model resin", hybrid_denture: "Hybrid denture resin", denture: "Denture base resin",
 };
+
+// Print preparation estimates. ASSUMPTIONS, not specifications of any printer or resin: they are planning
+// defaults so the numbers on the case page are in the right range. Edit here to match your own equipment.
+export const PRINT_PREP = {
+  plateMm: [120, 68] as [number, number], // usable build plate footprint
+  maxHeightMm: 75, // usable build height
+  layerMm: 0.05,
+  secondsPerLayer: 8, // exposure plus peel and lift, averaged
+  resinWasteFactor: 1.15, // supports, raft and film left on the part
+};

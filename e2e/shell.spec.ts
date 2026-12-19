@@ -48,6 +48,7 @@ test("front desk shell: sidebar groups, notifications, user menu, no axe violati
 });
 
 test("main pages pass axe in dark and light", async ({ page }) => {
+  test.setTimeout(240_000); // nine pages, two themes, each scanned by axe
   await signIn(page, "Sam Okafor");
   for (const path of ["/patients", "/schedule", "/cases", "/claims", "/insights", "/comms", "/inbox", "/about", "/credits"]) {
     await page.goto(path);

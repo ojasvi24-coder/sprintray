@@ -34,6 +34,11 @@ test("a dentist uploads an STL scan and sees it in the viewer", async ({ page })
   await expect(viewer).toHaveAttribute("data-mesh", /\/api\/v1\/scans\//, { timeout: 15_000 });
   await expect(viewer).toHaveAttribute("data-state", "ready", { timeout: 15_000 });
   await expect(page.getByTestId("viewer-scan-problems")).toHaveCount(0); // a closed cube has no holes
+  // Measured from the file itself: a 20 mm cube is 8000 mm3, which is 8 mL.
+  await expect(page.getByTestId("prep-size")).toHaveText("20.0 x 20.0 x 20.0 mm");
+  await expect(page.getByTestId("prep-volume")).toHaveText("8.00 mL");
+  await expect(page.getByTestId("prep-triangles")).toHaveText("12");
+  await expect(page.getByTestId("print-prep").getByText("ready to prepare for printing")).toBeVisible();
   const res = await page.request.get(await viewer.getAttribute("data-mesh") as string);
   expect(res.status()).toBe(200);
   expect(res.headers()["content-type"]).toBe("model/stl");

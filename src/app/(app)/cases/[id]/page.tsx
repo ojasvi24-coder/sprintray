@@ -7,7 +7,8 @@ import { getProcedure } from "@/domain/procedures";
 import { MeshViewer } from "@/components/MeshViewer";
 import { CaseActions } from "@/components/CaseActions";
 import { ScanUpload } from "@/components/ScanUpload";
-import { uploadedFormat } from "@/server/scans";
+import { PrintPrepCard } from "@/components/PrintPrepCard";
+import { getPrintPrep, uploadedFormat } from "@/server/scans";
 import Link from "next/link";
 import { LocalTime } from "@/components/LocalTime";
 import { can } from "@/lib/permissions";
@@ -24,6 +25,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
   const d = await getCase(actor, id);
   if (!d) notFound();
   const tz = await getTimeZone();
+  const prep = d.mesh ? await getPrintPrep(actor, d.mesh.id, d.mesh.key) : null;
   const c = d.case, idx = CASE_STATES.indexOf(c.state as (typeof CASE_STATES)[number]);
   const mins = (PRINT_MINUTES[c.indication] ?? 30) + WASH_MINUTES + CURE_MINUTES;
   return (
@@ -51,6 +53,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
           <h2 className="font-medium mb-2">Scan</h2>
           {d.mesh ? <MeshViewer key={d.mesh.src} src={d.mesh.src} format={uploadedFormat(d.mesh.key) ?? "glb"} label={uploadedFormat(d.mesh.key) ? "3D scan, uploaded file" : "3D scan, generated sample mesh"} /> : <p className="text-muted">No scan attached yet. Upload an STL or PLY file to see it here.</p>}
           {can(actor.role, "case.advance") && <ScanUpload caseId={c.id} hasScan={!!d.mesh} />}
+          {prep && <PrintPrepCard prep={prep} />}
           {d.mesh && !uploadedFormat(d.mesh.key) && <p className="text-xs text-muted mt-2">Generated sample mesh, not a scan of this patient or of any person. <a className="underline" href="/privacy">Data and privacy</a></p>}
         </section>
         <div className="grid gap-5 content-start">

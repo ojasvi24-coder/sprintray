@@ -1,6 +1,8 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { assertCan } from "@/lib/permissions";
+import { MeshParseError, parseScan } from "@/lib/mesh/parse";
+import { printPrep, type PrintPrep } from "@/lib/mesh/printPrep";
 import { checkScan, type ScanFormat } from "@/lib/scan-format";
 import { audit, created, type Actor } from "./audit";
 import { getDb } from "./db";
@@ -46,4 +48,22 @@ export async function readScan(actor: Actor, assetId: string) {
   if (!bytes) return null;
   await audit(db, actor, "read", "scan", asset.id);
   return { bytes, contentType: CONTENT_TYPE[format] };
+}
+
+const prepCache = new Map<string, PrintPrep | { error: string }>(); // uploaded files never change, so a result is good for the life of the process
+
+/** Measures an uploaded scan for printing. Null when the case has no uploaded scan (generated samples are not measured). */
+export async function getPrintPrep(actor: Actor, assetId: string, key: string): Promise<PrintPrep | { error: string } | null> {
+  assertCan(actor.role, "case.read");
+  const format = uploadedFormat(key);
+  if (!format) return null;
+  const hit = prepCache.get(assetId);
+  if (hit) return hit;
+  const file = await readScan(actor, assetId);
+  if (!file) return { error: "The scan file is missing from storage." };
+  let out: PrintPrep | { error: string };
+  try { out = printPrep(parseScan(new Uint8Array(file.bytes), format)); }
+  catch (e) { out = { error: e instanceof MeshParseError ? e.message : "The scan could not be measured." }; }
+  prepCache.set(assetId, out);
+  return out;
 }

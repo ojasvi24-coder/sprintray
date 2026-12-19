@@ -17,10 +17,21 @@ const store = (g.__tenancyStore ??= new AsyncLocalStorage<Scope>());
 export const runWithPractice = <T>(practiceId: string, fn: () => PromiseLike<T>): Promise<T> => store.run({ practiceId }, async () => await fn());
 export const runUnscoped = <T>(fn: () => PromiseLike<T>): Promise<T> => store.run({ unscoped: true }, async () => await fn());
 
+const legacyPractice = new Map<string, string>();
 async function sessionPractice(): Promise<string | null> {
   try {
     const { auth } = await import("@/auth"); // loaded lazily: auth itself uses the database
-    return (await auth())?.user?.practiceId ?? null;
+    const user = (await auth())?.user;
+    if (user?.practiceId) return user.practiceId;
+    // A session created before practices were added has no practice in it. Look it up once per user.
+    if (user?.id) {
+      const known = legacyPractice.get(user.id);
+      if (known) return known;
+      const { getDb } = await import("./db");
+      const row = await runUnscoped(() => getDb().user.findUnique({ where: { id: user.id }, select: { practiceId: true } }));
+      if (row) { legacyPractice.set(user.id, row.practiceId); return row.practiceId; }
+    }
+    return null;
   } catch { return null; } // not inside a request
 }
 

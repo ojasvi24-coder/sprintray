@@ -18,6 +18,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
     <main className="page-glow min-h-[70vh] mx-auto max-w-3xl p-6 sm:pt-16">
       <p className="flex items-center gap-2 font-semibold"><span aria-hidden className="grid size-8 place-items-center rounded-sm bg-primary text-sm font-bold text-white">S</span>SprintRay <span className="rounded-sm border border-line px-1.5 py-0.5 text-xs font-normal text-muted">Concept</span></p>
       <h1 className="text-3xl sm:text-4xl font-semibold mt-6">{demoMode() ? "Pick a role to start the demo" : "Sign in"}</h1>
+      <p className="mt-2 max-w-xl text-muted">Practice management where the digital lab is part of the day: scan, design, print and bill in one place, so the team spends less time on repeat work.</p>
       {error && <p role="status" className="mt-4 rounded-sm border border-warn px-3 py-2 text-sm">{error}</p>}
       {demoMode() && (
         <>
