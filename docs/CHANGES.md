@@ -45,3 +45,14 @@ Apply to an existing database with `npm run db:migrate`. `npm run db:setup` rebu
 - **Design:** an animated hero and empty states, tooth shapes on the chart, a lab board whose cards slide between stages with a progress bar and a delivered celebration, a first-visit product tour (replay from the account menu), reduced-motion support throughout.
 - **Live-ready:** `npm run start:demo`, Reset demo data for managers, environment variable table, an end-to-end walkthrough test.
 - **Migrations:** `visit_plan_link`, `contact_and_findings`, `perio_chart`.
+
+## Final polish pass
+- Insights queries run as SQL aggregations (about 1.7 s down to about 0.3 s in a production build); index on ledger kind and date.
+- Seed gives Medicare and dual eligibility only to people 65 and older. Accepted lab items always have a case (a seed backfill and a heal on chart load).
+- Signed notes keep every line: consent and agreement go to Plan; unsorted lines must be assigned before signing.
+- One tooth numbering setting (cookie) drives chart, plan, booking, claims, cases and notes. One claim status model for the dashboard and Claims. Friendly dates in the practice time zone.
+- Booking keeps the form on error, names the conflicting visit, offers the next free slot, defaults the provider by visit type, opens on a working day.
+- Week view is a time grid with colour-coded cards and week-level counts.
+- Allergy, condition and medication chips with add and remove; clearer insurance wording and a $0 explanation; five second toasts.
+- Hero headers and glass empty states on Cases, Schedule, Patients, Insights, Claims; light theme tuned. Tooth chart and Insights no longer scroll the page sideways on a phone.
+- CDT codes: not shipped (the ADA licenses them); see decision 31.

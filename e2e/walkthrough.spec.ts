@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
+// The seeded visits sit on the practice's "today"; the board itself opens on the next working day.
+const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date());
+
 async function signIn(page: Page, name: string) {
   await page.goto("/login");
   await page.getByRole("button", { name: new RegExp(name) }).click();
@@ -65,14 +68,14 @@ test("front desk records a payment, opens a statement, walks a visit through its
   await expect(page.getByRole("heading", { name: "Statement" })).toBeVisible();
   await expect(page.getByText(/Amount due/)).toBeVisible();
 
-  await page.goto("/schedule");
+  await page.goto(`/schedule?day=${today()}`);
   const flow = page.getByRole("region", { name: "Visit flow" });
   const first = flow.getByRole("listitem").filter({ has: page.getByRole("button", { name: "Confirm" }) }).first();
   const who = (await first.locator("span.font-medium").first().textContent())!;
   await first.getByRole("button", { name: "Confirm" }).click();
   await expect(flow.getByRole("listitem").filter({ hasText: who }).first().getByText("Confirmed")).toBeVisible();
   await page.getByRole("button", { name: "Week", exact: true }).click();
-  await expect(page.getByRole("list", { name: "Week" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Week" })).toBeVisible();
 
   await page.goto("/schedule/recalls");
   await expect(page.getByRole("heading", { name: "Recall list" })).toBeVisible();

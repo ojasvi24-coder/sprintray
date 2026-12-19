@@ -4,6 +4,9 @@ const HOUR_PX = 80;
 // The browser runs in Tokyo on purpose: the schedule must still show practice time.
 const visit = (page: Page, from: string, to: string, kind = "") => page.getByRole("button", { name: new RegExp(`${kind}, ${from} to ${to},`) });
 
+// The seeded visits sit on the practice's "today"; the board itself opens on the next working day.
+const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date());
+
 async function signIn(page: Page, name: string) {
   await page.goto("/login");
   await page.getByRole("button", { name: new RegExp(name) }).click();
@@ -21,7 +24,7 @@ async function drag(page: Page, from: ReturnType<typeof visit>, minutes: number)
 
 test("front desk drags an appointment, it persists, and overlaps are refused", async ({ page, context }) => {
   await signIn(page, "Sam Okafor");
-  await page.goto("/schedule");
+  await page.goto(`/schedule?day=${today()}`);
 
   const saved = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/schedule"));
   await drag(page, visit(page, "12:45 PM", "1:30 PM"), -60);
@@ -38,7 +41,7 @@ test("front desk drags an appointment, it persists, and overlaps are refused", a
   // An overlap only the server knows about: someone else books 12:45 while this page is open.
   await page.reload();
   const other = await context.newPage();
-  await other.goto("/schedule");
+  await other.goto(`/schedule?day=${today()}`);
   const booked = other.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/schedule"));
   await drag(other, visit(other, "1:45 PM", "2:15 PM", "Night guard delivery"), -60);
   await booked;

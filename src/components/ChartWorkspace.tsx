@@ -70,7 +70,7 @@ export function ChartWorkspace(p: Props) {
   };
 
   return (
-    <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
       <section aria-label="Odontogram" className="rounded-md border border-line bg-surface p-4">
         <div className="flex items-center justify-between">
           <h2 className="font-medium">Chart <span className="text-muted font-normal text-sm">· {mode === "universal" ? "Universal" : "FDI"} numbering · tap a tooth</span></h2>
@@ -81,12 +81,14 @@ export function ChartWorkspace(p: Props) {
             <li><span className="text-danger">●</span> Caries/fracture</li><li><span className="text-progress">●</span> Crown/implant</li><li><span className="text-done">●</span> Restored</li><li><span className="text-warn">●</span> Planned</li>
           </ul>
         </div>
-        <div className="mt-3 grid gap-3">
+        <div className="mt-3 overflow-x-auto pb-1" tabIndex={0} aria-label="Tooth chart, scrolls sideways on a narrow screen">
+        <div className="grid gap-3 min-w-[600px]">
           {[UPPER, LOWER].map((row, ri) => (
             <div key={ri} className="flex gap-1">
               {row.map((t, i) => (<div key={t} className={`flex flex-1 ${i === 7 ? "mr-2" : ""}`}><Tooth t={t} /></div>))}
             </div>
           ))}
+        </div>
         </div>
         <div aria-live="polite" className="mt-4 rounded-sm bg-raised p-3 min-h-28">
           {!sel && <p className="text-muted">Select a tooth to record a finding or plan treatment.</p>}
@@ -139,7 +141,7 @@ export function ChartWorkspace(p: Props) {
         )}
       </section>
 
-      <aside className="grid gap-5 content-start">
+      <aside className="grid grid-cols-1 gap-5 content-start">
         <section aria-label="Treatment plan" className="rounded-md border border-line bg-surface p-4">
           <h2 className="font-medium">Treatment plan</h2>
           {p.plan.length === 0 && <p className="text-muted text-sm mt-2">Nothing planned yet. Select a tooth and plan a procedure.</p>}

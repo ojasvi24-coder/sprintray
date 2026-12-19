@@ -20,7 +20,7 @@ export default async function InsightsPage() {
     <main className="mx-auto max-w-6xl p-6 space-y-6">
       <PageHeader title="Insights" sub="Production, collections, attendance, case speed and printer use for this practice." />
       <AskBox examples={SUPPORTED_QUESTIONS.slice(0, 4)} />
-      <div className="grid gap-4 md:grid-cols-2">{metrics.map((m) => <MetricCard key={m.id} m={m} />)}</div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">{metrics.map((m) => <MetricCard key={m.id} m={m} />)}</div>
       <Card title="Visits most likely to be missed this week" aside={<Badge tone="info">Rules-based estimate</Badge>}>
         <p className="text-sm text-muted">Scores come from simple, visible rules (earlier missed visits, first visits, unconfirmed bookings). They are not a trained model and say nothing about any person beyond scheduling habits. Use them to decide who to call first.</p>
         {risk.length === 0 ? <div className="mt-3"><EmptyState>No upcoming visits in the next seven days.</EmptyState></div> : (

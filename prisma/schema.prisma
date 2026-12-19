@@ -388,7 +388,6 @@ model LedgerEntry {
 
   @@index([patientId])
   @@index([kind, at])
-  @@index([kind, at])
 }
 
 model BenefitSnapshot {
