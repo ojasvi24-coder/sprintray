@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { findConflict, isActive, SNAP_MIN, snapMinutes, type Slot } from "@/domain/schedule";
 import { moveAppointmentAction } from "@/app/(app)/schedule/actions";
+import { VisitFlow } from "./VisitFlow";
 import { addDays, formatDay, formatTime, zonedParts, zonedToUtc } from "@/domain/time";
 
 interface Appt { id: string; patientId: string; patient: string; providerId: string; operatoryId: string; startsAt: string; endsAt: string; kind: string; status: string; caseId: string | null; benefitAlert?: string | null }
@@ -25,6 +26,7 @@ export function ScheduleBoard({ operatories, providers, appointments, canWrite, 
   const mounted = useSyncExternalStore(subscribeNone, () => true, () => false); // the grid depends on the current time, so it renders in the browser
   const [day, setDay] = useState(() => initialDay ?? dateOf(new Date()));
   // Moves made here are layered over the server data; once persisted they agree with it.
+  const [view, setView] = useState<"day" | "week">("day");
   const [moved, setMoved] = useState<Record<string, Partial<Appt>>>({});
   const appts = useMemo(() => appointments.map((a) => (moved[a.id] ? { ...a, ...moved[a.id] } : a)), [appointments, moved]);
   const patch = (id: string, p: Partial<Appt>) => setMoved((m) => ({ ...m, [id]: { ...m[id], ...p } }));
@@ -42,6 +44,7 @@ export function ScheduleBoard({ operatories, providers, appointments, canWrite, 
 
   const todays = useMemo(() => appts.filter((a) => zonedParts(a.startsAt, timeZone).date === day), [appts, day, timeZone]);
   const slots: Slot[] = appts;
+  const weekDays = useMemo(() => { const first = zonedParts(zonedToUtc(day, 12 * 60, timeZone), timeZone); const dow = new Date(`${first.date}T12:00:00Z`).getUTCDay(); const mon = addDays(day, -((dow + 6) % 7)); return Array.from({ length: 7 }, (_, i) => addDays(mon, i)); }, [day, timeZone]);
   const opIndex = (id: string) => Math.max(0, operatories.findIndex((o) => o.id === id));
 
   const placement = (a: Appt, opIdx: number, startMin: number) => {
@@ -126,14 +129,34 @@ export function ScheduleBoard({ operatories, providers, appointments, canWrite, 
   return (
     <div className="mt-4">
       <div className="flex flex-wrap items-center gap-2">
-        <button className={btn} onClick={() => shift(-1)} aria-label="Previous day">‹</button>
+        <div role="group" aria-label="View" className="flex rounded-sm border border-line text-sm">
+          {(["day", "week"] as const).map((v) => <button key={v} aria-pressed={view === v} onClick={() => setView(v)} className={`min-h-11 px-3 ${view === v ? "bg-overlay font-medium" : "text-muted"}`}>{v === "day" ? "Day" : "Week"}</button>)}
+        </div>
+        <button className={btn} onClick={() => shift(view === "week" ? -7 : -1)} aria-label={view === "week" ? "Previous week" : "Previous day"}>‹</button>
         <button className={btn} onClick={() => setDay(dateOf(new Date()))}>Today</button>
-        <button className={btn} onClick={() => shift(1)} aria-label="Next day">›</button>
-        <h2 className="ml-2 font-medium" aria-live="polite">{formatDay(day)}</h2>
+        <button className={btn} onClick={() => shift(view === "week" ? 7 : 1)} aria-label={view === "week" ? "Next week" : "Next day"}>›</button>
+        <h2 className="ml-2 font-medium" aria-live="polite">{view === "week" ? `Week of ${formatDay(weekDays[0])}` : formatDay(day)}</h2>
         <span className="text-sm text-muted ml-auto">{todays.filter((a) => isActive(a.status)).length} active · {todays.length - todays.filter((a) => isActive(a.status)).length} cancelled or missed</span>
       </div>
       {err && <p role="alert" className="mt-3 text-danger text-sm">{err}</p>}
-      <div className="mt-3 overflow-x-auto rounded-md border border-line bg-surface">
+      {view === "week" && (
+        <ol aria-label="Week" className="mt-3 grid gap-2 md:grid-cols-7">
+          {weekDays.map((d) => {
+            const list = appts.filter((a) => zonedParts(a.startsAt, timeZone).date === d && isActive(a.status));
+            return (
+              <li key={d} className={`rounded-md border bg-surface p-2 ${d === dateOf(new Date()) ? "border-primary" : "border-line"}`}>
+                <button className="w-full text-left text-sm font-medium underline-offset-2 hover:underline" onClick={() => { setDay(d); setView("day"); }}>{formatDay(d)}</button>
+                <p className="text-xs text-muted">{list.length} visit{list.length === 1 ? "" : "s"}</p>
+                <ul className="mt-1 space-y-1">
+                  {list.slice(0, 6).map((a) => <li key={a.id} className="truncate text-xs"><span className="tabular-nums text-muted">{fmt(a.startsAt)}</span> {a.patient}</li>)}
+                  {list.length > 6 && <li className="text-xs text-muted">+{list.length - 6} more</li>}
+                </ul>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      <div className={`mt-3 overflow-x-auto rounded-md border border-line bg-surface ${view === "week" ? "hidden" : ""}`}>
         <div className="min-w-[760px] grid" style={{ gridTemplateColumns: `56px repeat(${operatories.length}, minmax(0, 1fr))` }}>
           <div />
           {operatories.map((o) => {
@@ -178,6 +201,7 @@ export function ScheduleBoard({ operatories, providers, appointments, canWrite, 
           </div>
         </div>
       </div>
+      {view === "day" && <VisitFlow visits={todays.map((a) => ({ id: a.id, patient: a.patient, kind: a.kind, startsAt: a.startsAt, status: a.status }))} timeZone={timeZone} canWrite={canWrite} onChanged={(id, status) => patch(id, { status })} />}
       {toast && (
         <div role="status" className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 rounded-md border border-line bg-overlay px-4 py-2 shadow-2xl">
           <span className="text-sm">{toast.msg}</span>

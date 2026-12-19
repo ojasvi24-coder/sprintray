@@ -70,3 +70,25 @@ export async function moveAppointment(actor: Actor, id: string, operatoryId: str
     { operatoryId: appt.operatoryId, startsAt: appt.startsAt, endsAt: appt.endsAt }, { operatoryId: op.id, startsAt, endsAt }));
   return { from: { operatoryId: appt.operatoryId, startsAt: appt.startsAt.toISOString() } };
 }
+
+/** The visit flow. Each status lists the ones it can move to; anything else is refused. */
+export const NEXT_STATUS: Record<AppointmentStatus, AppointmentStatus[]> = {
+  SCHEDULED: ["CONFIRMED", "CHECKED_IN", "CANCELLED", "MISSED"],
+  CONFIRMED: ["CHECKED_IN", "CANCELLED", "MISSED"],
+  CHECKED_IN: ["IN_PROGRESS", "CANCELLED"],
+  IN_PROGRESS: ["COMPLETED"],
+  COMPLETED: [], CANCELLED: [], MISSED: [],
+};
+
+export async function setAppointmentStatus(actor: Actor, id: string, status: string) {
+  assertCan(actor.role, "schedule.write");
+  const to = parse(z.enum(["CONFIRMED", "CHECKED_IN", "IN_PROGRESS", "COMPLETED", "CANCELLED", "MISSED"], { error: "Unknown status" }), status) as AppointmentStatus;
+  const db = getDb();
+  const appt = await db.appointment.findFirst({ where: { id: parse(idSchema, id), deletedAt: null } });
+  if (!appt) throw new ValidationError("Appointment not found");
+  if (!NEXT_STATUS[appt.status].includes(to)) throw new ValidationError(`A visit that is ${appt.status.toLowerCase().replace("_", " ")} cannot become ${to.toLowerCase().replace("_", " ")}.`);
+  const moved = await db.appointment.updateMany({ where: { id: appt.id, status: appt.status }, data: { status: to } });
+  if (!moved.count) throw new ValidationError("This visit changed while you were looking at it. Refresh and try again.");
+  await audit(db, actor, "update", "appointment", appt.id, `status ${appt.status} to ${to}`, changes({ status: appt.status }, { status: to }));
+  return { status: UI_STATUS[to] };
+}

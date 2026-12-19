@@ -58,3 +58,28 @@ describe("audit log", () => {
     await expect(t.db.auditLog.deleteMany()).rejects.toThrow();
   });
 });
+
+describe("visit status flow", () => {
+  it("moves a visit forward one legal step at a time and refuses the rest", async () => {
+    const { setAppointmentStatus } = await import("./schedule");
+    const a = (await t.db.appointment.findMany({ where: { status: "SCHEDULED", deletedAt: null }, take: 1 }))[0];
+    expect((await setAppointmentStatus(t.front, a.id, "CONFIRMED")).status).toBe("confirmed");
+    await expect(setAppointmentStatus(t.front, a.id, "COMPLETED")).rejects.toBeInstanceOf(ValidationError);
+    await setAppointmentStatus(t.front, a.id, "CHECKED_IN");
+    await setAppointmentStatus(t.front, a.id, "IN_PROGRESS");
+    await setAppointmentStatus(t.front, a.id, "COMPLETED");
+    await expect(setAppointmentStatus(t.front, a.id, "CANCELLED")).rejects.toBeInstanceOf(ValidationError);
+    await expect(setAppointmentStatus(t.lab, a.id, "CONFIRMED")).rejects.toBeInstanceOf(ForbiddenError);
+  });
+});
+
+describe("recall list", () => {
+  it("lists open recalls most overdue first with days overdue on the practice calendar", async () => {
+    const { listRecalls } = await import("./recalls");
+    const rows = await listRecalls(t.front, now);
+    expect(rows.length).toBeGreaterThan(0);
+    const dates = rows.map((r) => r.dueDate);
+    expect([...dates].sort()).toEqual(dates);
+    for (const r of rows) expect(r.overdueDays).toBe(Math.max(0, Math.floor((Date.parse("2026-12-15") - Date.parse(r.dueDate)) / 864e5)));
+  });
+});
