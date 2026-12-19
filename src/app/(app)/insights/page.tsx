@@ -6,7 +6,7 @@ import { allMetrics, upcomingRisk } from "@/modules/insights/server";
 import { SUPPORTED_QUESTIONS } from "@/modules/insights/ask";
 import { MetricCard } from "@/modules/insights/MetricCard";
 import { AskBox } from "@/modules/insights/AskBox";
-import { Badge, Card, PageHeader } from "@/components/ui";
+import { Badge, Card, EmptyState, PageHeader } from "@/components/ui";
 import { formatDateTime } from "@/domain/time";
 import { getTimeZone } from "@/server/practice";
 
@@ -23,7 +23,7 @@ export default async function InsightsPage() {
       <div className="grid gap-4 md:grid-cols-2">{metrics.map((m) => <MetricCard key={m.id} m={m} />)}</div>
       <Card title="Visits most likely to be missed this week" aside={<Badge tone="info">Rules-based estimate</Badge>}>
         <p className="text-sm text-muted">Scores come from simple, visible rules (earlier missed visits, first visits, unconfirmed bookings). They are not a trained model and say nothing about any person beyond scheduling habits. Use them to decide who to call first.</p>
-        {risk.length === 0 ? <p className="mt-3 text-sm text-muted">No upcoming visits in the next seven days.</p> : (
+        {risk.length === 0 ? <div className="mt-3"><EmptyState>No upcoming visits in the next seven days.</EmptyState></div> : (
           <ul className="mt-3 divide-y divide-line">
             {risk.map((r) => (
               <li key={r.appointmentId} className="flex flex-wrap items-center justify-between gap-2 py-2.5">

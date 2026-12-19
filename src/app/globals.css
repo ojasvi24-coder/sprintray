@@ -61,3 +61,11 @@ a { text-underline-offset: 3px; }
 @keyframes check { to { stroke-dashoffset: 0; } }
 .check path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: check 420ms var(--ease) 80ms forwards; }
 @media print { header, nav, aside, [data-theme-toggle] { display: none !important; } body { background: #fff; color: #000; } }
+
+/* Page hero: one header treatment for every page, in both themes. */
+.hero { background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 9%, var(--surface)), var(--surface) 60%); box-shadow: var(--shadow-1); }
+.hero-orb { position: absolute; right: -40px; top: -60px; width: 220px; height: 220px; border-radius: 9999px; background: radial-gradient(circle, color-mix(in srgb, var(--primary) 28%, transparent), transparent 70%); animation: orb 9s ease-in-out infinite; pointer-events: none; }
+@keyframes orb { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-24px, 12px) scale(1.08); } }
+[data-theme="light"] .hero { background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 7%, #fff), #fff 65%); }
+[data-theme="light"] .hero-orb { background: radial-gradient(circle, color-mix(in srgb, var(--primary) 18%, transparent), transparent 70%); }
+[data-theme="light"] .glass { background: color-mix(in srgb, var(--surface) 88%, transparent); }

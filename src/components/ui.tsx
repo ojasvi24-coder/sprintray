@@ -32,19 +32,28 @@ export function Card({ title, aside, children, className = "" }: { title?: React
   );
 }
 
-export function PageHeader({ title, sub, children }: { title: string; sub?: string; children?: React.ReactNode }) {
+/** Page hero: glass panel over a soft moving glow, with optional stat chips. Same header on every page. */
+export function PageHeader({ title, sub, children, stats }: { title: string; sub?: string; children?: React.ReactNode; stats?: { label: string; value: React.ReactNode }[] }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3">
-      <div><h1 className="text-2xl sm:text-[32px] font-semibold leading-tight">{title}</h1>{sub && <p className="text-muted mt-1">{sub}</p>}</div>
-      {children}
-    </div>
+    <header className="hero page-in relative overflow-hidden rounded-lg border border-line px-4 py-4 sm:px-6 sm:py-5">
+      <span aria-hidden className="hero-orb" />
+      <div className="relative flex flex-wrap items-end justify-between gap-3">
+        <div><h1 className="text-2xl sm:text-[32px] font-semibold leading-tight">{title}</h1>{sub && <p className="text-muted mt-1 max-w-2xl">{sub}</p>}</div>
+        {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+      </div>
+      {stats && stats.length > 0 && (
+        <dl className="relative mt-3 flex flex-wrap gap-2">
+          {stats.map((x) => <div key={x.label} className="rounded-full border border-line bg-surface/70 px-3 py-1 text-sm"><dt className="inline text-muted">{x.label}: </dt><dd className="inline font-medium">{x.value}</dd></div>)}
+        </dl>
+      )}
+    </header>
   );
 }
 
 export function EmptyState({ children, href, action }: { children: React.ReactNode; href?: string; action?: string }) {
   return (
-    <div className="rounded-sm border border-dashed border-line px-4 py-6 text-center text-sm text-muted">
-      <svg aria-hidden viewBox="0 0 48 48" className="float mx-auto mb-2 size-10 text-line" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M24 8c-6-4-14-2-15 6-1 6 2 9 3 15 1 6 3 10 5 10 3 0 2-7 4-7s1 7 4 7c2 0 4-4 5-10 1-6 4-9 3-15-1-8-9-10-15-6z" /></svg>
+    <div className="glass rounded-md border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
+      <svg aria-hidden viewBox="0 0 48 48" className="float mx-auto mb-2 size-12 text-muted" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M24 8c-6-4-14-2-15 6-1 6 2 9 3 15 1 6 3 10 5 10 3 0 2-7 4-7s1 7 4 7c2 0 4-4 5-10 1-6 4-9 3-15-1-8-9-10-15-6z" /></svg>
       <p>{children}</p>
       {href && action && <Link href={href} className={`${btnSecondary} mt-3 text-fg`}>{action}</Link>}
     </div>

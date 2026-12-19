@@ -7,7 +7,8 @@ import { UPPER, LOWER, SURFACES, conditionTone, showTooth, toothName, toothKind,
 import { PROCEDURES, type Estimate } from "@/domain/procedures";
 import { usd, usdShort } from "@/domain/money";
 import { ToothShape } from "./ToothShape";
-import { RadiographViewer } from "@/modules/clinical/RadiographViewer";
+import dynamic from "next/dynamic";
+const RadiographViewer = dynamic(() => import("@/modules/clinical/RadiographViewer").then((m) => m.RadiographViewer), { ssr: false, loading: () => <div className="skeleton h-48" aria-hidden /> });
 import { acceptAction, declineAction, phaseAction, reconsiderAction, addConditionAction, planAction, removeConditionAction, removePlanAction } from "@/app/(app)/patients/[id]/actions";
 
 interface Cond { id: string; tooth: string; condition: string; surfaces?: string | null; note?: string | null }

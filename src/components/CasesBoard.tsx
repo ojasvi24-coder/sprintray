@@ -83,7 +83,7 @@ export function CasesBoard({ rows, tz, numbering }: { rows: Row[]; tz: string; n
                   {cheer === r.id && <span aria-hidden className="cheer">{Array.from({ length: 10 }, (_, i) => <i key={i} style={{ ["--i" as string]: i }} />)}</span>}
                 </li>
               ))}
-              {by(s).length === 0 && <li className="text-xs text-muted px-1 py-2">Empty</li>}
+              {by(s).length === 0 && <li className="rounded-sm border border-dashed border-line px-2 py-4 text-center text-xs text-muted">Nothing in this step</li>}
             </ul>
           </section>
         ))}

@@ -2,7 +2,7 @@ import { openCaseCounts, searchPatients } from "@/server/patients";
 import { requireActor } from "@/server/session";
 import Link from "next/link";
 import { PatientList } from "@/components/PatientList";
-import { btnPrimary } from "@/components/ui";
+import { btnPrimary, PageHeader } from "@/components/ui";
 import { can } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +14,7 @@ export default async function PatientsPage() {
   const year = new Date().getFullYear();
   return (
     <main className="mx-auto max-w-5xl p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-[32px] font-bold leading-tight">Patients</h1>{can(actor.role, "patient.demographics.write") && <Link href="/patients/new" className={btnPrimary}>New patient</Link>}</div>
+      <PageHeader title="Patients" sub="Synthetic patients only. Search by name, then open the chart.">{can(actor.role, "patient.demographics.write") && <Link href="/patients/new" className={btnPrimary}>New patient</Link>}</PageHeader>
       <p className="text-muted mt-1">Type to filter. Arrow keys and Enter open a chart.</p>
       <PatientList rows={rows.map((r) => ({ id: r.id, name: `${r.firstName} ${r.lastName}`, age: year - Number(r.birthDate.slice(0, 4)), openCases: openBy.get(r.id) ?? 0 }))} />
     </main>
