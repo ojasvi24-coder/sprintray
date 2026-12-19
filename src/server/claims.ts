@@ -8,6 +8,7 @@ import { getProcedure } from "@/domain/procedures";
 import { zonedParts } from "@/domain/time";
 import { audit, changes, created, type Actor } from "./audit";
 import { getDb, type Db } from "./db";
+import { postClaimCharges } from "./billing";
 import { getTimeZone } from "./practice";
 import { id as idSchema, parse, ValidationError } from "./validate";
 import type { ClaimStatus } from "@/generated/prisma/enums";
@@ -114,10 +115,13 @@ export async function submitClaim(actor: Actor, claimId: string) {
   assertOpen(claim);
   const stop = blocking(issues);
   if (stop.length) throw new ValidationError(`Claim Shield found ${stop.length} problem${stop.length > 1 ? "s" : ""}. Open the claim to fix them.`);
-  const r = await clearinghouse.submit({ claimId: claim.id, carrier: claim.carrier, lines, narrative: claim.narrative, attachments: attachments.map((a) => a.kind) });
-  const after = { status: (r.accepted ? "submitted" : "rejected") as ClaimStatus, submittedAt: new Date(), rejectReason: r.reason, payload: JSON.stringify({ mode: clearinghouse.mode, reference: r.reference }) };
+  // A self-pay "claim" is a bill to the patient. It never goes to a clearinghouse.
+  const selfPay = payerOf(claim.carrier) === "self_pay";
+  const r = selfPay ? { accepted: true, reason: null, reference: "SELF-PAY" } : await clearinghouse.submit({ claimId: claim.id, carrier: claim.carrier, lines, narrative: claim.narrative, attachments: attachments.map((a) => a.kind) });
+  const after = { status: (r.accepted ? "submitted" : "rejected") as ClaimStatus, submittedAt: new Date(), rejectReason: r.reason, payload: JSON.stringify({ mode: selfPay ? "self_pay" : clearinghouse.mode, reference: r.reference }) };
   await db.claim.update({ where: { id: claim.id }, data: after });
   if (r.accepted) { const tz = await getTimeZone(); await db.procedureHistory.createMany({ data: lines.map((l) => ({ patientId: claim.patientId, procedureCode: l.procedureCode, tooth: l.tooth, performedAt: dateOf(claim, tz) })) }); }
+  if (r.accepted) await postClaimCharges(actor, claim.id);
   await audit(db, actor, "update", "claim", claim.id, `submit ${clearinghouse.mode} ${r.reference} accepted=${r.accepted}`, changes(claim, after));
   return r;
 }

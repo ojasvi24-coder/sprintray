@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { attachAction, decideAppealAction, draftAppealAction, saveNarrativeAction, submitClaimAction, surfacesAction } from "@/app/(app)/claims/actions";
+import { attachAction, decideAppealAction, draftAppealAction, insurancePaymentAction, saveNarrativeAction, submitClaimAction, surfacesAction } from "@/app/(app)/claims/actions";
 import type { Issue } from "@/domain/claimRules";
 import { usd } from "@/domain/money";
 import { useAction } from "./useAction";
@@ -72,6 +72,17 @@ export function ClaimWorkspace(p: Props) {
       </div>
 
       <aside className="grid gap-5 content-start">
+        {p.canWrite && (p.status === "submitted" || p.status === "accepted") && (
+          <Card title="Post insurance payment">
+            <form action={(data) => run(async () => { const dollars = Number(String(data.get("amount") ?? "").replace(/[$,\s]/g, "")); return insurancePaymentAction({ claimId: p.id, amountCents: Number.isFinite(dollars) ? Math.round(dollars * 100) : NaN }); })} className="grid gap-2">
+              <label className="text-sm">Amount the carrier paid ($)<input name="amount" inputMode="decimal" required placeholder="0.00" className="mt-1 block w-full min-h-11 rounded-sm border border-line bg-raised px-3" /></label>
+              <button className={btnPrimary} disabled={pending}>Post payment and mark paid</button>
+              <p className="text-xs text-muted">Adds a credit to the patient ledger and moves the claim to Paid.</p>
+            </form>
+            {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
+          </Card>
+        )}
+        {p.status === "paid" && <Card title="Payment"><p className="text-sm"><Badge tone="ok">Paid</Badge> <span className="text-muted">Posted to the patient ledger.</span></p></Card>}
         <Card title="Claim Shield">
           {!open && <p className="text-sm"><Badge tone="info">Sent</Badge>{p.reference && <span className="ml-2 text-muted">Reference {p.reference} (demo clearinghouse)</span>}</p>}
           {open && p.issues.length === 0 && <p className="text-sm"><Badge tone="ok">No problems found</Badge></p>}

@@ -12,3 +12,7 @@ export async function surfacesAction(id: string, lineId: string, surfaces: strin
 export async function submitClaimAction(id: string) { return runAction(async (a) => { await submitClaim(a, id); done(); }); }
 export async function draftAppealAction(id: string) { return runAction(async (a) => { await draftAppeal(a, id); done(); }); }
 export async function decideAppealAction(actionId: string, accept: boolean) { return runAction(async (a) => { await decideAppeal(a, actionId, accept); done(); }); }
+
+export async function insurancePaymentAction(input: unknown) {
+  return runAction(async (a) => { const { postInsurancePayment } = await import("@/server/billing"); await postInsurancePayment(a, input); done(); revalidatePath("/insights"); });
+}

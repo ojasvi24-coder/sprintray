@@ -16,3 +16,7 @@ export async function updateDemographicsAction(patientId: string, input: unknown
 export async function signSoapAction(input: unknown) {
   return runAction(async (a) => { const { signSoapNote } = await import("@/modules/clinical/server"); const r = await signSoapNote(a, input); revalidatePath("/patients", "layout"); return r; });
 }
+
+export async function recordPaymentAction(input: unknown) {
+  return runAction(async (a) => { const { recordPayment } = await import("@/server/billing"); await recordPayment(a, input); revalidatePath("/patients", "layout"); revalidatePath("/insights"); });
+}
