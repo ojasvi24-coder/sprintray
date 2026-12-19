@@ -9,7 +9,7 @@ export function ResetDemo() {
   async function go() {
     setPhase("busy"); setErr(null);
     const res = await fetch("/api/v1/demo/reset", { method: "POST" });
-    if (res.ok) { window.location.assign("/login"); return; }
+    if (res.ok) { window.location.href = "/login"; return; }
     setErr(((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? "The reset did not finish.");
     setPhase("idle");
   }
