@@ -36,7 +36,9 @@ test("dentist views a radiograph, measures it, builds a plan with an estimate, a
   await page.screenshot({ path: "docs/screenshots/radiograph-viewer.png" });
 
   // Treatment plan with an insurance estimate.
-  await page.getByRole("button", { name: /^Tooth 14,/ }).click();
+  await page.getByRole("button", { name: /^Tooth 5,/ }).click(); // FDI 14 is Universal 5
+  await page.getByRole("button", { name: "FDI" }).click();
+  await page.getByRole("button", { name: /^Tooth 14,/  }).click();
   await page.locator("#code").selectOption("SR-401");
   await page.getByRole("button", { name: /^Plan crown, ceramic on 14/ }).click();
   await expect(page.getByText(/plan pays about/).first()).toBeVisible();
@@ -49,6 +51,8 @@ test("dentist views a radiograph, measures it, builds a plan with an estimate, a
   await expect(soap.getByLabel("subjective")).toHaveValue(/sensitivity to cold/);
   await expect(soap.getByLabel("assessment")).toHaveValue(""); // the draft wrote no assessment
   await expect(soap.getByText(/SR-401 Crown, ceramic/)).toBeVisible();
+  await soap.getByRole("button", { name: "Sign and save note" }).click(); // empty assessment: refused
+  await expect(soap.getByRole("alert")).toContainText("Assessment");
   await soap.getByLabel("assessment").fill("Fractured cusp, tooth 14, per clinician.");
   await page.screenshot({ path: "docs/screenshots/soap-draft.png", fullPage: true });
   await soap.getByRole("button", { name: "Sign and save note" }).click();

@@ -1,20 +1,26 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { UPPER, LOWER, conditionTone, toothName, CONDITION_CHOICES, type ConditionTone } from "@/domain/teeth";
+import { useState, useSyncExternalStore, useTransition } from "react";
+import { UPPER, LOWER, SURFACES, conditionTone, showTooth, toothName, CONDITION_CHOICES, type ConditionTone, type Numbering } from "@/domain/teeth";
 import { PROCEDURES, type Estimate } from "@/domain/procedures";
 import { usd } from "@/domain/money";
 import { RadiographViewer } from "@/modules/clinical/RadiographViewer";
 import { acceptAction, addConditionAction, planAction, removeConditionAction, removePlanAction } from "@/app/(app)/patients/[id]/actions";
 
-interface Cond { id: string; tooth: string; condition: string }
+interface Cond { id: string; tooth: string; condition: string; surfaces?: string | null; note?: string | null }
 interface PlanItem { id: string; tooth: string | null; procedureCode: string; label: string; status: string; feeCents: number; estimate: Estimate | null }
 interface CaseRow { id: string; indication: string; state: string }
 interface Props {
   patientId: string; conditions: Cond[]; plan: PlanItem[]; cases: CaseRow[]; canWrite: boolean; showMoney: boolean;
   pano: string | null; gaps?: string[]; history: string[]; policy: { carrier: string; annualMax: number; usedYtd: number } | null;
 }
+
+const NUMBERING_KEY = "sp_numbering";
+const numberingListeners = new Set<() => void>();
+const subscribeNumbering = (cb: () => void) => { numberingListeners.add(cb); return () => { numberingListeners.delete(cb); }; };
+const readNumbering = (): Numbering => (typeof localStorage !== "undefined" && localStorage.getItem(NUMBERING_KEY) === "fdi" ? "fdi" : "universal");
+const setNumbering = (m: Numbering) => { localStorage.setItem(NUMBERING_KEY, m); numberingListeners.forEach((f) => f()); };
 
 const TONE: Record<ConditionTone, string> = { ok: "border-done text-done", warn: "border-warn text-warn", error: "border-danger text-danger", info: "border-progress text-progress", muted: "border-line text-muted" };
 
@@ -25,6 +31,10 @@ export function ChartWorkspace(p: Props) {
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const [code, setCode] = useState("SR-401");
+  const mode = useSyncExternalStore(subscribeNumbering, readNumbering, () => "universal" as Numbering);
+  const [surf, setSurf] = useState<string[]>([]);
+  const [note, setNote] = useState("");
+  const n = (t: string) => showTooth(t, mode);
 
   const byTooth = new Map<string, Cond[]>();
   for (const c of p.conditions) byTooth.set(c.tooth, [...(byTooth.get(c.tooth) ?? []), c]);
@@ -51,11 +61,11 @@ export function ChartWorkspace(p: Props) {
     const missing = cs.some((c) => c.condition.toLowerCase().includes("missing"));
     return (
       <button
-        onClick={() => setSel(t)} aria-pressed={sel === t} aria-label={`Tooth ${t}, ${toothName(t)}${cs.length ? ": " + cs.map((c) => c.condition).join(", ") : ""}${plannedTeeth.has(t) ? ", treatment planned" : ""}`}
+        onClick={() => setSel(t)} aria-pressed={sel === t} aria-label={`Tooth ${n(t)}, ${toothName(t)}${cs.length ? ": " + cs.map((c) => c.condition).join(", ") : ""}${plannedTeeth.has(t) ? ", treatment planned" : ""}`}
         className={`relative min-h-11 min-w-9 flex-1 rounded-sm border-2 text-xs flex flex-col items-center justify-end pb-1 transition-colors duration-150 ${sel === t ? "bg-overlay border-link" : `bg-raised ${cs.length ? TONE[tone] : "border-line text-muted"}`} ${missing ? "border-dashed !bg-surface !text-muted" : ""}`}
       >
         {plannedTeeth.has(t) && <span aria-hidden className="absolute top-1 size-2 rounded-full bg-warn" />}
-        <span className="font-medium">{t}</span>
+        <span className="font-medium">{n(t)}</span>
       </button>
     );
   };
@@ -64,7 +74,10 @@ export function ChartWorkspace(p: Props) {
     <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
       <section aria-label="Odontogram" className="rounded-md border border-line bg-surface p-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-medium">Chart <span className="text-muted font-normal text-sm">· FDI notation · tap a tooth</span></h2>
+          <h2 className="font-medium">Chart <span className="text-muted font-normal text-sm">· {mode === "universal" ? "Universal" : "FDI"} numbering · tap a tooth</span></h2>
+          <div role="group" aria-label="Tooth numbering" className="flex rounded-sm border border-line text-xs">
+            {(["universal", "fdi"] as const).map((m) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => setNumbering(m)} className={`min-h-9 px-3 ${mode === m ? "bg-overlay font-medium" : "text-muted"}`}>{m === "universal" ? "Universal" : "FDI"}</button>)}
+          </div>
           <ul className="hidden sm:flex gap-3 text-xs text-muted" aria-label="Legend">
             <li><span className="text-danger">●</span> Caries/fracture</li><li><span className="text-progress">●</span> Crown/implant</li><li><span className="text-done">●</span> Restored</li><li><span className="text-warn">●</span> Planned</li>
           </ul>
@@ -80,21 +93,28 @@ export function ChartWorkspace(p: Props) {
           {!sel && <p className="text-muted">Select a tooth to record a finding or plan treatment.</p>}
           {sel && (
             <div>
-              <p className="font-medium">Tooth {sel} <span className="text-muted font-normal">· {toothName(sel)}</span></p>
+              <p className="font-medium">Tooth {n(sel)} <span className="text-muted font-normal">· {toothName(sel)}</span></p>
               <ul className="mt-1 text-sm">
                 {selConds.length === 0 && <li className="text-muted">No findings recorded.</li>}
                 {selConds.map((c) => (
                   <li key={c.id} className="flex items-center justify-between gap-2 min-h-9">
-                    <span>{c.condition}</span>
-                    {p.canWrite && <button className="text-link underline text-sm min-h-9 px-2" onClick={() => act(() => removeConditionAction(c.id), `Removed "${c.condition}" from ${sel}`, async () => addConditionAction(p.patientId, sel, c.condition))}>Remove</button>}
+                    <span>{c.condition}{c.surfaces ? <span className="text-muted"> · {c.surfaces}</span> : null}{c.note ? <span className="block text-xs text-muted">{c.note}</span> : null}</span>
+                    {p.canWrite && <button className="text-link underline text-sm min-h-9 px-2" onClick={() => act(() => removeConditionAction(c.id), `Removed "${c.condition}" from ${n(sel)}`, async () => addConditionAction(p.patientId, sel, c.condition, { surfaces: c.surfaces ?? undefined, note: c.note ?? undefined }))}>Remove</button>}
                   </li>
                 ))}
               </ul>
               {p.canWrite ? (
                 <>
+                  <fieldset className="mt-2 flex flex-wrap items-center gap-3">
+                    <legend className="text-xs text-muted">Surfaces (optional)</legend>
+                    {SURFACES.map((x) => (
+                      <label key={x} className="flex min-h-9 items-center gap-1 text-sm"><input type="checkbox" checked={surf.includes(x)} onChange={(e) => setSurf((v) => (e.target.checked ? [...v, x] : v.filter((y) => y !== x)))} />{x}</label>
+                    ))}
+                  </fieldset>
+                  <label className="mt-1 block text-sm">Note on the finding (optional)<input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} className="mt-1 block w-full min-h-11 rounded-sm border border-line bg-raised px-3" /></label>
                   <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Record finding">
                     {CONDITION_CHOICES.map((c) => (
-                      <button key={c} disabled={pending} onClick={() => act(() => addConditionAction(p.patientId, sel, c), `Recorded ${c} on ${sel}`, async (r: { id: string }) => removeConditionAction(r.id))}
+                      <button key={c} disabled={pending} onClick={() => act(async () => { const r = await addConditionAction(p.patientId, sel, c, { surfaces: surf.join(""), note }); if (r.ok) { setSurf([]); setNote(""); } return r; }, `Recorded ${c} on ${n(sel)}`, async (r: { id: string }) => removeConditionAction(r.id))}
                         className="min-h-11 px-3 rounded-sm bg-overlay text-sm transition-colors duration-150 hover:bg-line disabled:opacity-50">{c}</button>
                     ))}
                   </div>
@@ -104,7 +124,7 @@ export function ChartWorkspace(p: Props) {
                       {PROCEDURES.map((c) => <option key={c.code} value={c.code}>{c.code} {c.label}</option>)}
                     </select>
                     <button disabled={pending} onClick={() => act(() => planAction(p.patientId, needsTooth ? sel : null, code), `Added ${code} to the plan`, async (r: { id: string }) => removePlanAction(r.id))}
-                      className="min-h-11 px-4 rounded-sm bg-primary text-white text-sm font-medium transition-opacity duration-150 hover:opacity-90 disabled:opacity-50">Plan {selCode.label.toLowerCase()}{needsTooth ? ` on ${sel}` : ""}</button>
+                      className="min-h-11 px-4 rounded-sm bg-primary text-white text-sm font-medium transition-opacity duration-150 hover:opacity-90 disabled:opacity-50">Plan {selCode.label.toLowerCase()}{needsTooth ? ` on ${n(sel)}` : ""}</button>
                   </div>
                 </>
               ) : <p className="text-sm text-muted mt-2">Read only for your role.</p>}
@@ -127,7 +147,7 @@ export function ChartWorkspace(p: Props) {
           <ul className="mt-2 divide-y divide-line">
             {p.plan.map((i) => (
               <li key={i.id} className="py-3">
-                <div className="flex justify-between gap-2"><span className="font-medium">{i.procedureCode} {i.label}{i.tooth ? ` · ${i.tooth}` : ""}</span><span className="text-xs uppercase text-muted">{i.status.replace("_", " ")}</span></div>
+                <div className="flex justify-between gap-2"><span className="font-medium">{i.procedureCode} {i.label}{i.tooth ? ` · ${n(i.tooth)}` : ""}</span><span className="text-xs uppercase text-muted">{i.status.replace("_", " ")}</span></div>
                 {p.showMoney && i.estimate && (
                   <details className="text-sm mt-1">
                     <summary className="cursor-pointer min-h-9 flex items-center text-muted">Fee {usd(i.feeCents)} · plan pays about {usd(i.estimate.insuranceCents)} · patient {usd(i.estimate.patientCents)}</summary>

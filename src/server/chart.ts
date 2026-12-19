@@ -3,7 +3,7 @@ import { assertCan, can } from "@/lib/permissions";
 import { PROCEDURES, estimate, getProcedure, type ProcedureCode } from "@/domain/procedures";
 import { estimatePlan, type Benefits } from "@/domain/estimate";
 import { KIT_FOR_INDICATION, MATERIAL_FOR_INDICATION } from "@/domain/config";
-import { CONDITION_CHOICES, isTooth } from "@/domain/teeth";
+import { CONDITION_CHOICES, isTooth, normalizeSurfaces } from "@/domain/teeth";
 import { zonedParts } from "@/domain/time";
 import { fixtureForIndication, fixtureKey } from "@/lib/mesh-fixtures";
 import { audit, created, removed, changes, type Actor } from "./audit";
@@ -41,9 +41,9 @@ export async function getChart(actor: Actor, patientId: string) {
   return { patient: { ...patient, syntheaId: undefined }, conditions, plan, cases: patientCases.map((c) => ({ ...c, indication: c.type })), pano: patient.imagingAsset, verification, gaps };
 }
 
-export async function addCondition(actor: Actor, patientId: string, toothNo: string, condition: string) {
+export async function addCondition(actor: Actor, patientId: string, toothNo: string, condition: string, detail: { surfaces?: string; note?: string } = {}) {
   assertCan(actor.role, "clinical.write");
-  const data = { patientId: parse(idSchema, patientId), tooth: parse(tooth, toothNo), kind: "existing", condition: parse(z.enum(CONDITION_CHOICES, { error: "Unknown condition" }), condition), recordedAt: new Date() };
+  const data = { patientId: parse(idSchema, patientId), tooth: parse(tooth, toothNo), kind: "existing", condition: parse(z.enum(CONDITION_CHOICES, { error: "Unknown condition" }), condition), surfaces: normalizeSurfaces(parse(z.string().regex(/^[MODBLmodbl]*$/, "Surfaces are M, O, D, B or L.").optional(), detail.surfaces)), note: parse(z.string().trim().max(500).optional(), detail.note) || null, recordedAt: new Date() };
   const db = getDb();
   const row = await db.toothCondition.create({ data });
   await audit(db, actor, "create", "tooth_condition", row.id, `patient=${data.patientId}`, created(data));

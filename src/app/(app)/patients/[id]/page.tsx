@@ -34,9 +34,20 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
         <h1 className="text-[32px] font-bold leading-tight">{p.firstName} {p.lastName}</h1>
         <p className="text-muted">{age} y · {p.sex === "F" ? "Female" : p.sex === "M" ? "Male" : p.sex}{policy ? ` · ${policy.carrier}` : ""}</p>
       </div>
-      {can(actor.role, "patient.demographics.write") && <DemographicsForm patientId={id} firstName={p.firstName} lastName={p.lastName} city={p.city} state={p.state} />}
-      {allergies.length > 0 && (
-        <p role="alert" className="mt-3 rounded-sm border border-danger px-3 py-2 text-sm"><strong className="text-danger">Allergies:</strong> {allergies.map((a) => a.label).join(", ")}</p>
+      {can(actor.role, "patient.demographics.write") && <DemographicsForm patientId={id} firstName={p.firstName} lastName={p.lastName} city={p.city} state={p.state} phone={p.phone} email={p.email} address1={p.address1} postalCode={p.postalCode} guardianName={p.guardianName} guardianPhone={p.guardianPhone} />}
+      {(p.phone || p.email || p.address1 || p.guardianName) && (
+        <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted">
+          {p.phone && <div className="flex gap-1"><dt>Phone</dt><dd className="text-fg">{p.phone}</dd></div>}
+          {p.email && <div className="flex gap-1"><dt>Email</dt><dd className="text-fg">{p.email}</dd></div>}
+          {p.address1 && <div className="flex gap-1"><dt>Address</dt><dd className="text-fg">{[p.address1, p.city, p.state, p.postalCode].filter(Boolean).join(", ")}</dd></div>}
+          {p.guardianName && <div className="flex gap-1"><dt>Guardian</dt><dd className="text-fg">{p.guardianName}{p.guardianPhone ? `, ${p.guardianPhone}` : ""}</dd></div>}
+        </dl>
+      )}
+      {(allergies.length > 0 || other.length > 0) && (
+        <div role="alert" aria-label="Medical alerts" className="mt-3 rounded-sm border border-danger bg-danger/10 px-3 py-2 text-sm">
+          {allergies.length > 0 && <p><strong className="text-danger">Allergies:</strong> {allergies.map((a) => a.label).join(", ")}</p>}
+          {other.length > 0 && <p className={allergies.length ? "mt-1" : ""}><strong className="text-warn">Medical history:</strong> {other.map((m) => m.label).join(", ")}</p>}
+        </div>
       )}
       {detail && detail.medical === undefined && <p className="mt-3 text-sm text-muted">{detail.insurance === undefined ? "Medical history and insurance are hidden for your role." : "Medical history is hidden for your role."}</p>}
       {chart.verification && (
@@ -49,7 +60,7 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
         </div>
       )}
       <ChartWorkspace
-        patientId={id} conditions={chart.conditions.map((c) => ({ id: c.id, tooth: c.tooth, condition: c.condition }))}
+        patientId={id} conditions={chart.conditions.map((c) => ({ id: c.id, tooth: c.tooth, condition: c.condition, surfaces: c.surfaces, note: c.note }))}
         plan={chart.plan.map((i) => ({ id: i.id, tooth: i.tooth, procedureCode: i.procedureCode, label: i.label, status: i.status, feeCents: i.feeCents, estimate: i.estimate }))}
         cases={chart.cases.map((c) => ({ id: c.id, indication: c.indication, state: c.state }))}
         canWrite={can(actor.role, "clinical.write")} showMoney={can(actor.role, "patient.insurance.read")}

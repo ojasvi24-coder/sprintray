@@ -34,3 +34,16 @@ describe("patient records", () => {
     await expect(listAudit(t.dentist)).rejects.toBeInstanceOf(ForbiddenError);
   });
 });
+
+describe("contact details", () => {
+  it("saves phone, email, address and guardian on a new patient and rejects bad ones", async () => {
+    const { createPatient } = await import("./patients");
+    const { freshDb } = await import("../../test/db");
+    const t = await freshDb(new Date("2026-12-15T15:00:00Z"));
+    const ok = await createPatient(t.front, { firstName: "Contact", lastName: "Fictional", birthDate: "2015-04-01", sex: "F", phone: "(555) 010-0199", email: "guardian@example.test", address1: "1 Maple St", guardianName: "Pat Fictional", guardianPhone: "555 010 0100" });
+    const row = await t.db.patient.findUniqueOrThrow({ where: { id: ok.id } });
+    expect(row).toMatchObject({ phone: "(555) 010-0199", email: "guardian@example.test", guardianName: "Pat Fictional" });
+    await expect(createPatient(t.front, { firstName: "Bad", lastName: "Phone", birthDate: "2000-01-01", sex: "F", phone: "call me" })).rejects.toThrow(/digits/);
+    await expect(createPatient(t.front, { firstName: "Bad", lastName: "Email", birthDate: "2000-01-01", sex: "F", email: "nope" })).rejects.toThrow(/email/i);
+  });
+});

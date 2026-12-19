@@ -100,6 +100,12 @@ model Patient {
   sex            String
   city           String?
   state          String?
+  phone          String?
+  email          String?
+  address1       String?
+  postalCode     String?
+  guardianName   String?
+  guardianPhone  String?
   syntheaId      String?
   imagingAssetId String?
   imagingAsset   ImagingAsset?     @relation(fields: [imagingAssetId], references: [id])
@@ -189,6 +195,8 @@ model ToothCondition {
   tooth      String
   kind       String // existing | planned
   condition  String
+  surfaces   String? // any of M O D B L, in that order
+  note       String?
   recordedAt DateTime  @db.Timestamptz(3)
   deletedAt  DateTime? @db.Timestamptz(3)
 

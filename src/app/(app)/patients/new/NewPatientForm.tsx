@@ -20,6 +20,15 @@ export function NewPatientForm() {
         <label className="block text-sm">City<input name="city" maxLength={60} className={field} /></label>
         <label className="block text-sm">State<input name="state" maxLength={30} className={field} /></label>
       </div>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="block text-sm">Phone<input name="phone" type="tel" maxLength={30} autoComplete="off" className={field} /></label>
+        <label className="block text-sm">Email<input name="email" type="email" maxLength={120} autoComplete="off" className={field} /></label>
+      </div>
+      <label className="block text-sm">Street address<input name="address1" maxLength={120} autoComplete="off" className={field} /></label>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="block text-sm">Guardian name (for a minor)<input name="guardianName" maxLength={80} autoComplete="off" className={field} /></label>
+        <label className="block text-sm">Guardian phone<input name="guardianPhone" type="tel" maxLength={30} autoComplete="off" className={field} /></label>
+      </div>
       {s.error && <p role="alert" className="text-sm text-danger">{s.error}</p>}
       <button disabled={pending} className={btnPrimary}>{pending ? "Saving..." : "Add patient"}</button>
     </form>

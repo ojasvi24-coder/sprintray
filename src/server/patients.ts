@@ -45,17 +45,28 @@ export async function getClinicalNotes(actor: Actor, patientId: string) {
   return rows;
 }
 
+const phoneField = z.string().trim().max(30).regex(/^[0-9+().\-\s]*$/, "Use digits, spaces and + ( ) - only.").nullable().optional();
+const contact = {
+  phone: phoneField,
+  email: z.string().trim().max(120).refine((v) => v === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), "Enter a valid email.").nullable().optional(),
+  address1: z.string().trim().max(120).nullable().optional(),
+  postalCode: z.string().trim().max(12).nullable().optional(),
+  guardianName: z.string().trim().max(80).nullable().optional(),
+  guardianPhone: phoneField,
+};
 const demographics = z.object({
   firstName: z.string().trim().min(1).max(80).optional(),
   lastName: z.string().trim().min(1).max(80).optional(),
   city: z.string().trim().max(80).nullable().optional(),
   state: z.string().trim().max(80).nullable().optional(),
+  ...contact,
 }).strict();
 
 /** Demographics only. There is no screen for this yet; the permission and audit path exist and are tested. */
 export async function updatePatient(actor: Actor, patientId: string, input: unknown) {
   assertCan(actor.role, "patient.demographics.write");
-  const data = parse(demographics, input);
+  const parsed = parse(demographics, input);
+  const data = Object.fromEntries(Object.entries(parsed).map(([k, v]) => [k, typeof v === "string" && v === "" && !["firstName", "lastName"].includes(k) ? null : v]));
   const db = getDb();
   const before = await db.patient.findFirst({ where: { id: parse(idSchema, patientId), ...live } });
   if (!before) throw new ValidationError("Patient not found");
@@ -71,6 +82,7 @@ const newPatient = z.object({
   sex: z.enum(["F", "M", "O"], { error: "Choose one." }),
   city: z.string().trim().max(60).optional(),
   state: z.string().trim().max(30).optional(),
+  phone: phoneField, email: contact.email, address1: contact.address1, postalCode: contact.postalCode, guardianName: contact.guardianName, guardianPhone: phoneField,
 });
 
 export async function createPatient(actor: Actor, raw: unknown) {
@@ -80,7 +92,7 @@ export async function createPatient(actor: Actor, raw: unknown) {
   const practice = await db.practice.findFirstOrThrow({ select: { id: true } });
   const dupe = await db.patient.findFirst({ where: { ...live, firstName: { equals: input.firstName, mode: "insensitive" }, lastName: { equals: input.lastName, mode: "insensitive" }, birthDate: input.birthDate }, select: { id: true } });
   if (dupe) throw new ValidationError("A patient with that name and birth date already exists.");
-  const row = await db.patient.create({ data: { practiceId: practice.id, ...input, city: input.city || null, state: input.state || null } });
+  const row = await db.patient.create({ data: { practiceId: practice.id, ...input, city: input.city || null, state: input.state || null, phone: input.phone || null, email: input.email || null, address1: input.address1 || null, postalCode: input.postalCode || null, guardianName: input.guardianName || null, guardianPhone: input.guardianPhone || null } });
   await audit(db, actor, "create", "patient", row.id, undefined, created({ firstName: input.firstName, lastName: input.lastName }));
   return { id: row.id };
 }
