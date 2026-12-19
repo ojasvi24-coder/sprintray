@@ -122,6 +122,7 @@ model Patient {
   history        ProcedureHistory[]
   notes          ClinicalNote[]
   recalls        Recall[]
+  perio          PerioReading[]
 
   @@index([lastName, firstName])
 }
@@ -520,4 +521,16 @@ model Invitation {
 
   @@index([practiceId])
   @@index([email])
+}
+
+model PerioReading {
+  id         String   @id @default(cuid())
+  patientId  String
+  patient    Patient  @relation(fields: [patientId], references: [id])
+  tooth      String
+  depths     String // six probing depths in mm, comma separated: DB B MB DL L ML
+  bleeding   Int      @default(0) // sites that bled, 0 to 6
+  recordedAt DateTime @db.Timestamptz(3)
+
+  @@index([patientId])
 }

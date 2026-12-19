@@ -46,7 +46,7 @@ export const SCOPE: Record<string, (practiceId: string) => Where> = {
   User: direct, Provider: direct, Operatory: direct, Patient: direct, Appointment: direct, Case: direct,
   PrintJob: direct, ResinLot: direct, ResinTank: direct, AiAction: direct, AuditLog: direct, Event: direct, Invitation: direct,
   InsurancePolicy: viaPatient, MedicalItem: viaPatient, ToothCondition: viaPatient, TreatmentItem: viaPatient, Claim: viaPatient,
-  LedgerEntry: viaPatient, BenefitSnapshot: viaPatient, ProcedureHistory: viaPatient, ClinicalNote: viaPatient, Recall: viaPatient,
+  LedgerEntry: viaPatient, BenefitSnapshot: viaPatient, ProcedureHistory: viaPatient, ClinicalNote: viaPatient, Recall: viaPatient, PerioReading: viaPatient,
   CaseEvent: viaCase, MaterialUse: viaCase, ClaimLine: viaClaim, ClaimAttachment: viaClaim,
   ImagingAsset: (p) => ({ OR: [{ practiceId: null }, { practiceId: p }] }), // sample images are shared
   Practice: (p) => ({ id: p }),

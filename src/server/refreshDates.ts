@@ -6,7 +6,7 @@ import type { Db } from "./db";
 const TIMESTAMPS: Record<string, string[]> = {
   Appointment: ["startsAt", "endsAt"], Case: ["dueAt", "createdAt"], CaseEvent: ["at"], PrintJob: ["estStart", "estReady"], MaterialUse: ["at"],
   Claim: ["createdAt", "submittedAt"], ClaimAttachment: ["at"], LedgerEntry: ["at"], BenefitSnapshot: ["verifiedAt"],
-  ClinicalNote: ["createdAt", "signedAt"], ToothCondition: ["recordedAt"], AiAction: ["at", "decidedAt"],
+  ClinicalNote: ["createdAt", "signedAt"], ToothCondition: ["recordedAt"], PerioReading: ["recordedAt"], AiAction: ["at", "decidedAt"],
 };
 const DAYS: Record<string, string[]> = { Claim: ["dateOfService"], ProcedureHistory: ["performedAt"], Recall: ["dueDate"], ResinLot: ["expires"] };
 const QUARANTINE = 20_000; // days; see below

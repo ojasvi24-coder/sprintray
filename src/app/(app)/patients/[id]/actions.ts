@@ -24,3 +24,7 @@ export async function recordPaymentAction(input: unknown) {
 export async function declineAction(itemId: string) { return runAction(async (a) => { await declinePlanItem(a, itemId); }); }
 export async function reconsiderAction(itemId: string) { return runAction(async (a) => { await reconsiderPlanItem(a, itemId); }); }
 export async function phaseAction(itemId: string, phase: number) { return runAction(async (a) => { await setPlanPhase(a, itemId, phase); }); }
+
+export async function savePerioAction(input: unknown) {
+  return runAction(async (a) => { const { savePerio } = await import("@/server/perio"); const r = await savePerio(a, input); revalidatePath(`/patients/${(input as { patientId: string }).patientId}`); return r; });
+}
