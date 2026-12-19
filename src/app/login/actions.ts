@@ -4,6 +4,10 @@ import { AuthError } from "next-auth";
 import { z } from "zod";
 import { signIn, signOut } from "@/auth";
 import { DEMO_PASSWORD, DEMO_USERS, demoMode } from "@/lib/demo";
+import { resolveSwitch } from "@/server/demoAccounts";
+import { getActor } from "@/server/session";
+import { runWithPractice } from "@/server/tenancy";
+import { ValidationError } from "@/server/validate";
 
 const demoKey = z.enum(DEMO_USERS.map((u) => u.key) as [string, ...string[]]);
 
@@ -25,6 +29,23 @@ export async function signInAs(formData: FormData) {
   if (!demoMode() || !key.success) redirect("/login");
   const u = DEMO_USERS.find((x) => x.key === key.data)!;
   await enter(u.email, DEMO_PASSWORD, u.homePath);
+}
+
+/** Demo only: switch to a provider or role of the practice you are signed in to. Works for practices created in setup. */
+export async function switchRole(formData: FormData) {
+  const key = String(formData.get("option") ?? "");
+  const actor = await getActor();
+  if (!demoMode() || !actor) redirect("/login");
+  let target: { email: string; homePath: string };
+  try { target = await resolveForActor(actor.id, key); }
+  catch (e) { if (e instanceof ValidationError) redirect(`/login?error=switch`); throw e; }
+  await enter(target.email, DEMO_PASSWORD, target.homePath);
+}
+
+async function resolveForActor(userId: string, key: string) {
+  const { getDb } = await import("@/server/db");
+  const me = await getDb().user.findUniqueOrThrow({ where: { id: userId }, select: { practiceId: true } });
+  return runWithPractice(me.practiceId, () => resolveSwitch(me.practiceId, key));
 }
 
 export async function logout() { await signOut({ redirectTo: "/login" }); }

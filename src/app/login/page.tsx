@@ -9,7 +9,7 @@ const ROLE_COPY: Record<Role, string> = {
   DENTIST: "Chairside view: chart, plan, approve.", HYGIENIST: "Chart, notes and hygiene visits.", FRONT_DESK: "Schedule, check-in, same-day risk.",
   LAB_TECH: "Print queue, wash, cure, QC.", ADMIN: "Billing, claims, audit log.",
 };
-const ERRORS: Record<string, string> = { timeout: "You were signed out after a period of inactivity.", credentials: "That email and password do not match." };
+const ERRORS: Record<string, string> = { timeout: "You were signed out after a period of inactivity.", credentials: "That email and password do not match.", switch: "That role could not be opened. Sign in with email, or pick another." };
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const error = ERRORS[(await searchParams).error ?? ""];

@@ -5,12 +5,12 @@ import { BarChart3, Bell, CalendarDays, Sparkles, ChevronsLeft, ChevronsRight, C
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { logout, signInAs } from "@/app/login/actions";
+import { logout, switchRole } from "@/app/login/actions";
 import { CommandPalette } from "@/components/CommandPalette";
 import { Shortcuts } from "@/components/Shortcuts";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { NAV_GROUPS, type NavItem } from "@/domain/nav";
-import { DEMO_USERS } from "@/lib/demo";
+import type { SwitchOption } from "@/server/demoAccounts";
 import { CopilotPanel } from "@/modules/ai/CopilotPanel";
 import { roleLabel, type Role } from "@/lib/permissions";
 import { PageTransition } from "./PageTransition";
@@ -54,7 +54,7 @@ function Notifications() {
   );
 }
 
-function UserMenu({ name, role, demo }: { name: string; role: Role; demo: boolean }) {
+function UserMenu({ name, role, demo, options }: { name: string; role: Role; demo: boolean; options: SwitchOption[] }) {
   const item = "w-full min-h-11 px-3 text-left text-sm rounded-sm outline-none data-[highlighted]:bg-overlay cursor-pointer flex flex-col justify-center";
   const initials = name.replace(/^Dr\.\s*/, "").split(/[\s,]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("");
   return (
@@ -69,10 +69,10 @@ function UserMenu({ name, role, demo }: { name: string; role: Role; demo: boolea
           <Dropdown.Separator className="my-1 h-px bg-line" />
           <Dropdown.Item asChild><button className={`${item} sm:hidden`} onClick={() => document.querySelector<HTMLButtonElement>("[data-theme-toggle]")?.click()}>Switch light or dark theme</button></Dropdown.Item>
           {demo && <p className="px-3 pt-1 text-xs text-muted">Demo mode: switch role</p>}
-          {demo && DEMO_USERS.map((u) => (
-            <form key={u.key} action={signInAs}>
-              <input type="hidden" name="user" value={u.key} />
-              <Dropdown.Item asChild><button className={item}>{roleLabel(u.role)}<span className="block text-xs text-muted">{u.name}</span></button></Dropdown.Item>
+          {demo && options.map((u) => (
+            <form key={u.key} action={switchRole}>
+              <input type="hidden" name="option" value={u.key} />
+              <Dropdown.Item asChild><button className={item}>{u.label}<span className="block text-xs text-muted">{u.name}</span></button></Dropdown.Item>
             </form>
           ))}
           {demo && <Dropdown.Separator className="my-1 h-px bg-line" />}
@@ -116,7 +116,7 @@ function NavLinks({ nav, collapsed, onNavigate }: { nav: NavItem[]; collapsed: b
   );
 }
 
-export function AppShell(props: { name: string; role: Role; homePath: string; theme: "dark" | "light"; demo: boolean; nav: NavItem[]; collapsedInitial: boolean; copilotOn: boolean; children: React.ReactNode }) {
+export function AppShell(props: { name: string; role: Role; homePath: string; theme: "dark" | "light"; demo: boolean; switchOptions: SwitchOption[]; nav: NavItem[]; collapsedInitial: boolean; copilotOn: boolean; children: React.ReactNode }) {
   const { name, role, homePath, theme, demo, nav, children } = props;
   const [collapsed, setCollapsed] = useState(props.collapsedInitial);
   const [drawer, setDrawer] = useState(false);
@@ -159,7 +159,7 @@ export function AppShell(props: { name: string; role: Role; homePath: string; th
               {props.copilotOn && <button data-copilot-toggle onClick={() => setCopilot((o) => !o)} aria-pressed={copilot} className="flex min-h-11 items-center gap-2 rounded-sm bg-overlay px-3 text-sm hover:bg-line transition-colors"><Sparkles aria-hidden className="size-4 text-link" /><span className="hidden md:inline">Copilot</span><span className="sr-only md:hidden">Copilot</span></button>}
               <Notifications />
               <span className="hidden sm:block"><ThemeToggle initial={theme} /></span>
-              <UserMenu name={name} role={role} demo={demo} />
+              <UserMenu name={name} role={role} demo={demo} options={props.switchOptions} />
             </div>
           </header>
           <div id="main" tabIndex={-1} className="flex-1 outline-none"><PageTransition>{children}</PageTransition></div>
