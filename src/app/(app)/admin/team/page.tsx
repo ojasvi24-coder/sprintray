@@ -1,3 +1,4 @@
+import { friendlyDate } from "@/domain/time";
 import { PageHeader, Card, Badge, btnSecondary } from "@/components/ui";
 import { ROLES, roleLabel } from "@/lib/permissions";
 import { listTeam } from "@/modules/org/team";
@@ -21,7 +22,7 @@ export default async function TeamPage() {
           <ul className="divide-y divide-line">
             {invitations.map((i) => (
               <li key={i.id} className="py-2 flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span>{i.email} <span className="text-muted">· {roleLabel(i.role)} · expires {i.expiresAt.toISOString().slice(0, 10)}</span></span>
+                <span>{i.email} <span className="text-muted">· {roleLabel(i.role)} · expires {friendlyDate(i.expiresAt.toISOString())}</span></span>
                 <form action={revokeAction}><input type="hidden" name="id" value={i.id} /><button className={btnSecondary}>Withdraw</button></form>
               </li>
             ))}

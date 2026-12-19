@@ -47,3 +47,14 @@ export function businessIndex(date: string): number {
 export const formatTime = (at: Date | string, tz = DEFAULT_TZ) => new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" }).format(new Date(at));
 export const formatDateTime = (at: Date | string, tz = DEFAULT_TZ) => new Intl.DateTimeFormat("en-US", { timeZone: tz, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(at));
 export const formatDay = (date: string) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" }).format(new Date(`${date}T12:00:00Z`));
+
+/** "2026-09-17" (or a full ISO timestamp) as "Sep 17, 2026". A calendar date has no time zone, so it is read as written. */
+export function friendlyDate(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!m) return iso;
+  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12)).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+}
+
+/** A moment (ISO timestamp) as its calendar date on the practice's clock, in the friendly format. */
+export function friendlyInstant(at: string | Date, tz: string): string { return friendlyDate(zonedParts(at, tz).date); }

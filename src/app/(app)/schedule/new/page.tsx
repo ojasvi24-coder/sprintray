@@ -1,3 +1,4 @@
+import { friendlyDate } from "@/domain/time";
 import { showTooth } from "@/domain/teeth";
 import { getNumbering } from "@/lib/numbering";
 import Link from "next/link";
@@ -33,7 +34,7 @@ export default async function NewVisit({ searchParams }: { searchParams: Promise
         <>
           <form className="flex gap-2" role="search"><input name="q" defaultValue={q} placeholder="Search by name" aria-label="Search patients" className="min-h-11 flex-1 max-w-sm rounded-sm border border-line bg-raised px-3" /><button className="min-h-11 rounded-sm bg-overlay px-4 text-sm">Search</button></form>
           <ul className="divide-y divide-line rounded-md border border-line bg-raised max-w-xl">
-            {results.map((r) => <li key={r.id}><Link className="flex min-h-11 items-center justify-between px-3 py-2 hover:bg-overlay" href={`/schedule/new?patient=${r.id}`}><span>{r.firstName} {r.lastName}</span><span className="text-sm text-muted">born {r.birthDate}</span></Link></li>)}
+            {results.map((r) => <li key={r.id}><Link className="flex min-h-11 items-center justify-between px-3 py-2 hover:bg-overlay" href={`/schedule/new?patient=${r.id}`}><span>{r.firstName} {r.lastName}</span><span className="text-sm text-muted">born {friendlyDate(r.birthDate)}</span></Link></li>)}
             {results.length === 0 && <li className="px-3 py-3 text-sm text-muted">No patients found. <Link className="underline" href="/patients/new">Add a patient</Link></li>}
           </ul>
         </>

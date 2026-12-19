@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { claimStatus } from "@/domain/claimStatus";
+import { friendlyDate } from "@/domain/time";
 import { requireActor } from "@/server/session";
 import { listClaims, CLAIM_PAGE } from "@/server/claims";
 import { Badge, DemoBadge, EmptyState, PageHeader, btnSecondary, type Tone } from "@/components/ui";
@@ -28,8 +30,8 @@ export default async function ClaimsPage({ searchParams }: { searchParams: Promi
         {rows.map((c) => (
           <li key={c.id}>
             <Link href={`/claims/${c.id}`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 min-h-14 hover:bg-overlay">
-              <span><span className="font-medium">{c.patient}</span><span className="text-sm text-muted ml-3">{c.carrier}, service {c.dateOfService}</span>{c.rejectReason && c.status === "rejected" && <span className="block text-sm text-danger">{c.rejectReason}</span>}</span>
-              <span className="flex items-center gap-2"><span>{usd(c.feeCents)}</span>{c.blockers > 0 && <Badge tone="warn">{c.blockers} to fix</Badge>}<Badge tone={TONE[c.status]}>{LABEL[c.status]}</Badge></span>
+              <span><span className="font-medium">{c.patient}</span><span className="text-sm text-muted ml-3">{c.carrier}, service {friendlyDate(c.dateOfService)}</span>{c.rejectReason && c.status === "rejected" && <span className="block text-sm text-danger">{c.rejectReason}</span>}</span>
+              <span className="flex items-center gap-2"><span>{usd(c.feeCents)}</span><Badge tone={claimStatus(c.status, c.blockers).tone}>{claimStatus(c.status, c.blockers).label}</Badge></span>
             </Link>
           </li>
         ))}

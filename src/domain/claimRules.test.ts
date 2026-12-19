@@ -61,3 +61,17 @@ describe("tooth numbering in messages", () => {
     expect(msg("universal")).toContain("on 30");
   });
 });
+
+import { friendlyDate, friendlyInstant } from "./time";
+import { claimStatus } from "./claimStatus";
+describe("friendly dates and one claim status model", () => {
+  it("formats dates without ISO", () => {
+    expect(friendlyDate("2026-09-17")).toBe("Sep 17, 2026");
+    expect(friendlyDate("2026-12-01T10:00:00.000Z")).toBe("Dec 1, 2026");
+    expect(friendlyInstant("2026-12-19T05:14:00Z", "America/Los_Angeles")).toBe("Dec 18, 2026");
+  });
+  it("uses the same words for a draft everywhere", () => {
+    expect(claimStatus("draft", 0).label).toBe("Draft, ready to send");
+    expect(claimStatus("draft", 2).label).toBe("Draft, 2 to fix");
+  });
+});

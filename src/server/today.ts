@@ -2,6 +2,8 @@ import { assertCan, can } from "@/lib/permissions";
 import { usd } from "@/domain/money";
 import { incompleteBody } from "@/modules/clinical/soap";
 import { zonedParts } from "@/domain/time";
+import { friendlyDate } from "@/domain/time";
+import { claimStatus } from "@/domain/claimStatus";
 import { audit, changes, type Actor } from "./audit";
 import { listClaims } from "./claims";
 import { getDb } from "./db";
@@ -50,7 +52,7 @@ export async function getToday(actor: Actor, now = new Date()): Promise<TodaySec
     const open = [...(await listClaims(actor, { status: "rejected" })), ...(await listClaims(actor, { status: "draft" }))];
     out.push(section({ id: "claims", title: "Denied and unsent claims", empty: "No denied or unsent claims." }, open.map((c) => ({
       key: c.id, title: c.patient, tone: c.status === "rejected" ? "error" : "warn",
-      detail: c.status === "rejected" ? `Denied by ${c.carrier}: ${c.rejectReason ?? "no reason given"}` : `${usd(c.feeCents)} to ${c.carrier}. ${c.blockers ? `${c.blockers} to fix before sending.` : "Ready to send."}`,
+      detail: c.status === "rejected" ? `Denied by ${c.carrier}: ${c.rejectReason ?? "no reason given"}` : `${usd(c.feeCents)} to ${c.carrier}. ${claimStatus(c.status, c.blockers).label}.`,
       action: { kind: "link", href: `/claims/${c.id}`, label: c.status === "rejected" ? "Appeal" : "Review" },
     }))));
   }
@@ -80,7 +82,7 @@ export async function getToday(actor: Actor, now = new Date()): Promise<TodaySec
   if (can(actor.role, "schedule.write")) {
     const rows = await db.recall.findMany({ where: { status: "due", dueDate: { lte: zonedParts(now, await getTimeZone()).date } }, orderBy: { dueDate: "asc" }, include: named });
     out.push(section({ id: "recalls", title: "Overdue recalls", empty: "No overdue recalls." },
-      rows.map((r) => ({ key: r.patientId, title: name(r), detail: `${r.kind}, due ${r.dueDate}.`, tone: "warn", action: { kind: "recall", id: r.id, label: "Mark contacted" } }))));
+      rows.map((r) => ({ key: r.patientId, title: name(r), detail: `${r.kind}, due ${friendlyDate(r.dueDate)}.`, tone: "warn", action: { kind: "recall", id: r.id, label: "Mark contacted" } }))));
   }
 
   if (can(actor.role, "notes.read")) {

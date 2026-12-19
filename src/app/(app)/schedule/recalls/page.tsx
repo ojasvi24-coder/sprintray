@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { RecallActions } from "@/components/RecallActions";
 import { Badge, EmptyState, PageHeader } from "@/components/ui";
+import { friendlyDate } from "@/domain/time";
 import { can } from "@/lib/permissions";
 import { listRecalls } from "@/server/recalls";
 import { requireActor } from "@/server/session";
@@ -22,7 +23,7 @@ export default async function Recalls() {
             <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
               <div className="min-w-48 flex-1">
                 <Link className="font-medium underline-offset-2 hover:underline" href={`/patients/${r.patientId}`}>{r.patient}</Link>
-                <p className="text-sm text-muted">{r.kind}, due {r.dueDate}{r.overdueDays > 0 ? `, ${r.overdueDays} day${r.overdueDays === 1 ? "" : "s"} overdue` : ""}</p>
+                <p className="text-sm text-muted">{r.kind}, due {friendlyDate(r.dueDate)}{r.overdueDays > 0 ? `, ${r.overdueDays} day${r.overdueDays === 1 ? "" : "s"} overdue` : ""}</p>
               </div>
               <Badge tone={r.status === "contacted" ? "info" : r.overdueDays > 0 ? "warn" : "muted"}>{r.status === "contacted" ? "Contacted" : r.overdueDays > 0 ? "Overdue" : "Upcoming"}</Badge>
               {canWrite && <RecallActions id={r.id} patientId={r.patientId} contacted={r.status === "contacted"} />}

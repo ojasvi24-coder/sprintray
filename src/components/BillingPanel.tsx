@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { recordPaymentAction } from "@/app/(app)/patients/[id]/actions";
 import { usd } from "@/domain/money";
+import { friendlyInstant } from "@/domain/time";
 import { Badge, btnPrimary, btnSecondary } from "./ui";
 import { useAction } from "./useAction";
 
@@ -10,7 +11,7 @@ interface Row { id: string; kind: string; amountCents: number; memo: string; at:
 const KIND: Record<string, string> = { charge: "Charge", insurance_payment: "Insurance payment", patient_payment: "Patient payment", adjustment: "Adjustment" };
 
 /** Ledger, balance and a payment form. Payments are recorded here, not processed: there is no card processor. */
-export function BillingPanel({ patientId, entries, balanceCents, canWrite }: { patientId: string; entries: Row[]; balanceCents: number; canWrite: boolean }) {
+export function BillingPanel({ tz, patientId, entries, balanceCents, canWrite }: { tz: string; patientId: string; entries: Row[]; balanceCents: number; canWrite: boolean }) {
   const { pending, error, run } = useAction();
   const [saved, setSaved] = useState(false);
   const field = "mt-1 block w-full min-h-11 rounded-sm border border-line bg-raised px-3";
@@ -32,7 +33,7 @@ export function BillingPanel({ patientId, entries, balanceCents, canWrite }: { p
             <tbody>
               {shown.map((e) => (
                 <tr key={e.id} className="border-t border-line">
-                  <td className="py-1.5 pr-3 whitespace-nowrap">{e.at.slice(0, 10)}</td>
+                  <td className="py-1.5 pr-3 whitespace-nowrap">{friendlyInstant(e.at, tz)}</td>
                   <td className="pr-3"><Badge tone={e.amountCents > 0 ? "warn" : "ok"}>{KIND[e.kind] ?? e.kind}</Badge></td>
                   <td className="pr-3">{e.memo}</td>
                   <td className="pr-3 text-right tabular-nums">{usd(e.amountCents)}</td>

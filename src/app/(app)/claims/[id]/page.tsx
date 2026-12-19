@@ -7,6 +7,7 @@ import { can } from "@/lib/permissions";
 import { getClaim } from "@/server/claims";
 import { ClaimWorkspace } from "@/components/ClaimWorkspace";
 import { DemoBadge, PageHeader } from "@/components/ui";
+import { friendlyDate } from "@/domain/time";
 import { getProcedure } from "@/domain/procedures";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +22,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
   return (
     <main className="mx-auto max-w-5xl p-6">
       <p className="text-sm text-muted"><Link className="underline" href="/claims">Claims</Link> / {d.claim.id}</p>
-      <PageHeader title={d.patient.name} sub={`${d.claim.carrier}, service ${(d.claim.dateOfService ?? d.claim.createdAt).slice(0, 10)}`}><DemoBadge /></PageHeader>
+      <PageHeader title={d.patient.name} sub={`${d.claim.carrier}, service ${friendlyDate((d.claim.dateOfService ?? d.claim.createdAt).slice(0, 10))}`}><DemoBadge /></PageHeader>
       <ClaimWorkspace
         id={d.claim.id} status={d.claim.status} narrative={d.claim.narrative ?? ""} rejectReason={d.claim.rejectReason} appealDraft={d.claim.appealDraft}
         reference={d.claim.payload ? (JSON.parse(d.claim.payload) as { reference?: string }).reference ?? null : null}

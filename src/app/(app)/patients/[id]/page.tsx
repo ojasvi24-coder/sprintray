@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { requireActor } from "@/server/session";
 import { can } from "@/lib/permissions";
 import { getChart } from "@/server/chart";
+import { friendlyInstant } from "@/domain/time";
+import { getTimeZone } from "@/server/practice";
 import { getNumbering } from "@/lib/numbering";
 import { PerioChart } from "@/components/PerioChart";
 import { getPerio } from "@/server/perio";
@@ -33,6 +35,7 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
   const other = detail?.medical?.filter((m) => m.kind !== "allergy") ?? [];
   const policy = detail?.insurance?.[0];
   const numbering = await getNumbering();
+  const tz = await getTimeZone();
   const perio = await getPerio(actor, id);
   const ledger = can(actor.role, "billing.read") ? await getLedger(actor, id) : null;
   return (
@@ -77,7 +80,7 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
       />
       {can(actor.role, "clinical.write") && flags.clinicalAssist() && <div className="mt-5"><SoapAssistant patientId={id} /></div>}
       <PerioChart patientId={id} saved={perio} canWrite={can(actor.role, "clinical.write")} numbering={numbering} />
-      {ledger && <BillingPanel patientId={id} entries={ledger.entries} balanceCents={ledger.balanceCents} canWrite={can(actor.role, "billing.write")} />}
+      {ledger && <BillingPanel tz={tz} patientId={id} entries={ledger.entries} balanceCents={ledger.balanceCents} canWrite={can(actor.role, "billing.write")} />}
       {can(actor.role, "notes.read") && (
         <section aria-labelledby="timeline-h" className="mt-5 rounded-md border border-line bg-surface p-4">
           <h2 id="timeline-h" className="font-medium">Visit notes</h2>
@@ -85,7 +88,7 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
             <ol className="mt-3 space-y-3">
               {notes.map((n) => (
                 <li key={n.id} className="border-l-2 border-line pl-3 text-sm">
-                  <p className="text-muted">{n.createdAt.toISOString().slice(0, 10)} · {n.author} · {n.signedAt ? <Badge tone="ok">Signed</Badge> : <Badge tone="warn">Unsigned</Badge>}</p>
+                  <p className="text-muted">{friendlyInstant(n.createdAt, tz)} · {n.author} · {n.signedAt ? <Badge tone="ok">Signed</Badge> : <Badge tone="warn">Unsigned</Badge>}</p>
                   <p className="mt-1 whitespace-pre-line">{n.body}</p>
                 </li>
               ))}

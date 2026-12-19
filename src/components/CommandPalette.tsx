@@ -1,4 +1,5 @@
 "use client";
+import { friendlyDate } from "@/domain/time";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
@@ -39,7 +40,7 @@ export function CommandPalette({ nav, onShortcuts, copilotOn = false }: { nav: N
       fetch(`/api/v1/search?q=${encodeURIComponent(term)}`, { signal: ctl.signal })
         .then((r) => (r.ok ? r.json() : Promise.reject()))
         .then((d: SearchResult) => setFound({ q: term, items: [
-          ...d.patients.map((p) => ({ id: p.id, label: p.name, hint: `Patient, born ${p.born}`, href: `/patients/${p.id}` })),
+          ...d.patients.map((p) => ({ id: p.id, label: p.name, hint: `Patient, born ${friendlyDate(p.born)}`, href: `/patients/${p.id}` })),
           ...d.cases.map((c) => ({ id: c.id, label: `${c.label} for ${c.patient}`, hint: `Case, ${c.state.replace(/_/g, " ")}`, href: `/cases/${c.id}` })),
         ] }))
         .catch(() => { if (!ctl.signal.aborted) setFound({ q: term, items: [] }); });

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { PrintButton } from "@/components/PrintButton";
 import { usd } from "@/domain/money";
+import { friendlyInstant } from "@/domain/time";
+import { getTimeZone } from "@/server/practice";
 import { can } from "@/lib/permissions";
 import { getStatement } from "@/server/billing";
 import { requireActor } from "@/server/session";
@@ -17,7 +19,8 @@ export default async function Statement({ params }: { params: Promise<{ id: stri
   if (!can(actor.role, "billing.read")) redirect(`/patients/${id}`);
   const s = await getStatement(actor, id);
   if (!s) notFound();
-  const today = new Date().toISOString().slice(0, 10);
+  const tz = await getTimeZone();
+  const today = friendlyInstant(new Date(), tz);
   return (
     <main className="statement mx-auto max-w-3xl p-6">
       <p className="text-sm text-muted print:hidden"><Link className="underline" href={`/patients/${id}`}>Back to chart</Link></p>
@@ -34,7 +37,7 @@ export default async function Statement({ params }: { params: Promise<{ id: stri
         <tbody>
           {s.entries.map((e) => (
             <tr key={e.id} className="border-b border-line">
-              <td className="py-1.5 pr-3 whitespace-nowrap">{e.at.slice(0, 10)}</td>
+              <td className="py-1.5 pr-3 whitespace-nowrap">{friendlyInstant(e.at, tz)}</td>
               <td className="pr-3">{e.memo}</td>
               <td className="pr-3 text-right tabular-nums">{usd(e.amountCents)}</td>
               <td className="text-right tabular-nums">{usd(e.balanceAfterCents)}</td>
