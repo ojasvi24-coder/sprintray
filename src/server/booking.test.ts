@@ -32,3 +32,28 @@ describe("booking against a treatment plan item", () => {
     await expect(bookAppointment(t.front, { patientId: other.id, providerId: t.ids.providerIds[1], operatoryId: t.ids.operatoryIds[1], startsAt: when(11), minutes: 60, kind: "Filling", treatmentItemId: item.id })).rejects.toBeInstanceOf(ValidationError);
   });
 });
+
+describe("conflicts say who, when and what is free next", () => {
+  const when = (h: number, m = 0) => zonedToUtc("2027-03-03", h * 60 + m).toISOString();
+  it("names the booked visit and offers the next free slot, which then books", async () => {
+    const { BookingConflict } = await import("./booking");
+    const p = await t.db.patient.findFirstOrThrow();
+    const other = await t.db.patient.findFirstOrThrow({ where: { id: { not: p.id } } });
+    await bookAppointment(t.front, { patientId: other.id, providerId: t.ids.providerIds[0], operatoryId: t.ids.operatoryIds[0], startsAt: when(14), minutes: 90, kind: "Crown prep" });
+    const err = await bookAppointment(t.front, { patientId: p.id, providerId: t.ids.providerIds[1], operatoryId: t.ids.operatoryIds[0], startsAt: when(14, 30), minutes: 60, kind: "Filling" }).catch((e) => e);
+    expect(err).toBeInstanceOf(BookingConflict);
+    expect(err.message).toMatch(/2:00 PM to 3:30 PM with /);
+    expect(err.message).toContain(other.firstName);
+    expect(err.message).toMatch(/Next free slot: 3:30 PM/);
+    expect(err.next.time).toBe("15:30");
+    await bookAppointment(t.front, { patientId: p.id, providerId: t.ids.providerIds[1], operatoryId: t.ids.operatoryIds[0], startsAt: err.next.startsAt, minutes: 60, kind: "Filling" });
+  });
+});
+describe("working days", () => {
+  it("opens on Monday when today is a weekend", async () => {
+    const { nextWorkingDay } = await import("@/domain/time");
+    expect(nextWorkingDay("2026-12-19")).toBe("2026-12-21"); // Saturday
+    expect(nextWorkingDay("2026-12-20")).toBe("2026-12-21"); // Sunday
+    expect(nextWorkingDay("2026-12-18")).toBe("2026-12-18"); // Friday
+  });
+});

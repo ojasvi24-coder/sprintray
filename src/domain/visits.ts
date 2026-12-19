@@ -13,3 +13,6 @@ const KIND_FOR_CODE: Record<string, string> = {
   "SR-401": "Crown prep", "SR-302": "Crown prep", "SR-901": "Night guard delivery", "SR-801": "Retainer fitting",
 };
 export const kindForCode = (code: string) => KIND_FOR_CODE[code] ?? "Consultation";
+
+/** Hygiene-type visits go to a hygienist; everything else to a dentist. */
+export const needsHygienist = (kind: string) => kind === "Hygiene visit" || kind === "Exam and cleaning";

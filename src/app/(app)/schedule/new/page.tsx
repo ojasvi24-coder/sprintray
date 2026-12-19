@@ -1,4 +1,5 @@
-import { friendlyDate } from "@/domain/time";
+import { friendlyDate, nextWorkingDay, zonedParts } from "@/domain/time";
+import { getTimeZone } from "@/server/practice";
 import { showTooth } from "@/domain/teeth";
 import { getNumbering } from "@/lib/numbering";
 import Link from "next/link";
@@ -20,7 +21,8 @@ export default async function NewVisit({ searchParams }: { searchParams: Promise
   if (!can(actor.role, "schedule.write")) redirect("/schedule");
   const { patient: pid, q = "" } = await searchParams;
   const db = getDb();
-  const [providers, operatories] = await Promise.all([db.provider.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }), db.operatory.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true } })]);
+  const tz = await getTimeZone();
+  const [providers, operatories] = await Promise.all([db.provider.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, kind: true, userId: true } }), db.operatory.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true } })]);
   if (!providers.length || !operatories.length) {
     return <main className="mx-auto max-w-3xl p-6"><EmptyState href={can(actor.role, "team.manage") ? "/setup" : undefined} action="Go to setup">A visit needs a chair and a provider. {can(actor.role, "team.manage") ? "Add them in setup first." : "Ask your administrator to finish setup."}</EmptyState></main>;
   }
@@ -30,7 +32,7 @@ export default async function NewVisit({ searchParams }: { searchParams: Promise
   return (
     <main className="mx-auto max-w-3xl p-4 md:p-6 space-y-4">
       <PageHeader title="Book a visit" sub={patient ? `For ${patient.firstName} ${patient.lastName}` : "Find the patient first."} />
-      {patient ? <BookForm patientId={patient.id} items={items.map((i) => ({ id: i.id, label: `${i.label}${i.tooth ? ` (tooth ${showTooth(i.tooth, numbering)})` : ""}`, code: i.procedureCode, minutes: i.procedureType.defaultDurationMin }))} providers={providers} operatories={operatories} /> : (
+      {patient ? <BookForm myProviderId={providers.find((p) => p.userId === actor.id)?.id ?? null} initialDate={nextWorkingDay(zonedParts(new Date(), tz).date)} patientId={patient.id} items={items.map((i) => ({ id: i.id, label: `${i.label}${i.tooth ? ` (tooth ${showTooth(i.tooth, numbering)})` : ""}`, code: i.procedureCode, minutes: i.procedureType.defaultDurationMin }))} providers={providers.map((p) => ({ id: p.id, name: p.name, kind: p.kind }))} operatories={operatories} /> : (
         <>
           <form className="flex gap-2" role="search"><input name="q" defaultValue={q} placeholder="Search by name" aria-label="Search patients" className="min-h-11 flex-1 max-w-sm rounded-sm border border-line bg-raised px-3" /><button className="min-h-11 rounded-sm bg-overlay px-4 text-sm">Search</button></form>
           <ul className="divide-y divide-line rounded-md border border-line bg-raised max-w-xl">

@@ -58,3 +58,9 @@ export function friendlyDate(iso: string | null | undefined): string {
 
 /** A moment (ISO timestamp) as its calendar date on the practice's clock, in the friendly format. */
 export function friendlyInstant(at: string | Date, tz: string): string { return friendlyDate(zonedParts(at, tz).date); }
+
+/** The date itself on a weekday; a weekend date moves forward to Monday. The practice books weekdays only. */
+export function nextWorkingDay(date: string): string {
+  const w = isoWeekday(date);
+  return w === 6 ? addDays(date, 2) : w === 7 ? addDays(date, 1) : date;
+}
