@@ -60,9 +60,22 @@ export function CasesBoard({ rows, tz, numbering }: { rows: Row[]; tz: string; n
   return (
     <div>
       {err && <p role="alert" className="mt-3 text-sm text-danger">{err}</p>}
-      <div className="mt-5 flex gap-3 overflow-x-auto pb-3">
+      <nav aria-label="Pipeline summary" className="mt-5">
+        <ol className="flex flex-wrap gap-1.5" data-testid="pipeline-summary">
+          {CASE_STATES.map((s, i) => (
+            <li key={s}>
+              <a href={`#stage-${s}`} className={`flex min-h-11 items-center gap-2 rounded-sm border px-3 text-sm transition-colors hover:bg-overlay ${by(s).length ? "border-line bg-surface" : "border-dashed border-line text-muted"}`}>
+                <span aria-hidden className="text-xs text-muted tabular-nums">{i + 1}</span>
+                <span>{stageLabel(s)}</span>
+                <span className={`rounded-full px-2 text-xs font-medium tabular-nums ${by(s).length ? "bg-primary/20 text-fg" : "bg-overlay text-muted"}`}>{by(s).length}<span className="sr-only"> {by(s).length === 1 ? "case" : "cases"}</span></span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <div className="mt-4 grid grid-cols-1 gap-3 pb-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
         {CASE_STATES.map((s) => (
-          <section key={s} aria-label={s} className="min-w-[220px] w-[220px] shrink-0 rounded-md border border-line bg-surface">
+          <section key={s} id={`stage-${s}`} aria-label={stageLabel(s)} className="min-w-0 scroll-mt-20 rounded-md border border-line bg-surface">
             <h2 className="px-3 py-2 text-sm font-medium border-b border-line flex justify-between">{stageLabel(s)}<span className="text-muted">{by(s).length}</span></h2>
             <ul className="p-2 grid gap-2">
               {by(s).map((r) => (

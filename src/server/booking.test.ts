@@ -44,8 +44,8 @@ describe("conflicts say who, when and what is free next", () => {
     expect(err).toBeInstanceOf(BookingConflict);
     expect(err.message).toMatch(/2:00 PM to 3:30 PM with /);
     expect(err.message).toContain(other.firstName);
-    expect(err.message).toMatch(/Next free slot: 3:30 PM/);
-    expect(err.next.time).toBe("15:30");
+    expect(err.message).toMatch(/Next free slot: 8:00 AM/); // the earliest opening that fits, not the one after the clash
+    expect(err.next.time).toBe("08:00");
     await bookAppointment(t.front, { patientId: p.id, providerId: t.ids.providerIds[1], operatoryId: t.ids.operatoryIds[0], startsAt: err.next.startsAt, minutes: 60, kind: "Filling" });
   });
 });

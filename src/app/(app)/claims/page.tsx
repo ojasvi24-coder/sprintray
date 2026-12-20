@@ -3,14 +3,12 @@ import { claimStatus } from "@/domain/claimStatus";
 import { friendlyDate } from "@/domain/time";
 import { requireActor } from "@/server/session";
 import { listClaims, CLAIM_PAGE } from "@/server/claims";
-import { Badge, DemoBadge, EmptyState, PageHeader, btnSecondary, type Tone } from "@/components/ui";
+import { Badge, DemoBadge, EmptyState, PageHeader, btnSecondary } from "@/components/ui";
 import { usd } from "@/domain/money";
 
 export const dynamic = "force-dynamic";
 
 const FILTERS = [["", "All"], ["draft", "Drafts"], ["rejected", "Denied"], ["submitted", "Sent"], ["paid", "Paid"]] as const;
-const TONE: Record<string, Tone> = { draft: "muted", submitted: "info", accepted: "info", rejected: "error", paid: "ok" };
-const LABEL: Record<string, string> = { draft: "Draft", submitted: "Sent", accepted: "Accepted", rejected: "Denied", paid: "Paid" };
 
 export default async function ClaimsPage({ searchParams }: { searchParams: Promise<{ status?: string; page?: string }> }) {
   const actor = await requireActor();

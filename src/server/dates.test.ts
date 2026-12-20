@@ -3,7 +3,7 @@ import { freshDb } from "../../test/db";
 import { zonedParts } from "@/domain/time";
 import { acceptPlanItem, planProcedure } from "./chart";
 import { advanceCase } from "./cases";
-import { listClaims } from "./claims";
+import { getClaim, listClaims } from "./claims";
 
 let t: Awaited<ReturnType<typeof freshDb>>;
 beforeAll(async () => { t = await freshDb(new Date("2026-12-15T15:00:00Z")); });
@@ -28,10 +28,12 @@ describe("calendar dates use the practice time zone, not UTC", () => {
     expect(listed.dateOfService).toBe("2026-12-18");
   });
 
-  it("a claim with no stored service date falls back to the creation day in the practice zone", async () => {
-    const claim = await t.db.claim.findFirstOrThrow({ where: { dateOfService: null } }).catch(() => null);
-    if (!claim) return; // the seed always stores one; the fallback is covered by zonedParts above
-    expect(claim.createdAt).toBeInstanceOf(Date);
+  it("a claim with no stored service date shows the creation day in the practice zone on the list and on the claim", async () => {
+    const patientId = (await t.db.patient.findFirstOrThrow()).id;
+    const createdAt = new Date("2026-12-19T05:14:00Z"); // 9:14 PM on Dec 18 in Los Angeles
+    const c = await t.db.claim.create({ data: { patientId, carrier: "Self pay", status: "draft", createdAt, dateOfService: null, lines: { create: { procedureCode: "SR-201", tooth: null, feeCents: 11000, materialCostCents: 0 } } } });
+    expect((await listClaims(t.front)).find((x) => x.id === c.id)!.dateOfService).toBe("2026-12-18");
+    expect((await getClaim(t.front, c.id))!.claim.dateOfService).toBe("2026-12-18");
   });
 });
 

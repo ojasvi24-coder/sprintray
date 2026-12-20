@@ -5,6 +5,7 @@ import { findConflict, isActive, SNAP_MIN, snapMinutes, type Slot } from "@/doma
 import { moveAppointmentAction } from "@/app/(app)/schedule/actions";
 import { VisitFlow } from "./VisitFlow";
 import { addDays, formatDay, formatTime, nextWorkingDay, zonedParts, zonedToUtc } from "@/domain/time";
+import { holidayName } from "@/domain/holidays";
 import { WeekGrid } from "./WeekGrid";
 
 interface Appt { id: string; patientId: string; patient: string; providerId: string; operatoryId: string; startsAt: string; endsAt: string; kind: string; status: string; caseId: string | null; benefitAlert?: string | null }
@@ -143,6 +144,7 @@ export function ScheduleBoard({ operatories, providers, appointments, canWrite, 
         <h2 className="ml-2 font-medium" aria-live="polite">{view === "week" ? `Week of ${formatDay(weekDays[0])}` : formatDay(day)}</h2>
         <span className="text-sm text-muted ml-auto">{activeCount} active · {scope.length - activeCount} cancelled or missed{view === "week" ? " this week" : ""}</span>
       </div>
+      {view === "day" && holidayName(day) && <p role="status" className="mt-3 rounded-sm border border-warn px-3 py-2 text-sm"><span className="font-medium text-warn">Closed, {holidayName(day)}.</span> <span className="text-muted">The practice is not open this day. Visits booked here are exceptions.</span></p>}
       {err && <p role="alert" className="mt-3 text-danger text-sm">{err}</p>}
       {view === "week" && <WeekGrid days={weekDays} appts={appts} timeZone={timeZone} today={dateOf(new Date())} providers={providers} onOpenDay={(d) => { setDay(d); setView("day"); }} />}
       <div className={`mt-3 overflow-x-auto rounded-md border border-line bg-surface ${view === "week" ? "hidden" : ""}`}>

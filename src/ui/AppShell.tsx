@@ -1,10 +1,10 @@
 "use client";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
-import { AnimatePresence, motion } from "framer-motion";
-import { BarChart3, Bell, CalendarDays, Sparkles, ChevronsLeft, ChevronsRight, ClipboardList, Home, Inbox, Menu, MessageSquare, ReceiptText, ScrollText, Tag, UserCog, Users, X, type LucideIcon } from "lucide-react";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { BarChart3, Bell, CalendarDays, Sparkles, ChevronsLeft, ChevronsRight, ClipboardList, Compass, Hourglass, Home, Inbox, Menu, MessageSquare, ReceiptText, ScrollText, Tag, UserCog, Users, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { Tour, openTour } from "@/components/Tour";
 import { logout, switchRole } from "@/app/login/actions";
 import { CommandPalette } from "@/components/CommandPalette";
@@ -17,7 +17,7 @@ import { roleLabel, type Role } from "@/lib/permissions";
 import { PageTransition } from "./PageTransition";
 import { ToastProvider } from "./toast";
 
-const ICONS: Record<string, LucideIcon> = { today: Home, patients: Users, schedule: CalendarDays, cases: ClipboardList, claims: ReceiptText, audit: ScrollText, inbox: Inbox, insights: BarChart3, comms: MessageSquare, team: UserCog, fees: Tag };
+const ICONS: Record<string, LucideIcon> = { today: Home, patients: Users, schedule: CalendarDays, cases: ClipboardList, claims: ReceiptText, audit: ScrollText, inbox: Inbox, insights: BarChart3, comms: MessageSquare, team: UserCog, fees: Tag, start: Compass, aging: Hourglass };
 interface Note { id: string; title: string; detail: string; href: string }
 
 function Wordmark({ compact, glyph = true }: { compact: boolean; glyph?: boolean }) {
@@ -33,13 +33,17 @@ function Wordmark({ compact, glyph = true }: { compact: boolean; glyph?: boolean
 function Notifications() {
   const [data, setData] = useState<{ total: number; items: Note[] } | null>(null);
   const [failed, setFailed] = useState(false);
-  const load = () => fetch("/api/v1/notifications").then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => { setData(d); setFailed(false); }).catch(() => setFailed(true));
+  const [seen, setSeen] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("sp_seen_notes") ?? "[]"); } catch { return []; } });
+  const markSeen = (items: Note[]) => { const ids = items.map((n) => n.id); setSeen(ids); try { localStorage.setItem("sp_seen_notes", JSON.stringify(ids)); } catch { /* storage unavailable */ } };
+  const unread = !data || data.items.every((n) => seen.includes(n.id)) ? 0 : Math.max(1, data.total - data.items.filter((n) => seen.includes(n.id)).length);
+  const badge = unread > 9 ? "9+" : String(unread);
+  const load = () => fetch("/api/v1/notifications").then((r) => (r.ok ? r.json() : Promise.reject())).then((d: { total: number; items: Note[] }) => { setData(d); setFailed(false); return d; }).catch(() => { setFailed(true); return null; });
   useEffect(() => { void load(); }, []);
   return (
-    <Dropdown.Root onOpenChange={(o) => { if (o) void load(); }}>
-      <Dropdown.Trigger aria-label={data ? `Notifications, ${data.total > 99 ? "99+" : data.total} need attention` : "Notifications"} className="relative grid size-11 place-items-center rounded-sm bg-overlay hover:bg-line transition-colors">
+    <Dropdown.Root onOpenChange={(o) => { if (o) void load().then((d) => { if (d) markSeen(d.items); }); }}>
+      <Dropdown.Trigger aria-label={data && unread > 0 ? `Notifications, ${badge} unread` : "Notifications"} className="relative grid size-11 place-items-center rounded-sm bg-overlay hover:bg-line transition-colors">
         <Bell aria-hidden className="size-4" />
-        {data && data.total > 0 && <span aria-hidden className="absolute right-1.5 top-1.5 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] font-bold leading-4 text-white">{data.total > 99 ? "99+" : data.total}</span>}
+        {unread > 0 && <span aria-hidden className="absolute right-1.5 top-1.5 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] font-bold leading-4 text-white">{badge}</span>}
       </Dropdown.Trigger>
       <Dropdown.Portal>
         <Dropdown.Content align="end" sideOffset={8} className="z-50 w-80 max-w-[calc(100vw-1rem)] rounded-md border border-line bg-raised p-1 shadow-pop">
@@ -57,6 +61,8 @@ function Notifications() {
 
 function UserMenu({ name, role, demo, options }: { name: string; role: Role; demo: boolean; options: SwitchOption[] }) {
   const item = "w-full min-h-11 px-3 text-left text-sm rounded-sm outline-none data-[highlighted]:bg-overlay cursor-pointer flex flex-col justify-center";
+  const [pending, startTransition] = useTransition();
+  const run = (fn: () => Promise<unknown>) => startTransition(async () => { await fn(); });
   const initials = name.replace(/^Dr\.\s*/, "").split(/[\s,]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("");
   return (
     <Dropdown.Root>
@@ -72,13 +78,12 @@ function UserMenu({ name, role, demo, options }: { name: string; role: Role; dem
           <Dropdown.Item asChild><button className={item} onClick={() => openTour()}>Take the product tour</button></Dropdown.Item>
           {demo && <p className="px-3 pt-1 text-xs text-muted">Demo mode: switch role</p>}
           {demo && options.map((u) => (
-            <form key={u.key} action={switchRole}>
-              <input type="hidden" name="option" value={u.key} />
-              <Dropdown.Item asChild><button className={item}>{u.label}<span className="block text-xs text-muted">{u.name}</span></button></Dropdown.Item>
-            </form>
+            <Dropdown.Item key={u.key} asChild onSelect={(e) => { e.preventDefault(); run(() => { const fd = new FormData(); fd.set("option", u.key); return switchRole(fd); }); }}>
+              <button className={item} disabled={pending} data-switch-role={u.role}>{u.label}<span className="block text-xs text-muted">{u.name}</span></button>
+            </Dropdown.Item>
           ))}
           {demo && <Dropdown.Separator className="my-1 h-px bg-line" />}
-          <form action={logout}><Dropdown.Item asChild><button className={item}>Sign out</button></Dropdown.Item></form>
+          <Dropdown.Item asChild onSelect={(e) => { e.preventDefault(); run(() => logout()); }}><button className={item} disabled={pending}>{pending ? "Working..." : "Sign out"}</button></Dropdown.Item>
         </Dropdown.Content>
       </Dropdown.Portal>
     </Dropdown.Root>
@@ -128,10 +133,11 @@ export function AppShell(props: { name: string; role: Role; homePath: string; th
   const toggle = () => { const next = !collapsed; setCollapsed(next); document.cookie = `sp_nav=${next ? "collapsed" : "open"}; path=/; max-age=31536000; samesite=lax`; };
 
   return (
+    <MotionConfig reducedMotion="user">
     <ToastProvider>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[70] focus:rounded-sm focus:bg-primary focus:px-3 focus:py-2 focus:text-white">Skip to content</a>
       <div className="flex min-h-[calc(100vh-3.5rem)]">
-        <aside className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-line bg-surface transition-[width] duration-200 lg:flex ${collapsed ? "w-[72px]" : "w-60"}`}>
+        <aside className={`sticky top-0 hidden h-dvh shrink-0 self-start flex-col border-r border-line bg-surface transition-[width] duration-200 lg:flex ${collapsed ? "w-[72px]" : "w-60"}`}>
           <div className="flex h-16 items-center px-4"><Link href={homePath}><Wordmark compact={collapsed} /></Link></div>
           <NavLinks nav={nav} collapsed={collapsed} />
           <button onClick={toggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-pressed={collapsed} className="m-2 flex min-h-11 items-center gap-3 rounded-sm px-3 text-sm text-muted hover:bg-overlay hover:text-fg">
@@ -171,5 +177,6 @@ export function AppShell(props: { name: string; role: Role; homePath: string; th
       <Shortcuts nav={nav} open={keys} setOpen={setKeys} />
       <Tour />
     </ToastProvider>
+    </MotionConfig>
   );
 }

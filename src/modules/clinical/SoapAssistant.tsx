@@ -2,6 +2,9 @@
 import { Mic, Square } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { signSoapAction } from "@/app/(app)/patients/[id]/actions";
+import { AllergyPrompt } from "@/components/AllergyPrompt";
+import { missingAllergies } from "@/domain/allergy";
+import { useRouter } from "next/navigation";
 import { AiChip, btnPrimary, btnSecondary } from "@/components/ui";
 import { useToast } from "@/ui/toast";
 
@@ -10,8 +13,9 @@ type Rec = { start(): void; stop(): void; onresult: ((e: { results: ArrayLike<Ar
 const speech = () => (typeof window === "undefined" ? null : ((window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: new () => Rec }).webkitSpeechRecognition ?? null));
 const area = "mt-1 block w-full min-h-20 rounded-sm border border-line bg-raised px-3 py-2 text-sm";
 
-export function SoapAssistant({ patientId }: { patientId: string }) {
+export function SoapAssistant({ patientId, listedAllergies = [] }: { patientId: string; listedAllergies?: string[] }) {
   const toast = useToast();
+  const router = useRouter();
   const [text, setText] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
   const [orig, setOrig] = useState("");
@@ -46,7 +50,7 @@ export function SoapAssistant({ patientId }: { patientId: string }) {
     const r = await signSoapAction({ patientId, subjective: draft.subjective, objective: draft.objective, assessment: draft.assessment, plan: draft.plan, draftWasEdited: edited });
     setBusy(false);
     if (!r.ok) { setErr(r.error); return; }
-    toast("success", "Note signed and saved. The signature is in the audit log."); setDraft(null); setText("");
+    toast("success", "Note signed and saved. The signature is in the audit log."); setDraft(null); setText(""); router.refresh();
   }
   const set = (k: keyof Draft) => (e: React.ChangeEvent<HTMLTextAreaElement>) => setDraft((d) => (d ? { ...d, [k]: e.target.value } : d));
 
@@ -60,6 +64,7 @@ export function SoapAssistant({ patientId }: { patientId: string }) {
         <button type="button" className={btnPrimary} disabled={busy || !text.trim()} onClick={make}>Draft SOAP</button>
         {!canDictate && <span className="text-xs text-muted">Dictation needs a browser with the speech API. Paste text instead.</span>}
       </div>
+      <AllergyPrompt patientId={patientId} labels={missingAllergies([text, draft ? [draft.subjective, draft.objective, draft.assessment, draft.plan].join("\n") : ""], listedAllergies)} canEdit />
       {!draft && err && <p role="alert" className="mt-2 text-sm text-danger">{err}</p>}
       {draft && (
         <div className="mt-4 space-y-3">

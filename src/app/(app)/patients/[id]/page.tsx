@@ -18,6 +18,7 @@ import { Badge, DemoBadge } from "@/components/ui";
 import { usd } from "@/domain/money";
 import { flags } from "@/modules/ai/flags";
 import { SoapAssistant } from "@/modules/clinical/SoapAssistant";
+import { missingAllergies } from "@/domain/allergy";
 import { isId } from "@/server/validate";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,7 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
   const detail = await getPatient(actor, id);
   const notes = can(actor.role, "notes.read") ? await getClinicalNotes(actor, id) : [];
   const p = chart.patient;
+  const mentioned = detail?.medical ? missingAllergies(notes.map((n) => n.body), detail.medical.filter((m) => m.kind === "allergy").map((m) => m.label)) : [];
   const age = new Date().getFullYear() - Number(p.birthDate.slice(0, 4));
   const policy = detail?.insurance?.[0];
   const numbering = await getNumbering();
@@ -53,7 +55,7 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
           {p.guardianName && <div className="flex gap-1"><dt>Guardian</dt><dd className="text-fg">{p.guardianName}{p.guardianPhone ? `, ${p.guardianPhone}` : ""}</dd></div>}
         </dl>
       )}
-      {detail?.medical && <MedicalAlerts patientId={id} items={detail.medical.map((m) => ({ id: m.id, kind: m.kind, label: m.label }))} canEdit={can(actor.role, "clinical.write")} />}
+      {detail?.medical && <MedicalAlerts patientId={id} items={detail.medical.map((m) => ({ id: m.id, kind: m.kind, label: m.label }))} canEdit={can(actor.role, "clinical.write")} mentioned={mentioned} />}
       {detail && detail.medical === undefined && <p className="mt-3 text-sm text-muted">{detail.insurance === undefined ? "Medical history and insurance are hidden for your role." : "Medical history is hidden for your role."}</p>}
       {chart.verification && (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
@@ -72,7 +74,7 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
         numbering={numbering} pano={chart.pano?.src ?? null} gaps={chart.gaps.map((g) => g.message)} history={[]}
         policy={policy ? { carrier: policy.carrier, annualMax: policy.annualMax, usedYtd: policy.usedYtd } : null}
       />
-      {can(actor.role, "clinical.write") && flags.clinicalAssist() && <div className="mt-5"><SoapAssistant patientId={id} /></div>}
+      {can(actor.role, "clinical.write") && flags.clinicalAssist() && <div className="mt-5"><SoapAssistant patientId={id} listedAllergies={(detail?.medical ?? []).filter((m) => m.kind === "allergy").map((m) => m.label)} /></div>}
       <PerioChart patientId={id} saved={perio} canWrite={can(actor.role, "clinical.write")} numbering={numbering} />
       {ledger && <BillingPanel tz={tz} patientId={id} entries={ledger.entries} balanceCents={ledger.balanceCents} canWrite={can(actor.role, "billing.write")} />}
       {can(actor.role, "notes.read") && (

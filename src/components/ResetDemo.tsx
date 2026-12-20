@@ -1,15 +1,17 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { btnSecondary } from "./ui";
 
 /** Demo mode only. Two clicks, because it replaces everything with the starting sample data. */
 export function ResetDemo() {
+  const router = useRouter();
   const [phase, setPhase] = useState<"idle" | "ask" | "busy">("idle");
   const [err, setErr] = useState<string | null>(null);
   async function go() {
     setPhase("busy"); setErr(null);
     const res = await fetch("/api/v1/demo/reset", { method: "POST" });
-    if (res.ok) { window.location.href = "/login"; return; }
+    if (res.ok) { router.replace("/login"); router.refresh(); return; }
     setErr(((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? "The reset did not finish.");
     setPhase("idle");
   }

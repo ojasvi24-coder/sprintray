@@ -62,7 +62,7 @@ export function ChartWorkspace(p: Props) {
     return (
       <button
         onClick={() => setSel(t)} aria-pressed={sel === t} aria-label={`Tooth ${n(t)}, ${toothName(t)}${cs.length ? ": " + cs.map((c) => c.condition).join(", ") : ""}${plannedTeeth.has(t) ? ", treatment planned" : ""}`}
-        className={`relative min-h-16 min-w-9 flex-1 rounded-sm border-2 text-xs flex flex-col items-center justify-end gap-0.5 pb-1 hover:-translate-y-0.5 transition-colors duration-150 ${sel === t ? "bg-overlay border-link" : `bg-raised ${cs.length ? TONE[tone] : "border-line text-muted"}`} ${missing ? "border-dashed !bg-surface !text-muted" : ""}`}
+        className={`relative min-h-16 min-w-0 w-full rounded-sm border-2 text-xs flex flex-col items-center justify-end gap-0.5 pb-1 hover:-translate-y-0.5 transition-colors duration-150 ${sel === t ? "bg-overlay border-link" : `bg-raised ${cs.length ? TONE[tone] : "border-line text-muted"}`} ${missing ? "border-dashed !bg-surface !text-muted" : ""}`}
       >
         {plannedTeeth.has(t) && <span aria-hidden className="absolute top-1 size-2 rounded-full bg-warn" />}
         {cs.length > 0 && MARK[tone] && <span aria-hidden className="absolute left-1 top-0.5 text-[10px] leading-none">{MARK[tone]}</span>}
@@ -73,25 +73,30 @@ export function ChartWorkspace(p: Props) {
   };
 
   return (
-    <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <section aria-label="Odontogram" className="rounded-md border border-line bg-surface p-4">
-        <div className="flex items-center justify-between">
+    <div className="mt-5 grid grid-cols-1 gap-5">
+      <section aria-label="Odontogram" className="rounded-md border border-line bg-surface p-3 sm:p-4">
+        <div className="flex flex-col gap-3">
           <h2 className="font-medium">Chart <span className="text-muted font-normal text-sm">· {mode === "universal" ? "Universal" : "FDI"} numbering · tap a tooth</span></h2>
-          <div role="group" aria-label="Tooth numbering" className="flex rounded-sm border border-line text-xs">
-            {(["universal", "fdi"] as const).map((m) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => { writeNumbering(m); router.refresh(); }} className={`min-h-9 px-3 ${mode === m ? "bg-overlay font-medium" : "text-muted"}`}>{m === "universal" ? "Universal" : "FDI"}</button>)}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <div role="group" aria-label="Tooth numbering" className="flex rounded-sm border border-line text-xs">
+              {(["universal", "fdi"] as const).map((m) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => { writeNumbering(m); router.refresh(); }} className={`min-h-9 px-3 ${mode === m ? "bg-overlay font-medium" : "text-muted"}`}>{m === "universal" ? "Universal" : "FDI"}</button>)}
+            </div>
+            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Legend">
+              <li><span aria-hidden className="text-danger">{MARK.error}</span> Caries or fracture</li><li><span aria-hidden className="text-progress">{MARK.info}</span> Crown or implant</li><li><span aria-hidden className="text-done">{MARK.ok}</span> Restored</li><li><span aria-hidden className="text-warn">●</span> Planned</li>
+            </ul>
           </div>
-          <ul className="hidden sm:flex gap-3 text-xs text-muted" aria-label="Legend">
-            <li><span aria-hidden className="text-danger">{MARK.error}</span> Caries/fracture</li><li><span aria-hidden className="text-progress">{MARK.info}</span> Crown/implant</li><li><span aria-hidden className="text-done">{MARK.ok}</span> Restored</li><li><span aria-hidden className="text-warn">●</span> Planned</li>
-          </ul>
         </div>
-        <div className="mt-3 overflow-x-auto pb-1" tabIndex={0} aria-label="Tooth chart, scrolls sideways on a narrow screen">
-        <div className="grid gap-3 min-w-[600px]">
-          {[UPPER, LOWER].map((row, ri) => (
-            <div key={ri} className="flex gap-1">
-              {row.map((t, i) => (<div key={t} className={`flex flex-1 ${i === 7 ? "mr-2" : ""}`}><Tooth t={t} /></div>))}
+        <div className="mt-3 grid gap-3" data-testid="odontogram">
+          {([["Upper arch", UPPER], ["Lower arch", LOWER]] as const).map(([label, row]) => (
+            <div key={label} role="group" aria-label={label}>
+              <p className="mb-1 text-xs uppercase tracking-wider text-muted">{label} <span className="normal-case tracking-normal">· patient right to left</span></p>
+              <div className="grid grid-cols-1 gap-0.5 sm:grid-cols-2 sm:gap-3">
+                {[row.slice(0, 8), row.slice(8)].map((half, hi) => (
+                  <div key={hi} className="grid grid-cols-8 gap-0.5 sm:gap-1">{half.map((t) => <Tooth key={t} t={t} />)}</div>
+                ))}
+              </div>
             </div>
           ))}
-        </div>
         </div>
         <div aria-live="polite" className="mt-4 rounded-sm bg-raised p-3 min-h-28">
           {!sel && <p className="text-muted">Select a tooth to record a finding or plan treatment.</p>}
@@ -144,8 +149,8 @@ export function ChartWorkspace(p: Props) {
         )}
       </section>
 
-      <aside className="grid grid-cols-1 gap-5 content-start">
-        <section aria-label="Treatment plan" className="rounded-md border border-line bg-surface p-4">
+      <aside className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <section aria-label="Treatment plan" className="rounded-md border border-line bg-surface p-4 lg:row-span-3">
           <h2 className="font-medium">Treatment plan</h2>
           {p.plan.length === 0 && <p className="text-muted text-sm mt-2">Nothing planned yet. Select a tooth and plan a procedure.</p>}
           <ul className="mt-2 divide-y divide-line">

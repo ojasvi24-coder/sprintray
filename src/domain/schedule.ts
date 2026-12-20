@@ -19,3 +19,20 @@ export function findConflict(all: readonly Slot[], cand: Slot): Conflict | null 
 
 export const SNAP_MIN = 15;
 export const snapMinutes = (min: number) => Math.round(min / SNAP_MIN) * SNAP_MIN;
+
+export interface Span { start: number; end: number }
+
+/**
+ * Earliest start (minutes from midnight, on the snap grid) where `length` minutes fit between `open` and `close`
+ * without touching any busy span. `busy` is everything that blocks this chair or this provider that day.
+ */
+export function earliestFreeSlot(busy: readonly Span[], length: number, open: number, close: number, notBefore = open): number | null {
+  const spans = [...busy].sort((a, b) => a.start - b.start);
+  let t = Math.ceil(Math.max(open, notBefore) / SNAP_MIN) * SNAP_MIN;
+  for (const s of spans) {
+    if (s.end <= t) continue;
+    if (s.start >= t + length) break;
+    t = Math.ceil(s.end / SNAP_MIN) * SNAP_MIN;
+  }
+  return t + length <= close ? t : null;
+}

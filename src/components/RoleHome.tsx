@@ -10,6 +10,8 @@ import { TodayBoard } from "./TodayBoard";
 import { demoMode } from "@/lib/demo";
 import { ResetDemo } from "./ResetDemo";
 import { HeroArt } from "./HeroArt";
+import { getBriefing } from "@/server/briefing";
+import { TodayBriefing } from "./TodayBriefing";
 import { EmptyState, PageHeader } from "./ui";
 
 const COPY = {
@@ -25,11 +27,12 @@ export async function RoleHome({ home }: { home: keyof typeof COPY }) {
   // A newly created practice finishes setup before anything else.
   if (actor.role === "ADMIN" && (await getDb().practice.findFirst({ select: { onboardedAt: true } }))?.onboardedAt === null) redirect("/setup");
   const lab = !can(actor.role, "patient.read");
-  const [sections, stats] = await Promise.all([lab ? Promise.resolve([]) : getToday(actor), getDashboardStats(actor)]);
+  const [sections, stats, briefing] = await Promise.all([lab ? Promise.resolve([]) : getToday(actor), getDashboardStats(actor), getBriefing(actor)]);
   const open = lab ? (await listCases(actor)).filter((c) => !["delivered", "billed"].includes(c.state)) : [];
   return (
     <main className="mx-auto max-w-6xl p-4 sm:p-6">
       <div className="flex items-center justify-between gap-4"><PageHeader title={COPY[home].title} sub={COPY[home].sub} /><HeroArt className="hidden w-44 shrink-0 sm:block" /></div>
+      <TodayBriefing b={briefing} />
       <Dashboard stats={stats} />
       {!lab && <TodayBoard sections={sections} canVerify={can(actor.role, "eligibility.verify")} canSign={can(actor.role, "clinical.write")} />}
       {lab && (
