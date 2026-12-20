@@ -81,3 +81,19 @@ export async function getStatement(actor: Actor, patientId: string) {
   await audit(db, actor, "read", "statement", patient.id);
   return { practice: practice.name, patient: { id: patient.id, name: `${patient.firstName} ${patient.lastName}`, address: [patient.address1, patient.city, patient.state, patient.postalCode].filter(Boolean).join(", ") }, ...ledger };
 }
+
+/** Open balances by age, per patient and in total. */
+export async function getAging(actor: Actor, asOf = new Date()) {
+  assertCan(actor.role, "billing.read");
+  const db = getDb();
+  const { ageBalance } = await import("@/domain/aging");
+  const rows = await db.ledgerEntry.findMany({ select: { patientId: true, amountCents: true, at: true } });
+  const by = new Map<string, { amountCents: number; at: Date }[]>();
+  for (const r of rows) (by.get(r.patientId) ?? by.set(r.patientId, []).get(r.patientId)!).push(r);
+  const aged = [...by].map(([patientId, es]) => ({ patientId, ...ageBalance(es, asOf) })).filter((a) => a.total > 0).sort((a, b) => b.total - a.total);
+  const people = await db.patient.findMany({ where: { id: { in: aged.map((a) => a.patientId) } }, select: { id: true, firstName: true, lastName: true } });
+  const name = new Map(people.map((p) => [p.id, `${p.firstName} ${p.lastName}`]));
+  const totals = aged.reduce((t, a) => ({ "0-30": t["0-30"] + a["0-30"], "31-60": t["31-60"] + a["31-60"], "61-90": t["61-90"] + a["61-90"], "90+": t["90+"] + a["90+"], total: t.total + a.total }), { "0-30": 0, "31-60": 0, "61-90": 0, "90+": 0, total: 0 });
+  await audit(db, actor, "read", "ledger", undefined, `aging n=${aged.length}`);
+  return { rows: aged.map((a) => ({ ...a, patient: name.get(a.patientId) ?? "Unknown" })), totals };
+}

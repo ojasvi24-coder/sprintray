@@ -20,7 +20,7 @@ for (const theme of ["dark", "light"] as const) {
     await signIn(page, "Priya Raman");
     await page.goto("/patients");
     const patient = (await page.locator('a[href^="/patients/"]:not([href="/patients/new"])').first().getAttribute("href"))!;
-    const pages = ["/", "/patients", patient, "/schedule", "/schedule/new", "/schedule/recalls", "/cases", "/claims", "/insights", "/inbox"];
+    const pages = ["/", "/start", "/billing/aging", "/patients", patient, "/schedule", "/schedule/new", "/schedule/recalls", "/cases", "/claims", "/insights", "/inbox"];
     const dead: string[] = [];
     for (const path of pages) {
       const res = await page.goto(path);

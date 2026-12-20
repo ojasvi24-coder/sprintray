@@ -52,6 +52,34 @@ export const mockProvider: CopilotProvider = {
       const d = o.data as { items: { patient: string; item: string; tooth: string | null; status: string; fee: string }[] };
       return d.items.length ? `Open treatment items:\n${list(d.items.map((i) => `${i.patient}: ${i.item}${i.tooth ? ` (tooth ${i.tooth})` : ""}, ${i.status}, ${i.fee}`))}` : "No open treatment items.";
     }
+    if (/\b(unsigned|not signed|unfinished notes?|notes? (to|i need to|need to) sign)\b/i.test(m)) {
+      const o = await ctx.call("unsigned_notes", { limit: 8 });
+      if (denied(o)) return denied(o)!;
+      const d = o.data as { notes: { patient: string; author: string; written: string }[] };
+      return d.notes.length ? `Notes waiting for a signature:\n${list(d.notes.map((n) => `${n.patient}, written ${n.written} by ${n.author}`))}` : "Every note is signed.";
+    }
+    if (/\b(denied|denials?|rejected claims?|appeals?)\b/i.test(m)) {
+      const o = await ctx.call("denied_claims", { limit: 8 });
+      if (denied(o)) return denied(o)!;
+      const d = o.data as { claims: { patient: string; carrier: string; reason: string }[] };
+      return d.claims.length ? `Denied claims:\n${list(d.claims.map((c) => `${c.patient} (${c.carrier}): ${c.reason}`))}\n\nOpen a claim to see the appeal draft. Nothing is sent without you.` : "No claims are denied right now.";
+    }
+    if (/\b(recalls?|overdue (cleaning|exam)|due for (a )?(cleaning|exam))\b/i.test(m)) {
+      const o = await ctx.call("due_recalls", { limit: 8 });
+      if (denied(o)) return denied(o)!;
+      const d = o.data as { recalls: { patient: string; kind: string; due: string }[] };
+      return d.recalls.length ? `Recalls due:\n${list(d.recalls.map((r) => `${r.patient}: ${r.kind}, due ${r.due}`))}` : "No recalls are due.";
+    }
+    if (/\b(briefing|brief me|start my day|daily summary)\b/i.test(m)) {
+      const parts: string[] = [];
+      const sched = await ctx.call("todays_schedule", { day: "today" });
+      if (!denied(sched)) { const d = sched.data as { date: string; count: number }; parts.push(`${d.count} appointments on ${d.date}.`); }
+      for (const [tool, label, pick] of [["unsigned_notes", "unsigned notes", (x: unknown) => (x as { notes: unknown[] }).notes.length], ["denied_claims", "denied claims", (x: unknown) => (x as { claims: unknown[] }).claims.length], ["due_recalls", "recalls due", (x: unknown) => (x as { recalls: unknown[] }).recalls.length], ["unpaid_balances", "patients with a balance", (x: unknown) => (x as { balances: unknown[] }).balances.length]] as const) {
+        const o = await ctx.call(tool, {});
+        if (!denied(o)) parts.push(`${pick(o.data)} ${label}.`);
+      }
+      return `Briefing for your role:\n${list(parts)}\n\nAsk about any line for the details. I only read here; I change nothing without your approval.`;
+    }
     if (/\b(unpaid|balances?|owes?|owing|outstanding|collections?)\b/i.test(m)) {
       const o = await ctx.call("unpaid_balances", { limit: 8 });
       if (denied(o)) return denied(o)!;

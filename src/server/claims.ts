@@ -84,6 +84,24 @@ export async function saveNarrative(actor: Actor, claimId: string, narrative: st
   await audit(db, actor, "update", "claim", claim.id, "narrative", changes({ narrative: claim.narrative }, { narrative: text }));
 }
 
+/** Appends a necessity draft built only from the patient's recorded findings. Never replaces what is already written. */
+export async function draftNarrativeFor(actor: Actor, claimId: string, existing: string) {
+  assertCan(actor.role, "billing.write");
+  const db = getDb();
+  const { claim } = await load(db, claimId);
+  assertOpen(claim);
+  const [lines, conds, numbering] = await Promise.all([
+    db.claimLine.findMany({ where: { claimId: claim.id }, orderBy: { id: "asc" } }),
+    db.toothCondition.findMany({ where: { patientId: claim.patientId, deletedAt: null } }),
+    getNumbering(),
+  ]);
+  const { draftNarrative } = await import("@/domain/narrative");
+  const { showTooth } = await import("@/domain/teeth");
+  const r = draftNarrative(lines.map((l) => ({ label: getProcedure(l.procedureCode).label, tooth: l.tooth })), conds.map((c) => ({ tooth: c.tooth, condition: c.condition, surfaces: c.surfaces, note: c.note })), parse(z.string().max(2000), existing), (t) => showTooth(t, numbering));
+  await audit(db, actor, "read", "claim", claim.id, "narrative draft (not saved)");
+  return { text: r.text.slice(0, 2000), missing: r.missing };
+}
+
 export async function attachRecord(actor: Actor, claimId: string, kind: Attachment) {
   assertCan(actor.role, "billing.write");
   const k = parse(z.enum(["xray", "perio_chart"], { error: "Unknown attachment type" }), kind);

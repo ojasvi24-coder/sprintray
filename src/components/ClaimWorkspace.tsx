@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { attachAction, decideAppealAction, draftAppealAction, insurancePaymentAction, saveNarrativeAction, submitClaimAction, surfacesAction } from "@/app/(app)/claims/actions";
+import { attachAction, decideAppealAction, draftNarrativeAction, draftAppealAction, insurancePaymentAction, saveNarrativeAction, submitClaimAction, surfacesAction } from "@/app/(app)/claims/actions";
 import type { Issue } from "@/domain/claimRules";
 import { usd } from "@/domain/money";
 import { useAction } from "./useAction";
@@ -16,6 +16,7 @@ interface Props {
 export function ClaimWorkspace(p: Props) {
   const { pending, error, run } = useAction();
   const [narrative, setNarrative] = useState(p.narrative);
+  const [hint, setHint] = useState<string[]>([]);
   const open = p.status === "draft" || p.status === "rejected";
   const write = p.canWrite && open;
   const blockers = p.issues.filter((i) => i.severity === "block");
@@ -42,7 +43,9 @@ export function ClaimWorkspace(p: Props) {
         <Card title="Narrative and records">
           <label htmlFor="narr" className="text-sm text-muted">Clinical narrative</label>
           <textarea id="narr" value={narrative} onChange={(e) => setNarrative(e.target.value)} readOnly={!write} rows={4} className="mt-1 w-full rounded-sm border border-line bg-raised p-3 text-sm" />
+          {write && <button type="button" className={`${btnSecondary} mt-2 mr-2`} disabled={pending} onClick={async () => { const r = await draftNarrativeAction(p.id, narrative); if (r.ok) { setNarrative(r.text); setHint(r.missing); } }}>Draft from chart</button>}
           {write && <button className={`${btnSecondary} mt-2`} disabled={pending || narrative === p.narrative} onClick={() => run(() => saveNarrativeAction(p.id, narrative))}>Save narrative</button>}
+          {hint.length > 0 && <ul className="mt-2 text-xs text-muted list-disc pl-5">{hint.map((h) => <li key={h}>{h}</li>)}</ul>}
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {p.attachments.map((a) => <Badge key={a} tone="ok">{a.replace("_", " ")} attached (sample)</Badge>)}
             {p.attachments.length === 0 && <span className="text-sm text-muted">No records attached.</span>}

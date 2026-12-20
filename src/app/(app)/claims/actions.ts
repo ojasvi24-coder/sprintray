@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { attachRecord, decideAppeal, draftAppeal, saveNarrative, setSurfaces, submitClaim } from "@/server/claims";
+import { attachRecord, draftNarrativeFor, decideAppeal, draftAppeal, saveNarrative, setSurfaces, submitClaim } from "@/server/claims";
 import { runAction } from "@/server/action";
 import type { Attachment } from "@/domain/claimRules";
 
@@ -16,3 +16,5 @@ export async function decideAppealAction(actionId: string, accept: boolean) { re
 export async function insurancePaymentAction(input: unknown) {
   return runAction(async (a) => { const { postInsurancePayment } = await import("@/server/billing"); await postInsurancePayment(a, input); done(); revalidatePath("/insights"); });
 }
+
+export async function draftNarrativeAction(id: string, existing: string) { return runAction(async (a) => draftNarrativeFor(a, id, existing)); }

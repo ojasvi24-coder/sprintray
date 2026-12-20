@@ -118,6 +118,40 @@ export const TOOLS: ToolDef[] = [
     },
   },
   {
+    name: "unsigned_notes", description: "Clinical notes that are written but not yet signed, oldest first.", kind: "read", permission: "notes.read",
+    input: z.object({ limit: z.number().int().min(1).max(20).default(8) }),
+    async run(actor, i) {
+      const db = getDb();
+      const rows = await db.clinicalNote.findMany({ where: { signedAt: null }, orderBy: { createdAt: "asc" }, take: Number(i.limit ?? 8), include: { patient: { select: { id: true, firstName: true, lastName: true } } } });
+      await audit(db, agentActor(actor), "read", "clinical_note", undefined, `unsigned n=${rows.length} for=${actor.id}`);
+      const tz = await getTimeZone();
+      const notes = rows.map((r) => ({ patient: `${r.patient.firstName} ${r.patient.lastName}`, patientId: r.patient.id, author: r.author, written: zonedParts(r.createdAt, tz).date }));
+      return { data: { notes }, citations: notes.map((n) => patientLink(n.patientId, n.patient)) };
+    },
+  },
+  {
+    name: "denied_claims", description: "Insurance claims the payer rejected, with the stated reason.", kind: "read", permission: "billing.read",
+    input: z.object({ limit: z.number().int().min(1).max(20).default(8) }),
+    async run(actor, i) {
+      const db = getDb();
+      const rows = await db.claim.findMany({ where: { status: "rejected" }, orderBy: { createdAt: "desc" }, take: Number(i.limit ?? 8), include: { patient: { select: { id: true, firstName: true, lastName: true } } } });
+      await audit(db, agentActor(actor), "read", "claim", undefined, `rejected n=${rows.length} for=${actor.id}`);
+      const claims = rows.map((r) => ({ id: r.id, patient: `${r.patient.firstName} ${r.patient.lastName}`, patientId: r.patient.id, carrier: r.carrier, reason: r.rejectReason ?? "No reason recorded" }));
+      return { data: { claims }, citations: claims.map((c) => ({ label: `${c.patient}, claim`, href: `/claims/${c.id}` })) };
+    },
+  },
+  {
+    name: "due_recalls", description: "Patients whose recall (cleaning or exam) is due and not yet scheduled, most overdue first.", kind: "read", permission: "schedule.read",
+    input: z.object({ limit: z.number().int().min(1).max(20).default(8) }),
+    async run(actor, i) {
+      const db = getDb();
+      const rows = await db.recall.findMany({ where: { status: { in: ["due", "contacted"] } }, orderBy: { dueDate: "asc" }, take: Number(i.limit ?? 8), include: { patient: { select: { id: true, firstName: true, lastName: true } } } });
+      await audit(db, agentActor(actor), "read", "recall", undefined, `n=${rows.length} for=${actor.id}`);
+      const recalls = rows.map((r) => ({ patient: `${r.patient.firstName} ${r.patient.lastName}`, patientId: r.patient.id, kind: r.kind, due: r.dueDate, status: r.status }));
+      return { data: { recalls }, citations: recalls.map((r) => patientLink(r.patientId, r.patient)) };
+    },
+  },
+  {
     name: "summarize_case_timeline", description: "The event history of one case, in order.", kind: "read", permission: "case.read",
     input: z.object({ caseId: z.string().min(1) }),
     async run(actor, i) {

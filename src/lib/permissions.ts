@@ -32,6 +32,6 @@ export const roleLabel = (r: Role) => r.toLowerCase().replace("_", " ").replace(
 
 /** Route prefixes that answer 403 before rendering. The data layer checks again. */
 export const ROUTE_PERMISSIONS: readonly [string, Permission][] = [
-  ["/patients", "patient.read"], ["/inbox", "patient.read"], ["/api/v1/patients", "patient.read"], ["/schedule", "schedule.read"], ["/claims", "billing.read"], ["/fees", "billing.read"], ["/admin", "audit.read"], ["/insights", "insights.read"], ["/setup", "team.manage"], ["/comms", "schedule.write"],
+  ["/patients", "patient.read"], ["/inbox", "patient.read"], ["/api/v1/patients", "patient.read"], ["/schedule", "schedule.read"], ["/claims", "billing.read"], ["/billing", "billing.read"], ["/fees", "billing.read"], ["/admin", "audit.read"], ["/insights", "insights.read"], ["/setup", "team.manage"], ["/comms", "schedule.write"],
 ];
 export const routePermission = (path: string) => ROUTE_PERMISSIONS.find(([p]) => path === p || path.startsWith(`${p}/`))?.[1] ?? null;
