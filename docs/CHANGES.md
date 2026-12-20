@@ -56,3 +56,6 @@ Apply to an existing database with `npm run db:migrate`. `npm run db:setup` rebu
 - Allergy, condition and medication chips with add and remove; clearer insurance wording and a $0 explanation; five second toasts.
 - Hero headers and glass empty states on Cases, Schedule, Patients, Insights, Claims; light theme tuned. Tooth chart and Insights no longer scroll the page sideways on a phone.
 - CDT codes: not shipped (the ADA licenses them); see decision 31.
+
+## Crimson palette
+- Accent moved from indigo to crimson through tokens only (`src/design/tokens.ts`, mirrored in `globals.css`). Neutrals are warm. Errors are a separate red-orange and always carry an icon and a label. Tests guard hue, AA contrast and leftover indigo (`src/design/tokens.test.ts`).

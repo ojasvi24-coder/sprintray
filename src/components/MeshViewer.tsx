@@ -54,7 +54,7 @@ export function MeshViewer({ src, label, format = "glb" }: { src: string; label:
         const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 2000);
         camera.up.set(0, 0, 1); // the generated meshes stand on the z axis
-        scene.add(new THREE.HemisphereLight(0xffffff, 0x333344, 1.1));
+        scene.add(new THREE.HemisphereLight(0xffffff, 0x443333, 1.1));
         const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(40, 60, 80); scene.add(key);
         const controls = new OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;

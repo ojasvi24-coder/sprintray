@@ -91,7 +91,7 @@ export function RadiographViewer({ src, alt }: { src: string; alt: string }) {
         <svg className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
           {ruler.length === 2 && <line x1={toScreen(ruler[0]).x} y1={toScreen(ruler[0]).y} x2={toScreen(ruler[1]).x} y2={toScreen(ruler[1]).y} stroke="#fbbf24" strokeWidth={2} />}
           {ruler.map((p, i) => <circle key={i} cx={toScreen(p).x} cy={toScreen(p).y} r={4} fill="#fbbf24" />)}
-          {marks.map((p, i) => <g key={i}><circle cx={toScreen(p).x} cy={toScreen(p).y} r={11} fill="#5A62E8" stroke="#fff" strokeWidth={2} /><text x={toScreen(p).x} y={toScreen(p).y + 4} textAnchor="middle" fontSize={12} fontWeight={700} fill="#fff">{i + 1}</text></g>)}
+          {marks.map((p, i) => <g key={i}><circle cx={toScreen(p).x} cy={toScreen(p).y} r={11} fill="#C8102E" stroke="#fff" strokeWidth={2} /><text x={toScreen(p).x} y={toScreen(p).y + 4} textAnchor="middle" fontSize={12} fontWeight={700} fill="#fff">{i + 1}</text></g>)}
         </svg>
       </div>
       <p className="mt-2 text-sm text-muted" aria-live="polite">

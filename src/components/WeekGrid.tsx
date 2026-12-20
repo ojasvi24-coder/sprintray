@@ -8,16 +8,16 @@ interface Appt { id: string; patient: string; providerId: string; startsAt: stri
 const START_H = 8, END_H = 18, HOUR_PX = 72, MIN_CARD = 44;
 
 // One accent per kind of visit, so a week reads at a glance. Text stays on the card surface for contrast.
-export function kindTone(kind: string): { bar: string; chip: string; label: string } {
+export function kindTone(kind: string): { bar: string; chip: string; label: string; style: "solid" | "dashed" | "dotted" | "double" } {
   const k = kind.toLowerCase();
-  if (/hygiene|cleaning|prophy|perio|recall/.test(k)) return { bar: "border-l-teal-500", chip: "bg-teal-500", label: "Hygiene" };
-  if (/crown|bridge|scan|impression|veneer|denture|lab|implant|aligner|delivery|seat/.test(k)) return { bar: "border-l-violet-500", chip: "bg-violet-500", label: "Restorative and lab" };
-  if (/extract|surgery|root|endo|emergency|pain/.test(k)) return { bar: "border-l-rose-500", chip: "bg-rose-500", label: "Surgical and urgent" };
-  if (/exam|consult|new patient|evaluation|check/.test(k)) return { bar: "border-l-sky-500", chip: "bg-sky-500", label: "Exam and consult" };
-  return { bar: "border-l-amber-500", chip: "bg-amber-500", label: "Treatment" };
+  if (/hygiene|cleaning|prophy|perio|recall/.test(k)) return { bar: "border-l-teal-500", chip: "bg-teal-500", label: "Hygiene", style: "solid" };
+  if (/crown|bridge|scan|impression|veneer|denture|lab|implant|aligner|delivery|seat/.test(k)) return { bar: "border-l-lime-500", chip: "bg-lime-500", label: "Restorative and lab", style: "double" };
+  if (/extract|surgery|root|endo|emergency|pain/.test(k)) return { bar: "border-l-orange-500", chip: "bg-orange-500", label: "Surgical and urgent", style: "dashed" };
+  if (/exam|consult|new patient|evaluation|check/.test(k)) return { bar: "border-l-stone-400", chip: "bg-stone-400", label: "Exam and consult", style: "dotted" };
+  return { bar: "border-l-pink-400", chip: "bg-pink-400", label: "Treatment", style: "solid" };
 }
 const LEGEND = ["Hygiene", "Restorative and lab", "Surgical and urgent", "Exam and consult", "Treatment"];
-const LEGEND_CHIP: Record<string, string> = { Hygiene: "bg-teal-500", "Restorative and lab": "bg-violet-500", "Surgical and urgent": "bg-rose-500", "Exam and consult": "bg-sky-500", Treatment: "bg-amber-500" };
+const LEGEND_CHIP: Record<string, string> = { Hygiene: "bg-teal-500", "Restorative and lab": "bg-lime-500", "Surgical and urgent": "bg-orange-500", "Exam and consult": "bg-stone-400", Treatment: "bg-pink-400" };
 
 function lanes(list: { id: string; s: number; e: number }[]) {
   const sorted = [...list].sort((a, b) => a.s - b.s || a.e - b.e);
@@ -78,7 +78,7 @@ export function WeekGrid({ days, appts, timeZone, today, providers, onOpenDay }:
                       key={a.id} onClick={() => onOpenDay(d)}
                       title={`${a.patient}, ${a.kind}, ${formatTime(a.startsAt, timeZone)} to ${formatTime(a.endsAt, timeZone)}, ${providers[a.providerId] ?? ""}`}
                       className={`absolute overflow-hidden rounded-sm border border-line border-l-4 ${tone.bar} bg-raised px-1.5 py-1 text-left text-xs leading-tight hover:bg-overlay focus-visible:ring-2 focus-visible:ring-link outline-none`}
-                      style={{ top: ((st - START_H * 60) / 60) * HOUR_PX + 1, height: Math.max(MIN_CARD, (mins / 60) * HOUR_PX - 2), left: `calc(${(lane / of) * 100}% + 2px)`, width: `calc(${100 / of}% - 4px)` }}
+                      style={{ top: ((st - START_H * 60) / 60) * HOUR_PX + 1, borderLeftStyle: tone.style, height: Math.max(MIN_CARD, (mins / 60) * HOUR_PX - 2), left: `calc(${(lane / of) * 100}% + 2px)`, width: `calc(${100 / of}% - 4px)` }}
                     >
                       <span className="block font-medium break-words">{a.patient}</span>
                       <span className="block text-muted tabular-nums">{formatTime(a.startsAt, timeZone)} · {a.kind}</span>

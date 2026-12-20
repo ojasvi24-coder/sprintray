@@ -19,6 +19,8 @@ interface Props {
   numbering: Numbering; pano: string | null; gaps?: string[]; history: string[]; policy: { carrier: string; annualMax: number; usedYtd: number } | null;
 }
 
+/** Shape plus colour, so the chart never relies on colour alone. */
+const MARK: Record<ConditionTone, string> = { error: "\u25C6", info: "\u25A0", ok: "\u2713", warn: "\u25B2", muted: "" };
 const TONE: Record<ConditionTone, string> = { ok: "border-done text-done", warn: "border-warn text-warn", error: "border-danger text-danger", info: "border-progress text-progress", muted: "border-line text-muted" };
 
 export function ChartWorkspace(p: Props) {
@@ -63,6 +65,7 @@ export function ChartWorkspace(p: Props) {
         className={`relative min-h-16 min-w-9 flex-1 rounded-sm border-2 text-xs flex flex-col items-center justify-end gap-0.5 pb-1 hover:-translate-y-0.5 transition-colors duration-150 ${sel === t ? "bg-overlay border-link" : `bg-raised ${cs.length ? TONE[tone] : "border-line text-muted"}`} ${missing ? "border-dashed !bg-surface !text-muted" : ""}`}
       >
         {plannedTeeth.has(t) && <span aria-hidden className="absolute top-1 size-2 rounded-full bg-warn" />}
+        {cs.length > 0 && MARK[tone] && <span aria-hidden className="absolute left-1 top-0.5 text-[10px] leading-none">{MARK[tone]}</span>}
         <ToothShape kind={toothKind(t)} upper={t[0] === "1" || t[0] === "2"} missing={missing} />
         <span className="font-medium">{n(t)}</span>
       </button>
@@ -78,7 +81,7 @@ export function ChartWorkspace(p: Props) {
             {(["universal", "fdi"] as const).map((m) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => { writeNumbering(m); router.refresh(); }} className={`min-h-9 px-3 ${mode === m ? "bg-overlay font-medium" : "text-muted"}`}>{m === "universal" ? "Universal" : "FDI"}</button>)}
           </div>
           <ul className="hidden sm:flex gap-3 text-xs text-muted" aria-label="Legend">
-            <li><span className="text-danger">●</span> Caries/fracture</li><li><span className="text-progress">●</span> Crown/implant</li><li><span className="text-done">●</span> Restored</li><li><span className="text-warn">●</span> Planned</li>
+            <li><span aria-hidden className="text-danger">{MARK.error}</span> Caries/fracture</li><li><span aria-hidden className="text-progress">{MARK.info}</span> Crown/implant</li><li><span aria-hidden className="text-done">{MARK.ok}</span> Restored</li><li><span aria-hidden className="text-warn">●</span> Planned</li>
           </ul>
         </div>
         <div className="mt-3 overflow-x-auto pb-1" tabIndex={0} aria-label="Tooth chart, scrolls sideways on a narrow screen">

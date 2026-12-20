@@ -2,23 +2,26 @@
 
 /* Mirrors src/design/tokens.ts. Keep the two in step. */
 :root, [data-theme="dark"] {
-  --bg:#0A0C11; --surface:#11141B; --raised:#171B24; --overlay:#202533; --border:#2A3040;
-  --text:#EAEDF3; --text-muted:#9BA4B6; --primary:#5A62E8; --primary-text:#FFFFFF; --link:#A5ABFF;
-  --progress:#6CB1FF; --done:#34D399; --warn:#FBBF24; --error:#F87171;
-  --glow: radial-gradient(60% 50% at 20% 0%, rgb(90 98 232 / 0.18), transparent 70%);
-  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow-2: 0 8px 24px rgb(0 0 0 / 0.45), 0 1px 0 rgb(255 255 255 / 0.03) inset;
-  --shadow-3: 0 24px 64px rgb(0 0 0 / 0.55);
+  /* Warm near-black neutrals. Brand accent is crimson; errors are a distinct red-orange and always carry an icon and a label. */
+  --bg:#0D0A0A; --surface:#151110; --raised:#1C1716; --overlay:#271F1E; --border:#3B2F2D;
+  --text:#F6F0EE; --text-muted:#B8AAA6; --primary:#C8102E; --primary-hover:#E3263F; --primary-text:#FFFFFF; --link:#FF8A9B;
+  --progress:#FF8A9B; --done:#34D399; --warn:#FBBF24; --error:#FF8F5C;
+  --accent-rgb: 200 16 46;
+  --glow: radial-gradient(60% 50% at 20% 0%, rgb(200 16 46 / 0.20), transparent 70%);
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.45);
+  --shadow-2: 0 8px 24px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(200 16 46 / 0.06), 0 1px 0 rgb(255 255 255 / 0.03) inset;
+  --shadow-3: 0 24px 64px rgb(0 0 0 / 0.6);
   color-scheme: dark;
 }
 [data-theme="light"] {
-  --bg:#F6F7FA; --surface:#FFFFFF; --raised:#FFFFFF; --overlay:#EDEFF4; --border:#D9DEE7;
-  --text:#10131A; --text-muted:#4F5A6B; --primary:#4F46E5; --primary-text:#FFFFFF; --link:#4338CA;
-  --progress:#1D4ED8; --done:#047857; --warn:#92400E; --error:#B91C1C;
-  --glow: radial-gradient(60% 50% at 20% 0%, rgb(79 70 229 / 0.10), transparent 70%);
-  --shadow-1: 0 1px 2px rgb(16 19 26 / 0.06);
-  --shadow-2: 0 8px 24px rgb(16 19 26 / 0.08), 0 1px 2px rgb(16 19 26 / 0.04);
-  --shadow-3: 0 24px 64px rgb(16 19 26 / 0.18);
+  --bg:#FAF7F5; --surface:#FFFFFF; --raised:#FFFFFF; --overlay:#F2ECE9; --border:#E1D6D2;
+  --text:#1C1412; --text-muted:#645450; --primary:#B01030; --primary-hover:#8F0C27; --primary-text:#FFFFFF; --link:#A30F2B;
+  --progress:#A30F2B; --done:#047857; --warn:#92400E; --error:#B03A00;
+  --accent-rgb: 176 16 48;
+  --glow: radial-gradient(60% 50% at 20% 0%, rgb(176 16 48 / 0.09), transparent 70%);
+  --shadow-1: 0 1px 2px rgb(28 20 18 / 0.07);
+  --shadow-2: 0 8px 24px rgb(28 20 18 / 0.09), 0 1px 2px rgb(28 20 18 / 0.05);
+  --shadow-3: 0 24px 64px rgb(28 20 18 / 0.2);
   color-scheme: light;
 }
 :root { --ease: cubic-bezier(0.2, 0, 0, 1); --touch: 44px; }
@@ -26,7 +29,7 @@
 @theme inline {
   --color-bg: var(--bg); --color-surface: var(--surface); --color-raised: var(--raised);
   --color-overlay: var(--overlay); --color-line: var(--border); --color-fg: var(--text);
-  --color-muted: var(--text-muted); --color-primary: var(--primary); --color-link: var(--link);
+  --color-muted: var(--text-muted); --color-primary: var(--primary); --color-link: var(--link); --color-primary-hover: var(--primary-hover);
   --color-progress: var(--progress); --color-done: var(--done); --color-warn: var(--warn); --color-danger: var(--error);
   --font-sans: var(--font-geist), system-ui, sans-serif;
   --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px;
@@ -36,7 +39,7 @@ html { background: var(--bg); color: var(--text); }
 body { font-family: var(--font-sans); font-size: 16px; line-height: 1.5; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
 * { box-sizing: border-box; }
 h1, h2, h3 { letter-spacing: -0.015em; }
-:focus-visible { outline: 2px solid var(--progress); outline-offset: 2px; border-radius: 6px; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 6px; }
 a { text-underline-offset: 3px; }
 .glass { background: color-mix(in srgb, var(--surface) 78%, transparent); backdrop-filter: blur(14px) saturate(140%); }
 .page-glow { background-image: var(--glow); background-repeat: no-repeat; }
