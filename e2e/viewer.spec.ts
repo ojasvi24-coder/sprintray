@@ -12,7 +12,8 @@ async function openCrownCase(page: Page) {
   const hrefs = await page.locator('a[href^="/cases/"]').evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("href")!))]);
   for (const href of hrefs.slice(0, 12)) {
     await page.goto(href);
-    if ((await page.getByTestId("mesh-viewer").getAttribute("data-mesh")) === "/meshes/fixture-crown.glb") return href;
+    const viewer = page.getByTestId("mesh-viewer");
+    if (await viewer.count() && (await viewer.getAttribute("data-mesh")) === "/meshes/fixture-crown.glb") return href;
   }
   throw new Error("no case with the crown fixture among the first 12 cases");
 }

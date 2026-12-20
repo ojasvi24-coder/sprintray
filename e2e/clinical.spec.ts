@@ -11,7 +11,7 @@ async function signIn(page: Page, name: string) {
 async function openPatientWithRadiograph(page: Page) {
   await page.goto("/patients");
   const hrefs = await page.locator('a[href^="/patients/"]:not([href="/patients/new"])').evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("href")!))]);
-  for (const h of hrefs.slice(0, 10)) { await page.goto(h); if (await page.getByTestId("radiograph").count()) return h; }
+  for (const h of hrefs.slice(0, 10)) { await page.goto(h); if (await page.getByTestId("radiograph").first().waitFor({ timeout: 4000 }).then(() => true, () => false)) return h; }
   throw new Error("no patient with a radiograph among the first 10");
 }
 

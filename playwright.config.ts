@@ -14,7 +14,7 @@ export default defineConfig({
     // CI builds in its own earlier step; locally this builds first so the test always runs the current code.
     command: process.env.CI ? `npm run start -- -p ${PORT}` : `npm run build && npm run start -- -p ${PORT}`,
     url: `http://localhost:${PORT}/login`,
-    timeout: 400_000,
+    timeout: 900_000,
     reuseExistingServer: false,
     env: { DATABASE_URL: TEST_DATABASE_URL, DEMO_MODE: "true", AUTH_TRUST_HOST: "true" },
   },
