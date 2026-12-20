@@ -14,7 +14,7 @@ export async function draftAppealAction(id: string) { return runAction(async (a)
 export async function decideAppealAction(actionId: string, accept: boolean) { return runAction(async (a) => { await decideAppeal(a, actionId, accept); done(); }); }
 
 export async function insurancePaymentAction(input: unknown) {
-  return runAction(async (a) => { const { postInsurancePayment } = await import("@/server/billing"); await postInsurancePayment(a, input); done(); revalidatePath("/insights"); });
+  return runAction(async (a) => { const { postInsurancePayment } = await import("@/server/billing"); await postInsurancePayment(a, input); done(); revalidatePath("/insights"); revalidatePath("/patients", "layout"); revalidatePath("/billing", "layout"); });
 }
 
 export async function draftNarrativeAction(id: string, existing: string) { return runAction(async (a) => draftNarrativeFor(a, id, existing)); }

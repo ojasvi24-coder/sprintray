@@ -33,7 +33,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
   const mins = (PRINT_MINUTES[c.indication] ?? 30) + WASH_MINUTES + CURE_MINUTES;
   return (
     <main className="mx-auto max-w-7xl p-4 md:p-6">
-      <p className="text-sm text-muted"><Link className="underline" href="/cases">Cases</Link> / {c.id}</p>
+      <p className="text-sm text-muted"><Link className="underline" href="/cases">Cases</Link> / <span className="capitalize">{c.indication.replace("_", " ")}</span>, {d.patient.name}</p>
       <div className="flex flex-wrap items-end justify-between gap-3 mt-1">
         <h1 className="text-[32px] font-bold leading-tight capitalize">{c.indication.replace("_", " ")}{d.item?.tooth ? ` · tooth ${showTooth(d.item.tooth, numbering)}` : ""}</h1>
         <p className="text-muted">{can(actor.role, "patient.read") ? <Link className="underline" href={`/patients/${d.patient.id}`}>{d.patient.name}</Link> : d.patient.name}{c.dueAt && <> · due <LocalTime tz={tz} iso={c.dueAt} /></>}{c.sameDay && <span className="text-warn"> · same day</span>}</p>
@@ -57,8 +57,8 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
           {d.mesh ? <MeshViewer key={d.mesh.src} src={d.mesh.src} format={uploadedFormat(d.mesh.key) ?? "glb"} label={uploadedFormat(d.mesh.key) ? "3D scan, uploaded file" : d.mesh.key.startsWith("mesh_") ? "3D intraoral scan, public sample mesh" : "3D scan, generated sample mesh"} checkMesh={!d.mesh.key.startsWith("mesh_")} /> : <p className="text-muted">No scan attached yet. Upload an STL or PLY file to see it here.</p>}
           {can(actor.role, "case.advance") && <ScanUpload caseId={c.id} hasScan={!!d.mesh} />}
           {prep && <PrintPrepCard prep={prep} />}
-          {d.mesh && d.mesh.key.startsWith("mesh_") && <p className="text-xs text-muted mt-2">Public sample scan from a real patient (ProsthoObjects3D, CC BY 4.0), not this patient. <a className="underline" href="/credits">Credits</a></p>}
-          {d.mesh && !uploadedFormat(d.mesh.key) && !d.mesh.key.startsWith("mesh_") && <p className="text-xs text-muted mt-2">Generated sample mesh, not a scan of this patient or of any person. <a className="underline" href="/privacy">Data and privacy</a></p>}
+          {d.mesh && d.mesh.key.startsWith("mesh_") && <p className="text-xs text-muted mt-2">Public sample scan from a real patient (ProsthoObjects3D, CC BY 4.0), not this patient. <Link className="underline" href="/credits">Credits</Link></p>}
+          {d.mesh && !uploadedFormat(d.mesh.key) && !d.mesh.key.startsWith("mesh_") && <p className="text-xs text-muted mt-2">Generated sample mesh, not a scan of this patient or of any person. <Link className="underline" href="/privacy">Data and privacy</Link></p>}
         </section>
         <div className="grid gap-5 content-start">
           <section aria-label="History" className="rounded-md border border-line bg-surface p-4">

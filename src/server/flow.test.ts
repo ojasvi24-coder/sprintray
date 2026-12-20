@@ -51,8 +51,9 @@ describe("same-day crown, start to finish", () => {
     await expect(advanceCase(t.front, caseId, "BILLED")).rejects.toThrow(/Claim Shield/);
     expect((await getCase(t.front, caseId))!.case.state).toBe("delivered");
     const claimId = (await getCase(t.front, caseId))!.claim!.id;
-    await saveNarrative(t.front, claimId, "Fractured cusp under an existing large restoration; full coverage needed.");
-    await attachRecord(t.front, claimId, "xray");
+    await expect(saveNarrative(t.front, claimId, "Front desk cannot write the clinical narrative.")).rejects.toThrow(/Forbidden/);
+    await saveNarrative(t.dentist, claimId, "Fractured cusp under an existing large restoration; full coverage needed.");
+    await attachRecord(t.dentist, claimId, "xray");
     await advanceCase(t.front, caseId, "BILLED");
     const after = (await getCase(t.front, caseId))!;
     expect(after.case).toMatchObject({ state: "billed", status: "SEATED" });

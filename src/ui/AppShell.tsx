@@ -64,12 +64,16 @@ function UserMenu({ name, role, demo, options }: { name: string; role: Role; dem
   const item = "w-full min-h-11 px-3 text-left text-sm rounded-sm outline-none data-[highlighted]:bg-overlay cursor-pointer flex flex-col justify-center";
   const [pending, startTransition] = useTransition();
   const run = (fn: () => Promise<unknown>) => startTransition(async () => { await fn(); });
-  const initials = name.replace(/^Dr\.\s*/, "").split(/[\s,]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("");
+  const path = usePathname();
+  // Optimistic header: the new name and role show at once while the sign-in finishes. If it fails the old ones come back.
+  const [next, setNext] = useState<SwitchOption | null>(null);
+  const shownName = next?.name ?? name, shownRole = next?.role ?? role;
+  const initials = shownName.replace(/^Dr\.\s*/, "").split(/[\s,]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("");
   return (
     <Dropdown.Root>
-      <Dropdown.Trigger className="flex min-h-11 items-center gap-2 rounded-sm bg-overlay pl-1.5 pr-1.5 lg:pr-3 hover:bg-line transition-colors">
-        <span aria-hidden className="grid size-8 place-items-center rounded-full bg-primary text-xs font-semibold text-white">{initials}</span><span className="sr-only lg:hidden">Account menu, {name}</span>
-        <span className="hidden text-left text-sm leading-tight lg:block"><span className="block font-medium">{name}</span><span className="block text-xs text-muted">{roleLabel(role)}</span></span>
+      <Dropdown.Trigger aria-busy={!!next} className="flex min-h-11 items-center gap-2 rounded-sm bg-overlay pl-1.5 pr-1.5 lg:pr-3 hover:bg-line transition-colors">
+        <span aria-hidden className={`grid size-8 place-items-center rounded-full bg-primary text-xs font-semibold text-white ${next ? "animate-pulse" : ""}`}>{initials}</span><span className="sr-only lg:hidden">Account menu, {shownName}</span>
+        <span className="hidden text-left text-sm leading-tight lg:block"><span className="block font-medium">{shownName}</span><span className="block text-xs text-muted">{next ? "Switching role..." : roleLabel(shownRole)}</span></span>
       </Dropdown.Trigger>
       <Dropdown.Portal>
         <Dropdown.Content align="end" sideOffset={8} className="z-50 w-64 rounded-md border border-line bg-raised p-1 shadow-pop">
@@ -79,7 +83,7 @@ function UserMenu({ name, role, demo, options }: { name: string; role: Role; dem
           <Dropdown.Item asChild><button className={item} onClick={() => openTour()}>Take the product tour</button></Dropdown.Item>
           {demo && <p className="px-3 pt-1 text-xs text-muted">Demo mode: switch role</p>}
           {demo && options.map((u) => (
-            <Dropdown.Item key={u.key} asChild onSelect={(e) => { e.preventDefault(); run(() => { const fd = new FormData(); fd.set("option", u.key); return switchRole(fd); }); }}>
+            <Dropdown.Item key={u.key} asChild onSelect={() => { setNext(u); run(async () => { const fd = new FormData(); fd.set("option", u.key); fd.set("from", path); try { await switchRole(fd); } catch (err) { if (!String((err as { digest?: string })?.digest ?? "").startsWith("NEXT_REDIRECT")) setNext(null); throw err; } }); }}>
               <button className={item} disabled={pending} data-switch-role={u.role}>{u.label}<span className="block text-xs text-muted">{u.name}</span></button>
             </Dropdown.Item>
           ))}

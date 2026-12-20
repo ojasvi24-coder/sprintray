@@ -1,4 +1,5 @@
 import { Card, PageHeader, btnSecondary } from "@/components/ui";
+import Link from "next/link";
 import { getSetup } from "@/modules/org/setup";
 import { requireActor } from "@/server/session";
 import { removeAction } from "./actions";
@@ -30,7 +31,7 @@ export default async function SetupPage() {
         <AddProvider />
       </Card>
       <Card title="3. Your team">
-        <p className="text-sm text-muted">Invite colleagues from <a className="underline" href="/admin/team">Team</a> whenever you are ready. You can do it after finishing.</p>
+        <p className="text-sm text-muted">Invite colleagues from <Link className="underline" href="/admin/team">Team</Link> whenever you are ready. You can do it after finishing.</p>
       </Card>
       <Finish ready={s.operatories.length > 0 && s.providers.length > 0} />
     </main>

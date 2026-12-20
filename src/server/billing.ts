@@ -2,7 +2,7 @@
 // Payments are recorded by staff. Nothing here moves real money: there is no card processor.
 import { z } from "zod";
 import { assertCan } from "@/lib/permissions";
-import { audit, created, type Actor } from "./audit";
+import { audit, changes, created, type Actor } from "./audit";
 import { getDb } from "./db";
 import { id as idSchema, parse, ValidationError } from "./validate";
 
@@ -57,7 +57,34 @@ export async function postInsurancePayment(actor: Actor, raw: unknown) {
   if (!claimed.count) throw new ValidationError("This claim is already marked paid.");
   const row = await db.ledgerEntry.create({ data });
   await audit(db, actor, "create", "ledger_entry", row.id, `claim=${claim.id}`, created({ kind: data.kind, amountCents: data.amountCents }));
+  await applyPaymentToBenefits(actor, claim, i.amountCents);
   return { id: row.id };
+}
+
+/**
+ * What the carrier paid is also benefit used. So the policy's Used goes up, the newest benefit check's Remaining goes down,
+ * and the plan line that produced the claim is closed out with the real insurance amount in place of the estimate.
+ */
+async function applyPaymentToBenefits(actor: Actor, claim: { id: string; patientId: string; caseId: string | null; lines?: unknown }, paidCents: number) {
+  const db = getDb();
+  const policy = await db.insurancePolicy.findFirst({ where: { patientId: claim.patientId } });
+  if (policy) {
+    const used = Math.min(policy.annualMax, policy.usedYtd + paidCents);
+    await db.insurancePolicy.update({ where: { id: policy.id }, data: { usedYtd: used } });
+    await audit(db, actor, "update", "insurance_policy", policy.id, `claim=${claim.id} paid`, changes({ usedYtd: policy.usedYtd }, { usedYtd: used }));
+  }
+  const snap = await db.benefitSnapshot.findFirst({ where: { patientId: claim.patientId }, orderBy: { version: "desc" } });
+  if (snap) {
+    const remaining = Math.max(0, snap.remaining - paidCents);
+    await db.benefitSnapshot.update({ where: { id: snap.id }, data: { remaining } });
+    await audit(db, actor, "update", "benefit_snapshot", snap.id, `claim=${claim.id} paid`, changes({ remaining: snap.remaining }, { remaining }));
+  }
+  const c = claim.caseId ? await db.case.findUnique({ where: { id: claim.caseId }, select: { treatmentItemId: true } }) : null;
+  const item = c?.treatmentItemId ? await db.treatmentItem.findUnique({ where: { id: c.treatmentItemId } }) : null;
+  if (item) {
+    await db.treatmentItem.update({ where: { id: item.id }, data: { status: "completed", insuranceCents: paidCents } });
+    await audit(db, actor, "update", "treatment_item", item.id, `claim=${claim.id} paid`, changes({ status: item.status, insuranceCents: item.insuranceCents }, { status: "completed", insuranceCents: paidCents }));
+  }
 }
 
 /** Charges for a sent claim land on the ledger once, so the balance reflects what the practice billed. */

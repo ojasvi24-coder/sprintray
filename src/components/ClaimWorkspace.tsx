@@ -3,6 +3,7 @@ import { useState } from "react";
 import { attachAction, decideAppealAction, draftNarrativeAction, draftAppealAction, insurancePaymentAction, saveNarrativeAction, submitClaimAction, surfacesAction } from "@/app/(app)/claims/actions";
 import type { Issue } from "@/domain/claimRules";
 import { usd } from "@/domain/money";
+import { friendlyInstant } from "@/domain/time";
 import { useAction } from "./useAction";
 import { Badge, Card, DemoBadge, btnPrimary, btnSecondary } from "./ui";
 
@@ -11,7 +12,11 @@ interface Props {
   id: string; status: string; narrative: string; rejectReason: string | null; appealDraft: string | null; reference: string | null;
   lines: Line[]; attachments: string[]; issues: Issue[];
   suggestion: { id: string; output: { letter: string; missing: string[] }; version: string } | null; canWrite: boolean;
+  /** The dentist writes and signs the narrative and attaches records. Front desk sends the claim and posts payments. */
+  canClinical: boolean; signedBy: string | null; signedAt: string | null;
+  payment: { amountCents: number; at: string; claimBalanceCents: number } | null; accountBalanceCents: number; tz: string;
 }
+const ATTACH_LABEL: Record<string, string> = { xray: "X-ray", perio_chart: "Perio chart" };
 
 export function ClaimWorkspace(p: Props) {
   const { pending, error, run } = useAction();
@@ -19,10 +24,14 @@ export function ClaimWorkspace(p: Props) {
   const [hint, setHint] = useState<string[]>([]);
   const open = p.status === "draft" || p.status === "rejected";
   const write = p.canWrite && open;
-  const blockers = p.issues.filter((i) => i.severity === "block");
+  const clinical = p.canClinical && open;
+  // The same problem on two lines is one problem to fix.
+  const issues = p.issues.filter((i, n, all) => all.findIndex((o) => o.message === i.message && o.fix === i.fix) === n);
+  const blockers = issues.filter((i) => i.severity === "block");
 
   return (
     <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+      {error && <p role="alert" className="lg:col-span-2 rounded-sm border border-danger px-3 py-2 text-sm text-danger">{error}</p>}
       <div className="grid gap-5 content-start">
         <Card title="Lines">
           <ul className="divide-y divide-line">
@@ -30,7 +39,7 @@ export function ClaimWorkspace(p: Props) {
               <li key={l.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
                 <span>{l.procedureCode} {l.label}{l.tooth ? `, tooth ${l.tooth}` : ""}</span>
                 <span className="flex items-center gap-2">
-                  {p.issues.some((i) => i.action === "surfaces") && write && (
+                  {issues.some((i) => i.action === "surfaces") && clinical && (
                     <label className="text-sm text-muted">Surface <input defaultValue={l.surfaces} maxLength={5} onBlur={(e) => run(() => surfacesAction(p.id, l.id, e.target.value))} className="ml-1 w-16 min-h-11 rounded-sm border border-line bg-raised px-2 uppercase" /></label>
                   )}
                   {usd(l.feeCents)}
@@ -42,12 +51,14 @@ export function ClaimWorkspace(p: Props) {
 
         <Card title="Narrative and records">
           <label htmlFor="narr" className="text-sm text-muted">Clinical narrative</label>
-          <textarea id="narr" value={narrative} onChange={(e) => setNarrative(e.target.value)} readOnly={!write} rows={4} className="mt-1 w-full rounded-sm border border-line bg-raised p-3 text-sm" />
-          {write && <button type="button" className={`${btnSecondary} mt-2 mr-2`} disabled={pending} onClick={async () => { const r = await draftNarrativeAction(p.id, narrative); if (r.ok) { setNarrative(r.text); setHint(r.missing); } }}>Draft from chart</button>}
-          {write && <button className={`${btnSecondary} mt-2`} disabled={pending || narrative === p.narrative} onClick={() => run(() => saveNarrativeAction(p.id, narrative))}>Save narrative</button>}
+          <textarea id="narr" value={narrative} onChange={(e) => { setNarrative(e.target.value); setHint([]); }} readOnly={!clinical} rows={4} className="mt-1 w-full rounded-sm border border-line bg-raised p-3 text-sm" />
+          {clinical && <button type="button" className={`${btnSecondary} mt-2 mr-2`} disabled={pending} onClick={async () => { const r = await draftNarrativeAction(p.id, narrative); if (r.ok) { setNarrative(r.text); setHint(r.missing); } }}>Draft from chart</button>}
+          {clinical && <button className={`${btnSecondary} mt-2`} disabled={pending || narrative === p.narrative} onClick={() => run(async () => { const r = await saveNarrativeAction(p.id, narrative); if (r.ok) setHint([]); return r; })}>Save and sign narrative</button>}
           {hint.length > 0 && <ul className="mt-2 text-xs text-muted list-disc pl-5">{hint.map((h) => <li key={h}>{h}</li>)}</ul>}
+          {p.signedBy && p.narrative && <p className="mt-2 text-xs text-muted" data-testid="narrative-signed">Signed by {p.signedBy}{p.signedAt ? `, ${friendlyInstant(p.signedAt, p.tz)}` : ""}.</p>}
+          {!clinical && open && <p className="mt-2 text-xs text-muted">The dentist writes and signs the narrative and attaches records. Switch to the dentist role to do that.</p>}
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            {p.attachments.map((a) => <Badge key={a} tone="ok">{a.replace("_", " ")} attached (sample)</Badge>)}
+            {p.attachments.map((a) => <Badge key={a} tone="ok">{ATTACH_LABEL[a] ?? a} attached (sample)</Badge>)}
             {p.attachments.length === 0 && <span className="text-sm text-muted">No records attached.</span>}
           </div>
         </Card>
@@ -82,23 +93,35 @@ export function ClaimWorkspace(p: Props) {
               <button className={btnPrimary} disabled={pending}>Post payment and mark paid</button>
               <p className="text-xs text-muted">Adds a credit to the patient ledger and moves the claim to Paid.</p>
             </form>
-            {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
           </Card>
         )}
-        {p.status === "paid" && <Card title="Payment"><p className="text-sm"><Badge tone="ok">Paid</Badge> <span className="text-muted">Posted to the patient ledger.</span></p></Card>}
+        {p.status === "paid" && (
+          <Card title="Payment">
+            <p className="text-sm"><Badge tone="ok">Paid</Badge> <span className="text-muted">Posted to the patient ledger.</span></p>
+            {p.payment ? (
+              <dl className="mt-3 grid grid-cols-[1fr_auto] gap-y-1 text-sm" data-testid="claim-payment">
+                <dt className="text-muted">Insurance paid</dt><dd className="tabular-nums">{usd(p.payment.amountCents)}</dd>
+                <dt className="text-muted">Paid on</dt><dd>{friendlyInstant(p.payment.at, p.tz)}</dd>
+                <dt className="text-muted">Left on this claim for the patient</dt><dd className="tabular-nums">{usd(Math.max(0, p.payment.claimBalanceCents))}</dd>
+                <dt className="font-medium">Patient account balance</dt><dd className="font-medium tabular-nums">{usd(p.accountBalanceCents)}</dd>
+              </dl>
+            ) : <p className="mt-2 text-sm text-muted">No payment amount is on file for this claim.</p>}
+          </Card>
+        )}
         <Card title="Claim Shield">
-          {!open && <p className="text-sm"><Badge tone="info">Sent</Badge>{p.reference && <span className="ml-2 text-muted">Reference {p.reference} (demo clearinghouse)</span>}</p>}
-          {open && p.issues.length === 0 && <p className="text-sm"><Badge tone="ok">No problems found</Badge></p>}
+          {!open && <p className="text-sm"><Badge tone={p.status === "paid" ? "ok" : "info"}>{p.status === "paid" ? "Paid" : "Sent"}</Badge>{p.reference && <span className="ml-2 text-muted">Reference {p.reference} (demo clearinghouse)</span>}</p>}
+          {open && issues.length === 0 && <p className="text-sm"><Badge tone="ok">No problems found</Badge></p>}
           <ul className="grid gap-3">
-            {p.issues.map((i, n) => (
+            {issues.map((i, n) => (
               <li key={n} className="rounded-sm border border-line bg-raised p-3 text-sm">
                 <Badge tone={i.severity === "block" ? "error" : "warn"}>{i.severity === "block" ? "Must fix" : "Check"}</Badge>
                 <p className="mt-1 font-medium">{i.message}</p>
                 <p className="text-muted">{i.fix}</p>
-                {write && (i.action === "xray" || i.action === "perio_chart") && (
+                {clinical && (i.action === "xray" || i.action === "perio_chart") && (
                   <button className={`${btnSecondary} mt-2`} disabled={pending} onClick={() => run(() => attachAction(p.id, i.action as "xray" | "perio_chart"))}>Attach sample {i.action === "xray" ? "X-ray" : "perio chart"}</button>
                 )}
-                {write && i.action === "narrative" && <button className={`${btnSecondary} mt-2`} onClick={() => document.getElementById("narr")?.focus()}>Write narrative</button>}
+                {clinical && i.action === "narrative" && <button className={`${btnSecondary} mt-2`} onClick={() => document.getElementById("narr")?.focus()}>Write narrative</button>}
+                {!clinical && open && (i.action === "xray" || i.action === "perio_chart" || i.action === "narrative" || i.action === "surfaces") && <p className="mt-2 text-xs text-muted">Needs the dentist.</p>}
               </li>
             ))}
           </ul>
@@ -107,8 +130,7 @@ export function ClaimWorkspace(p: Props) {
               {blockers.length ? `Fix ${blockers.length} before sending` : p.status === "rejected" ? "Resubmit (demo)" : "Submit claim (demo)"}
             </button>
           )}
-          {!p.canWrite && <p className="mt-2 text-sm text-muted">Read only for your role.</p>}
-          {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
+          {!p.canWrite && <p className="mt-2 text-sm text-muted">Front desk sends the claim and posts payments. Read only for your role.</p>}
         </Card>
       </aside>
     </div>

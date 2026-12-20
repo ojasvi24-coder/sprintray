@@ -12,7 +12,7 @@ const RadiographViewer = dynamic(() => import("@/modules/clinical/RadiographView
 import { acceptAction, declineAction, phaseAction, reconsiderAction, addConditionAction, planAction, removeConditionAction, removePlanAction } from "@/app/(app)/patients/[id]/actions";
 
 interface Cond { id: string; tooth: string; condition: string; surfaces?: string | null; note?: string | null }
-interface PlanItem { id: string; phase?: number; tooth: string | null; procedureCode: string; label: string; status: string; feeCents: number; estimate: Estimate | null }
+interface PlanItem { id: string; phase?: number; tooth: string | null; procedureCode: string; label: string; status: string; feeCents: number; insuranceCents?: number; estimate: Estimate | null }
 interface CaseRow { id: string; indication: string; state: string }
 interface Props {
   patientId: string; conditions: Cond[]; plan: PlanItem[]; cases: CaseRow[]; canWrite: boolean; showMoney: boolean;
@@ -50,6 +50,7 @@ export function ChartWorkspace(p: Props) {
     });
 
   const proposed = p.plan.filter((i) => i.status === "proposed");
+  const paidSoFar = p.plan.filter((i) => i.status === "completed").reduce((a, i) => a + (i.insuranceCents ?? 0), 0);
   const totals = p.plan.filter((i) => i.status !== "completed" && i.status !== "declined").reduce((a, i) => ({ fee: a.fee + i.feeCents, ins: a.ins + (i.estimate?.insuranceCents ?? 0), pt: a.pt + (i.estimate?.patientCents ?? i.feeCents) }), { fee: 0, ins: 0, pt: 0 });
   const selConds = sel ? byTooth.get(sel) ?? [] : [];
   const selCode = PROCEDURES.find((c) => c.code === code)!;
@@ -151,6 +152,7 @@ export function ChartWorkspace(p: Props) {
           <div className="mt-5" data-testid="intraoral-photos">
             <h2 className="font-medium">Intraoral photos <span className="text-muted font-normal text-sm">· public sample images, not this patient</span></h2>
             <div className="mt-2 grid grid-cols-3 gap-2">
+              {/* eslint-disable-next-line @next/next/no-img-element -- small local webp samples, already optimized */}
               {p.photos.map((src) => <a key={src} href={src} target="_blank" rel="noreferrer"><img src={src} alt="Intraoral photo (public sample dataset image)" className="rounded-md border border-line w-full h-auto" loading="lazy" /></a>)}
             </div>
           </div>
@@ -177,6 +179,9 @@ export function ChartWorkspace(p: Props) {
                   </div>
                 )}
                 {p.canWrite && i.status === "declined" && <button disabled={pending} onClick={() => act(() => reconsiderAction(i.id), "Back on the plan.")} className="mt-1 min-h-9 px-1 text-sm text-link underline">Reconsider</button>}
+                {p.showMoney && i.status === "completed" && (
+                  <p className="text-sm mt-1 text-muted" data-testid="plan-paid">Fee {usd(i.feeCents)} · insurance paid {usd(i.insuranceCents ?? 0)} · patient share {usd(Math.max(0, i.feeCents - (i.insuranceCents ?? 0)))}</p>
+                )}
                 {p.showMoney && i.estimate && (
                   <details className="text-sm mt-1">
                     <summary className="cursor-pointer min-h-9 flex items-center text-muted">Fee {usd(i.feeCents)} · plan pays about {usd(i.estimate.insuranceCents)} · patient {usd(i.estimate.patientCents)}</summary>
@@ -189,6 +194,7 @@ export function ChartWorkspace(p: Props) {
           </ul>
           {p.showMoney && p.plan.length > 0 && (
             <dl className="mt-2 border-t border-line pt-2 text-sm grid grid-cols-[1fr_auto] gap-y-1">
+              {paidSoFar > 0 && <><dt className="text-muted">Insurance paid so far</dt><dd>{usd(paidSoFar)}</dd></>}
               <dt className="text-muted">Total fees</dt><dd>{usd(totals.fee)}</dd>
               <dt className="text-muted">Estimated insurance</dt><dd>{usd(totals.ins)}</dd>
               <dt className="font-medium">Estimated patient share</dt><dd className="font-medium">{usd(totals.pt)}</dd>

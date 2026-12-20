@@ -39,7 +39,23 @@ export async function switchRole(formData: FormData) {
   let target: { email: string; homePath: string };
   try { target = await resolveForActor(actor.id, key); }
   catch (e) { if (e instanceof ValidationError) redirect(`/login?error=switch`); throw e; }
-  await enter(target.email, DEMO_PASSWORD, target.homePath);
+  await enter(target.email, DEMO_PASSWORD, await landingFor(target, String(formData.get("from") ?? "")));
+}
+
+const ROLE_HOMES = new Set(["/dentist", "/front-desk", "/lab", "/manager", "/"]);
+
+/** Stay on the same page when the new role may view it; otherwise go to that role's home. */
+async function landingFor(target: { email: string; homePath: string }, from: string) {
+  if (!from.startsWith("/") || from.startsWith("//") || from.includes("\\") || ROLE_HOMES.has(from) || from.startsWith("/login")) return target.homePath;
+  const { getDb } = await import("@/server/db");
+  const u = await getDb().user.findFirst({ where: { email: target.email }, select: { role: true } });
+  if (!u) return target.homePath;
+  const { can, routePermission } = await import("@/lib/permissions");
+  const need = routePermission(from.split("?")[0]);
+  const detail = /^\/(patients|claims)\/[^/]+/.test(from) ? "patient.read" : null; // chart and claim pages need patient or billing access
+  const claim = from.startsWith("/claims") ? "billing.read" : null;
+  const perm = claim ?? detail ?? need;
+  return !perm || can(u.role as import("@/lib/permissions").Role, perm) ? from : target.homePath;
 }
 
 async function resolveForActor(userId: string, key: string) {

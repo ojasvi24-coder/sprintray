@@ -7,13 +7,13 @@ export const PERMISSIONS = [
   "chart.read", "notes.read", "clinical.write",
   "schedule.read", "schedule.write",
   "case.read", "case.advance", "queue.manage",
-  "billing.read", "billing.write",
+  "billing.read", "billing.write", "claim.clinical",
   "eligibility.verify", "ai.approve", "audit.read", "insights.read", "team.manage",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
 const MAP: Record<Role, readonly Permission[]> = {
-  DENTIST: ["patient.read", "patient.medical.read", "patient.insurance.read", "chart.read", "notes.read", "clinical.write", "schedule.read", "schedule.write", "case.read", "case.advance", "billing.read", "eligibility.verify", "ai.approve", "insights.read"],
+  DENTIST: ["patient.read", "patient.medical.read", "patient.insurance.read", "chart.read", "notes.read", "clinical.write", "schedule.read", "schedule.write", "case.read", "case.advance", "billing.read", "claim.clinical", "eligibility.verify", "ai.approve", "insights.read"],
   HYGIENIST: ["patient.read", "patient.medical.read", "patient.insurance.read", "chart.read", "notes.read", "clinical.write", "schedule.read", "schedule.write", "case.read"],
   FRONT_DESK: ["patient.read", "patient.demographics.write", "patient.insurance.read", "chart.read", "schedule.read", "schedule.write", "case.read", "billing.read", "billing.write", "eligibility.verify", "insights.read"],
   LAB_TECH: ["case.read", "case.advance", "queue.manage"],

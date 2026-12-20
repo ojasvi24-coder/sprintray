@@ -14,7 +14,7 @@ import type { AppointmentStatus } from "@/generated/prisma/enums";
 import type { Db } from "./db";
 import { generatePatients } from "./seedGenerated";
 import meshDoc from "@/data/meshes.json";
-import { FIXTURE_DATASET, FIXTURE_LICENSE, FIXTURE_NAMES, FIXTURE_SOURCE, fixtureForIndication, fixtureKey, fixtureSrc } from "@/lib/mesh-fixtures";
+import { FIXTURE_DATASET, FIXTURE_LICENSE, FIXTURE_NAMES, FIXTURE_SOURCE, fixtureKey, fixtureSrc } from "@/lib/mesh-fixtures";
 
 const MIN = 60_000;
 const TARGET_PATIENTS = 200;
@@ -252,7 +252,12 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
         },
       });
       await db.ledgerEntry.create({ data: { patientId, kind: "charge", amountCents: def.feeCents, memo: `${code} ${def.label}`, at: new Date(clock), claimId: claim.id } });
-      if (status === "paid") await db.ledgerEntry.create({ data: { patientId, kind: "insurance_payment", amountCents: -insuranceCents, memo: `${policy.carrier} payment`, at: new Date(clock + 86_400_000), claimId: claim.id } });
+      if (status === "paid") {
+        await db.ledgerEntry.create({ data: { patientId, kind: "insurance_payment", amountCents: -insuranceCents, memo: `${policy.carrier} payment`, at: new Date(clock + 86_400_000), claimId: claim.id } });
+        // The same story everywhere: benefit used goes up by what was paid and the plan line shows the real amount.
+        await db.insurancePolicy.update({ where: { id: policy.id }, data: { usedYtd: Math.min(policy.annualMax, policy.usedYtd + insuranceCents) } });
+        await db.treatmentItem.update({ where: { id: item.id }, data: { status: "completed", insuranceCents } });
+      }
     }
     if (k === 0) await db.toothCondition.create({ data: { patientId, tooth: tooth!, kind: "existing", condition: "Fractured cusp, existing large restoration", recordedAt: at(0, 9, 40) } });
   }
@@ -303,6 +308,19 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
   // Missing X-ray, missing narrative, and a crown on the same tooth three years ago.
   const shieldClaim = await claim(shield, "SR-401", "46", "draft", -2, null);
   const deniedClaim = await claim(denied, "SR-401", "36", "rejected", -21, "Missing pre-op radiograph reference");
+  // One claim that was sent and is waiting for the carrier, and one that was paid, with the same numbers on the ledger, the policy and the plan line.
+  const sentClaim = await db.claim.create({ data: { patientId: recallA, carrier: "Cigna Health", status: "submitted", createdAt: at(-9, 9), dateOfService: dateOnly(-9), submittedAt: at(-8, 9), narrative: "Fractured cusp on the lower left first molar with a large failing restoration. Crown needed to protect the remaining tooth. Fictional demo narrative.", narrativeSignedBy: "Dr. Priya Raman", narrativeSignedAt: at(-9, 15), payload: JSON.stringify({ mode: "demo", reference: "DEMO-SENT-1" }), lines: { create: { procedureCode: "SR-401", tooth: "36", feeCents: getProcedure("SR-401").feeCents } } } });
+  await db.claimAttachment.create({ data: { claimId: sentClaim.id, kind: "xray", ref: "demo-sample-radiograph", at: at(-9, 15) } });
+  await db.ledgerEntry.create({ data: { patientId: recallA, claimId: sentClaim.id, kind: "charge", amountCents: getProcedure("SR-401").feeCents, memo: "SR-401 tooth 36", at: at(-8, 9) } });
+  const paidFee = getProcedure("SR-301").feeCents, paidIns = estimate("SR-301", null).insuranceCents;
+  const paidItem = await db.treatmentItem.create({ data: { patientId: recallB, procedureTypeId: typeIds.get("SR-301")!, phase: 1, tooth: "26", procedureCode: "SR-301", label: getProcedure("SR-301").label, feeCents: paidFee, insuranceCents: paidIns, status: "completed" } });
+  const paidClaim = await db.claim.create({ data: { patientId: recallB, carrier: "Cigna Health", status: "paid", createdAt: at(-30, 9), dateOfService: dateOnly(-30), submittedAt: at(-29, 9), payload: JSON.stringify({ mode: "demo", reference: "DEMO-PAID-1" }), lines: { create: { procedureCode: "SR-301", tooth: "26", surfaces: "O", feeCents: paidFee } } } });
+  await db.ledgerEntry.createMany({ data: [
+    { patientId: recallB, claimId: paidClaim.id, kind: "charge", amountCents: paidFee, memo: "SR-301 tooth 26", at: at(-29, 9) },
+    { patientId: recallB, claimId: paidClaim.id, kind: "insurance_payment", amountCents: -paidIns, memo: "Cigna Health payment", at: at(-12, 9) },
+  ] });
+  await db.insurancePolicy.updateMany({ where: { patientId: recallB }, data: { usedYtd: { increment: paidIns } } });
+  void paidItem;
   await db.procedureHistory.createMany({
     data: [
       { patientId: shield, procedureCode: "SR-401", tooth: "46", performedAt: dateOnly(-365 * 3) },
@@ -345,7 +363,26 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
     if (ins > 0) ledger.push({ patientId: a.patientId, kind: "insurance_payment", amountCents: -ins, memo: "Insurance payment", at: new Date(a.startsAt.getTime() + 21 * 86_400_000) });
     ledger.push({ patientId: a.patientId, kind: "patient_payment", amountCents: -(code.feeCents - ins), memo: "Patient payment", at: new Date(a.startsAt.getTime() + 28 * 86_400_000) });
   }
-  for (let i = 0; i < ledger.length; i += 2000) await db.ledgerEntry.createMany({ data: ledger.slice(i, i + 2000) });
+  // Open balances across every age bucket. Each of these patients gets a short, hand-shaped history instead of the generated one, so a
+  // payment cannot quietly settle an old charge and make the balance look newer than it is. Totals come from the same ledger.
+  const openSet = extra.adults.filter((_, i) => i % 5 === 2).slice(0, 40);
+  const openIds = new Set(openSet);
+  const kept = ledger.filter((l) => !openIds.has(l.patientId));
+  const AGE_BANDS: [number, number][] = [[34, 58], [62, 88], [96, 210], [6, 28]]; // 31-60, 61-90, 90+, 0-30
+  const FEES = [42_000, 62_000, 88_000, 120_000, 155_000, 210_000];
+  const openRows: typeof ledger = [];
+  openSet.forEach((patientId, i) => {
+    const [lo, hi] = AGE_BANDS[i % 4];
+    const age = lo + Math.floor(r() * (hi - lo + 1));
+    const fee = FEES[i % FEES.length], cov = policies.get(patientId) ?? 0;
+    const when = at(-age, 10);
+    openRows.push({ patientId, kind: "charge", amountCents: fee, memo: i % 2 ? "SR-301 Filling" : "SR-401 Crown prep and seat", at: when });
+    const ins = Math.round(fee * cov * 0.8);
+    if (ins > 0 && age > 24 && i % 3 !== 0) openRows.push({ patientId, kind: "insurance_payment", amountCents: -ins, memo: "Insurance payment", at: new Date(when.getTime() + 20 * 86_400_000) });
+    if (age > 70 && i % 3 === 0) openRows.push({ patientId, kind: "patient_payment", amountCents: -Math.round(fee * 0.15), memo: "Patient payment by card", at: new Date(when.getTime() + 45 * 86_400_000) });
+  });
+  const all = [...kept, ...openRows];
+  for (let i = 0; i < all.length; i += 2000) await db.ledgerEntry.createMany({ data: all.slice(i, i + 2000) });
 
   // More recalls and plans so the recall list and treatment queues have depth.
   const extraRecalls = extra.adults.filter((_, i) => i % 6 === 0).map((patientId, i) => ({ patientId, kind: i % 3 === 0 ? "Periodic exam" : "Cleaning and exam", dueDate: dateOnly(-5 - ((i * 7) % 110)), status: "due" }));
@@ -355,6 +392,22 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
     return { patientId, procedureTypeId: typeIds.get(code)!, phase: 1, tooth: ["14", "26", "36", "46", "24"][i % 5], procedureCode: code, label: def.label, feeCents: def.feeCents, insuranceCents: estimate(code, null).insuranceCents, status: "proposed" };
   });
   await db.treatmentItem.createMany({ data: extraPlans });
+
+  // Patient portal requests for the inbox: a realistic mix, some open, one answered, one handled. Fictional text only.
+  const portalWho = extra.adults.filter((_, i) => i % 7 === 3).slice(0, 6);
+  const portal: { kind: string; who: string | null; name?: string; note: string; when: Date; reply?: string; handled?: boolean }[] = [
+    { kind: "reschedule", who: portalWho[0], note: "Hi, I need to move my cleaning next week to a Thursday morning if possible. My work schedule changed.", when: at(0, 7, 40) },
+    { kind: "refill_question", who: portalWho[1], note: "Do I need an appointment before the office can renew my prescription mouth rinse? I am almost out.", when: at(0, 6, 15) },
+    { kind: "billing_question", who: portalWho[2], note: "My statement shows a balance after insurance paid. Can someone explain what the remaining amount is for?", when: at(-1, 16, 20) },
+    { kind: "new_patient_form", who: null, name: "Marisol Ibarra (new patient)", note: "I filled in the new patient form online. Insurance is Delta Dental and I have no known allergies. Please confirm you received it and tell me what to bring.", when: at(-1, 12, 5) },
+    { kind: "reschedule", who: portalWho[3], note: "Can we swap my crown visit from Tuesday to a Friday afternoon? I can do any time after 1.", when: at(-1, 9, 30) },
+    { kind: "billing_question", who: portalWho[4], note: "Is it possible to split my share of the crown into two payments?", when: at(-2, 14, 10), reply: "Yes, we can split it into two payments one month apart. I added a note to your account. Call us if you want to set a date.", handled: true },
+    { kind: "refill_question", who: portalWho[5], note: "I lost my night guard case. Can I pick up a new one when I come in next week?", when: at(-3, 11, 0), handled: true },
+  ];
+  for (const q of portal) {
+    const input = { kind: q.kind, patientId: q.who, name: q.name ?? null, note: q.note, reply: q.reply ?? null, repliedBy: q.reply ? "Front desk (demo)" : null };
+    await db.aiAction.create({ data: { practiceId, feature: "portal.request", mode: "portal", inputHash: `seed-${q.kind}-${q.when.getTime()}`, input: JSON.stringify(input), output: q.note.slice(0, 120), status: q.handled ? "approved" : "suggested", at: q.when, decidedAt: q.handled ? new Date(q.when.getTime() + 3_600_000) : null } });
+  }
 
   return {
     patients: patientIds.length, users, operatoryIds: opIds, providerIds, heroPatientId: hero, heroCaseId, heroAppointmentId: heroAppt.id,

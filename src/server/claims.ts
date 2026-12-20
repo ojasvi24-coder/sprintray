@@ -63,9 +63,16 @@ export async function getClaim(actor: Actor, claimId: string) {
   const d = (await detailer(db, [c.patientId]))(c);
   const tz = await getTimeZone();
   const suggestion = await db.aiAction.findFirst({ where: { feature: `appeal:${c.id}`, status: "suggested" }, orderBy: { at: "desc" } });
+  // One story: what the carrier paid, when, and what is still owed all come from the same ledger the patient page and aging report read.
+  const entries = await db.ledgerEntry.findMany({ where: { patientId: c.patientId }, select: { claimId: true, kind: true, amountCents: true, at: true } });
+  const paidRow = entries.filter((e) => e.claimId === c.id && e.kind === "insurance_payment").sort((a, b) => +b.at - +a.at)[0];
+  const claimEntries = entries.filter((e) => e.claimId === c.id);
+  const payment = paidRow ? { amountCents: -paidRow.amountCents, at: paidRow.at.toISOString(), claimBalanceCents: claimEntries.reduce((s, e) => s + e.amountCents, 0) } : null;
+  const accountBalanceCents = entries.reduce((s, e) => s + e.amountCents, 0);
   await audit(db, actor, "read", "claim", c.id, `patient=${c.patientId}`);
   return {
-    claim: { ...c, createdAt: c.createdAt.toISOString(), dateOfService: dateOf(c, tz) },
+    payment, accountBalanceCents,
+    claim: { ...c, createdAt: c.createdAt.toISOString(), narrativeSignedAt: c.narrativeSignedAt?.toISOString() ?? null, dateOfService: dateOf(c, tz) },
     patient: { id: c.patientId, name: `${c.patient.firstName} ${c.patient.lastName}` }, lines: c.lines, attachments: c.attachments, ...d, suggestion,
   };
 }
@@ -74,19 +81,21 @@ function assertOpen(c: Claim) {
   if (c.status !== "draft" && c.status !== "rejected") throw new ValidationError("This claim has already been sent.");
 }
 
+/** The dentist writes and signs the narrative. Saving is signing: who and when are kept on the claim and in the audit log. */
 export async function saveNarrative(actor: Actor, claimId: string, narrative: string) {
-  assertCan(actor.role, "billing.write");
+  assertCan(actor.role, "claim.clinical");
   const text = parse(z.string().max(2000, "Narrative is too long"), narrative).trim() || null;
   const db = getDb();
   const { claim } = await load(db, claimId);
   assertOpen(claim);
-  await db.claim.update({ where: { id: claim.id }, data: { narrative: text } });
-  await audit(db, actor, "update", "claim", claim.id, "narrative", changes({ narrative: claim.narrative }, { narrative: text }));
+  const sign = { narrativeSignedBy: text ? actor.name : null, narrativeSignedAt: text ? new Date() : null };
+  await db.claim.update({ where: { id: claim.id }, data: { narrative: text, ...sign } });
+  await audit(db, actor, "update", "claim", claim.id, text ? "narrative saved and signed" : "narrative cleared", changes({ narrative: claim.narrative, signedBy: claim.narrativeSignedBy }, { narrative: text, signedBy: sign.narrativeSignedBy }));
 }
 
 /** Appends a necessity draft built only from the patient's recorded findings. Never replaces what is already written. */
 export async function draftNarrativeFor(actor: Actor, claimId: string, existing: string) {
-  assertCan(actor.role, "billing.write");
+  assertCan(actor.role, "claim.clinical");
   const db = getDb();
   const { claim } = await load(db, claimId);
   assertOpen(claim);
@@ -103,7 +112,7 @@ export async function draftNarrativeFor(actor: Actor, claimId: string, existing:
 }
 
 export async function attachRecord(actor: Actor, claimId: string, kind: Attachment) {
-  assertCan(actor.role, "billing.write");
+  assertCan(actor.role, "claim.clinical");
   const k = parse(z.enum(["xray", "perio_chart"], { error: "Unknown attachment type" }), kind);
   const db = getDb();
   const { claim, attachments } = await load(db, claimId);
@@ -116,7 +125,7 @@ export async function attachRecord(actor: Actor, claimId: string, kind: Attachme
 }
 
 export async function setSurfaces(actor: Actor, claimId: string, lineId: string, surfaces: string) {
-  assertCan(actor.role, "billing.write");
+  assertCan(actor.role, "claim.clinical");
   const value = parse(z.string().regex(/^[MODBL]{0,5}$/, "Surfaces are letters from M, O, D, B, L."), surfaces.trim().toUpperCase());
   const db = getDb();
   const { claim, lines } = await load(db, claimId);

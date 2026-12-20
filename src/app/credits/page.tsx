@@ -19,7 +19,7 @@ export default function Credits() {
         ))}
         <li className="rounded-md border border-line bg-raised p-4">
           <p className="font-medium">3D scan meshes <span className="text-muted font-normal">· ProsthoObjects3D, CC BY 4.0</span></p>
-          <p className="text-sm text-muted mt-1">Lari, M. "ProsthoObjects3D: Three dimensional STL dental dataset of prosthetic objects." Zenodo, 2026. doi:10.5281/zenodo.18488594, https://doi.org/10.5281/zenodo.18488594, licensed CC BY 4.0. Eight scans, decimated, recentred and re-exported as GLB; scan numbers replaced with opaque ids. The creator has not endorsed this project. The scans come from real patients and are attached to fictional patients at random. A few generated meshes (src/lib/mesh-fixtures) are used for tests.</p>
+          <p className="text-sm text-muted mt-1">Lari, M. &ldquo;ProsthoObjects3D: Three dimensional STL dental dataset of prosthetic objects.&rdquo; Zenodo, 2026. doi:10.5281/zenodo.18488594, https://doi.org/10.5281/zenodo.18488594, licensed CC BY 4.0. Eight scans, decimated, recentred and re-exported as GLB; scan numbers replaced with opaque ids. The creator has not endorsed this project. The scans come from real patients and are attached to fictional patients at random. A few generated meshes (src/lib/mesh-fixtures) are used for tests.</p>
         </li>
       </ul>
       <p className="text-sm text-muted mt-6">Patient identity, payer, conditions, medications and allergies are drawn from the public Synthea sample data (MITRE, synthetic). Procedure names and codes are our own, not the ADA CDT. Source records with verdicts are in docs/DATASETS.md.</p>

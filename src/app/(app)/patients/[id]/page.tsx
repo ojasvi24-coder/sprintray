@@ -41,7 +41,7 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
   const ledger = can(actor.role, "billing.read") ? await getLedger(actor, id) : null;
   return (
     <main className="mx-auto max-w-7xl p-4 md:p-6">
-      <p className="text-sm text-muted"><Link className="underline" href="/patients">Patients</Link> / chart</p>
+      <p className="text-sm text-muted"><Link className="underline" href="/patients">Patients</Link> / {p.firstName} {p.lastName}</p>
       <div className="flex flex-wrap items-end justify-between gap-3 mt-1">
         <h1 className="text-[32px] font-bold leading-tight">{p.firstName} {p.lastName}</h1>
         <p className="text-muted">{age} y · {p.sex === "F" ? "Female" : p.sex === "M" ? "Male" : p.sex}{policy ? ` · ${policy.carrier}` : ""}</p>
@@ -68,7 +68,7 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
       )}
       <ChartWorkspace
         patientId={id} conditions={chart.conditions.map((c) => ({ id: c.id, tooth: c.tooth, condition: c.condition, surfaces: c.surfaces, note: c.note }))}
-        plan={chart.plan.map((i) => ({ id: i.id, phase: i.phase, tooth: i.tooth, procedureCode: i.procedureCode, label: i.label, status: i.status, feeCents: i.feeCents, estimate: i.estimate }))}
+        plan={chart.plan.map((i) => ({ id: i.id, phase: i.phase, tooth: i.tooth, procedureCode: i.procedureCode, label: i.label, status: i.status, feeCents: i.feeCents, insuranceCents: i.insuranceCents, estimate: i.estimate }))}
         cases={chart.cases.map((c) => ({ id: c.id, indication: c.indication, state: c.state }))}
         canWrite={can(actor.role, "clinical.write")} showMoney={can(actor.role, "patient.insurance.read")}
         numbering={numbering} pano={chart.pano?.src ?? null} photos={chart.photos} gaps={chart.gaps.map((g) => g.message)} history={[]}
