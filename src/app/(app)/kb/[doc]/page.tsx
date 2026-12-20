@@ -8,9 +8,9 @@ export const dynamic = "force-dynamic";
 /** Shows one practice document. The name must match a real file in docs/kb, so no path can escape it. */
 export default async function KbDoc({ params }: { params: Promise<{ doc: string }> }) {
   const { doc } = await params;
-  const files = fs.readdirSync(DIR).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3));
+  const files = fs.readdirSync(/*turbopackIgnore: true*/ DIR).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3));
   if (!files.includes(doc)) notFound();
-  const lines = fs.readFileSync(path.join(DIR, `${doc}.md`), "utf8").split(/\r?\n/);
+  const lines = fs.readFileSync(path.join(/*turbopackIgnore: true*/ DIR, `${doc}.md`), "utf8").split(/\r?\n/);
   return (
     <main className="mx-auto max-w-3xl p-4 sm:p-6">
       <p className="text-sm text-muted">Practice document</p>

@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const HOUR_PX = 80;
 // The browser runs in Tokyo on purpose: the schedule must still show practice time.
-const visit = (page: Page, from: string, to: string, kind = "") => page.getByRole("button", { name: new RegExp(`${kind}, ${from} to ${to},`) });
+const visit = (page: Page, from: string, to: string, kind = "") => page.getByRole("button", { name: new RegExp(`${from} to ${to} · ${kind}`) });
 
 // The seeded visits sit on the practice's "today"; the board itself opens on the next working day.
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date());

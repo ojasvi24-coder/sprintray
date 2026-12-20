@@ -72,3 +72,9 @@ a { text-underline-offset: 3px; }
 [data-theme="light"] .hero { background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 7%, #fff), #fff 65%); }
 [data-theme="light"] .hero-orb { background: radial-gradient(circle, color-mix(in srgb, var(--primary) 18%, transparent), transparent 70%); }
 [data-theme="light"] .glass { background: color-mix(in srgb, var(--surface) 88%, transparent); }
+
+/* The signed-in sidebar is fixed, so the footer steps aside for it instead of sitting underneath. */
+@media (min-width: 1024px) {
+  body:has([data-sidebar="open"]) > footer { padding-left: calc(15rem + 1rem); }
+  body:has([data-sidebar="collapsed"]) > footer { padding-left: calc(72px + 1rem); }
+}

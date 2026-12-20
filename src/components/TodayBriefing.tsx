@@ -13,7 +13,6 @@ export function TodayBriefing({ b }: { b: Briefing }) {
   if (cards.length === 0) return null;
   return (
     <section aria-label="Today briefing" className="mt-5">
-      <h2 className="sr-only">Today briefing</h2>
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((c) => (
           <li key={c.key}>

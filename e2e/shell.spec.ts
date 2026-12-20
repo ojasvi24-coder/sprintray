@@ -31,7 +31,7 @@ test("identity: plain wordmark with a Concept tag, no banner, required footer li
 
 test("front desk shell: sidebar groups, notifications, user menu, no axe violations in both themes", async ({ page }) => {
   await signIn(page, "Sam Okafor");
-  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
   await expect(page.locator("aside").first().getByText("Clinical", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /Notifications/ }).click();
   await expect(page.getByText(/Needs attention/)).toBeVisible();
@@ -71,7 +71,7 @@ test("1024px chairside and 390px mobile layouts are usable", async ({ page }) =>
   await page.getByRole("button", { name: "Open navigation" }).click();
   await expect(page.getByRole("dialog", { name: "Navigation" })).toBeVisible();
   await page.screenshot({ path: "docs/screenshots/shell-mobile-drawer.png" });
-  await page.getByRole("link", { name: "Patients" }).click();
+  await page.getByRole("dialog", { name: "Navigation" }).getByRole("link", { name: "Patients" }).click();
   await expect(page).toHaveURL(/\/patients/);
 });
 

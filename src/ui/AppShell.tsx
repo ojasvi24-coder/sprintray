@@ -5,6 +5,7 @@ import { BarChart3, Bell, CalendarDays, Sparkles, ChevronsLeft, ChevronsRight, C
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
+import { ActivityPing } from "@/components/ActivityPing";
 import { Tour, openTour } from "@/components/Tour";
 import { logout, switchRole } from "@/app/login/actions";
 import { CommandPalette } from "@/components/CommandPalette";
@@ -66,9 +67,9 @@ function UserMenu({ name, role, demo, options }: { name: string; role: Role; dem
   const initials = name.replace(/^Dr\.\s*/, "").split(/[\s,]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("");
   return (
     <Dropdown.Root>
-      <Dropdown.Trigger className="flex min-h-11 items-center gap-2 rounded-sm bg-overlay pl-1.5 pr-1.5 md:pr-3 hover:bg-line transition-colors">
-        <span aria-hidden className="grid size-8 place-items-center rounded-full bg-primary text-xs font-semibold text-white">{initials}</span><span className="sr-only md:hidden">Account menu, {name}</span>
-        <span className="hidden text-left text-sm leading-tight md:block"><span className="block font-medium">{name}</span><span className="block text-xs text-muted">{roleLabel(role)}</span></span>
+      <Dropdown.Trigger className="flex min-h-11 items-center gap-2 rounded-sm bg-overlay pl-1.5 pr-1.5 lg:pr-3 hover:bg-line transition-colors">
+        <span aria-hidden className="grid size-8 place-items-center rounded-full bg-primary text-xs font-semibold text-white">{initials}</span><span className="sr-only lg:hidden">Account menu, {name}</span>
+        <span className="hidden text-left text-sm leading-tight lg:block"><span className="block font-medium">{name}</span><span className="block text-xs text-muted">{roleLabel(role)}</span></span>
       </Dropdown.Trigger>
       <Dropdown.Portal>
         <Dropdown.Content align="end" sideOffset={8} className="z-50 w-64 rounded-md border border-line bg-raised p-1 shadow-pop">
@@ -137,7 +138,9 @@ export function AppShell(props: { name: string; role: Role; homePath: string; th
     <ToastProvider>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[70] focus:rounded-sm focus:bg-primary focus:px-3 focus:py-2 focus:text-white">Skip to content</a>
       <div className="flex min-h-[calc(100vh-3.5rem)]">
-        <aside className={`sticky top-0 hidden h-dvh shrink-0 self-start flex-col border-r border-line bg-surface transition-[width] duration-200 lg:flex ${collapsed ? "w-[72px]" : "w-60"}`}>
+        <div aria-hidden data-sidebar={collapsed ? "collapsed" : "open"} className={`hidden shrink-0 transition-[width] duration-200 lg:block ${collapsed ? "w-[72px]" : "w-60"}`} />
+        {/* Fixed, not sticky: a sticky sidebar is pushed up by the footer when the page is scrolled to the end. */}
+        <aside className={`fixed left-0 top-0 z-20 hidden h-dvh flex-col border-r border-line bg-surface transition-[width] duration-200 lg:flex ${collapsed ? "w-[72px]" : "w-60"}`}>
           <div className="flex h-16 items-center px-4"><Link href={homePath}><Wordmark compact={collapsed} /></Link></div>
           <NavLinks nav={nav} collapsed={collapsed} />
           <button onClick={toggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-pressed={collapsed} className="m-2 flex min-h-11 items-center gap-3 rounded-sm px-3 text-sm text-muted hover:bg-overlay hover:text-fg">
@@ -164,7 +167,7 @@ export function AppShell(props: { name: string; role: Role; homePath: string; th
             <Link href={homePath} className="lg:hidden"><Wordmark compact={false} glyph={false} /></Link>
             <div className="ml-auto flex items-center gap-2">
               <CommandPalette nav={nav} onShortcuts={openKeys} copilotOn={props.copilotOn} />
-              {props.copilotOn && <button data-copilot-toggle onClick={() => setCopilot((o) => !o)} aria-pressed={copilot} className="flex min-h-11 items-center gap-2 rounded-sm bg-overlay px-3 text-sm hover:bg-line transition-colors"><Sparkles aria-hidden className="size-4 text-link" /><span className="hidden md:inline">Copilot</span><span className="sr-only md:hidden">Copilot</span></button>}
+              {props.copilotOn && <button data-copilot-toggle onClick={() => setCopilot((o) => !o)} aria-pressed={copilot} className="flex min-h-11 items-center gap-2 rounded-sm bg-overlay px-3 text-sm hover:bg-line transition-colors"><Sparkles aria-hidden className="size-4 text-link" /><span className="hidden lg:inline">Copilot</span><span className="sr-only lg:hidden">Copilot</span></button>}
               <Notifications />
               <span className="hidden sm:block"><ThemeToggle initial={theme} /></span>
               <UserMenu name={name} role={role} demo={demo} options={props.switchOptions} />
@@ -176,6 +179,7 @@ export function AppShell(props: { name: string; role: Role; homePath: string; th
       {copilot && <CopilotPanel onClose={() => setCopilot(false)} />}
       <Shortcuts nav={nav} open={keys} setOpen={setKeys} />
       <Tour />
+      <ActivityPing />
     </ToastProvider>
     </MotionConfig>
   );

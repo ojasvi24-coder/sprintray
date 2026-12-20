@@ -54,7 +54,7 @@ export class Retriever {
 let cached: Retriever | null = null;
 export function loadKnowledge(dir = path.join(process.cwd(), "docs", "kb")): Retriever {
   if (cached && dir === path.join(process.cwd(), "docs", "kb")) return cached;
-  const chunks = fs.readdirSync(dir).filter((f) => f.endsWith(".md")).sort().flatMap((f) => chunkMarkdown(f.replace(/\.md$/, ""), fs.readFileSync(path.join(dir, f), "utf8")));
+  const chunks = fs.readdirSync(/*turbopackIgnore: true*/ dir).filter((f) => f.endsWith(".md")).sort().flatMap((f) => chunkMarkdown(f.replace(/\.md$/, ""), fs.readFileSync(path.join(/*turbopackIgnore: true*/ dir, f), "utf8")));
   const r = new Retriever(chunks);
   if (dir === path.join(process.cwd(), "docs", "kb")) cached = r;
   return r;

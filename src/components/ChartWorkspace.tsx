@@ -74,7 +74,7 @@ export function ChartWorkspace(p: Props) {
 
   return (
     <div className="mt-5 grid grid-cols-1 gap-5">
-      <section aria-label="Odontogram" className="rounded-md border border-line bg-surface p-3 sm:p-4">
+      <section aria-label="Odontogram" className="-mx-4 rounded-none border-y border-line bg-surface p-3 sm:mx-0 sm:rounded-md sm:border sm:p-4">
         <div className="flex flex-col gap-3">
           <h2 className="font-medium">Chart <span className="text-muted font-normal text-sm">· {mode === "universal" ? "Universal" : "FDI"} numbering · tap a tooth</span></h2>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">

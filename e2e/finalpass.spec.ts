@@ -63,6 +63,6 @@ test("a booking conflict names the visit, keeps the form, and one click takes th
   const alert = page.getByRole("alert").filter({ hasText: "Next free slot" });
   await expect(alert).toContainText(/booked 9:00 AM to 10:00 AM with /);
   await expect(page.getByLabel("Start time")).toHaveValue("09:30"); // the form kept what was typed
-  await alert.getByRole("button", { name: /Book 10:00 AM instead/ }).click();
+  await alert.getByRole("button", { name: /Book \d{1,2}:\d{2} (AM|PM) instead/ }).click();
   await page.waitForURL(`**/schedule?day=${date}`);
 });

@@ -174,17 +174,18 @@ export function ScheduleBoard({ operatories, providers, appointments, canWrite, 
               return (
                 <div
                   key={a.id} role="button" tabIndex={0} data-appt={a.id}
-                  aria-label={`${a.patient}, ${a.kind}, ${fmt(s)} to ${fmt(e)}, ${a.status.replace("_", " ")}${a.benefitAlert ? `. Insurance: ${a.benefitAlert}` : ""}${can ? ". Space to move, Enter to open chart." : ""}`}
+                  aria-describedby={`appt-${a.id}-d`}
                   onPointerDown={(ev) => onPointerDown(ev, a)} onPointerMove={(ev) => onPointerMove(ev, a)} onPointerUp={() => onPointerUp(a)} onKeyDown={(ev) => onKey(ev, a)} onBlur={() => { if (grab === a.id) { setGrab(null); setGhost(null); } }}
                   className={`absolute rounded-sm border-l-4 border p-1.5 text-xs overflow-hidden select-none touch-none outline-none focus-visible:ring-2 focus-visible:ring-link ${STATUS[a.status] ?? STATUS.scheduled} ${can ? "cursor-grab active:cursor-grabbing" : ""} ${g ? (g.bad ? "!border-danger ring-2 ring-danger z-20 shadow-2xl" : "!border-done ring-2 ring-done z-20 shadow-2xl") : "transition-[top,left] duration-200"} ${grab === a.id ? "ring-2 ring-link" : ""}`}
                   style={{ top, height: h, left: `calc(${(opIdx / operatories.length) * 100}% + 3px)`, width: `calc(${100 / operatories.length}% - 6px)` }}
                 >
-                  <div aria-hidden>
+                  <div>
                   <p className="font-medium text-sm leading-tight truncate">{a.patient}</p>
-                  <p className="text-muted truncate">{g ? fmt(new Date(placement(a, g.opIdx, g.start).startsAt)) : fmt(s)} · {a.kind}</p>
+                  <p className="text-muted truncate">{g ? `${fmt(new Date(placement(a, g.opIdx, g.start).startsAt))} to ${fmt(new Date(placement(a, g.opIdx, g.start).endsAt))}` : `${fmt(s)} to ${fmt(e)}`} · {a.kind}</p>
                   {a.benefitAlert && <p className="text-warn truncate font-medium" title={a.benefitAlert}>{"\u26a0"} {a.benefitAlert}</p>}
                   {a.caseId && <p className="text-progress truncate">Case linked</p>}
                   {g?.bad && <p className="text-danger">Conflict</p>}
+                  <span id={`appt-${a.id}-d`} className="sr-only">{a.status.replace("_", " ")}{can ? ". Space to move, Enter to open chart." : ""}</span>
                   </div>
                 </div>
               );

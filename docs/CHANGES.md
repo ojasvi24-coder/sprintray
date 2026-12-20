@@ -59,3 +59,17 @@ Apply to an existing database with `npm run db:migrate`. `npm run db:setup` rebu
 
 ## Crimson palette
 - Accent moved from indigo to crimson through tokens only (`src/design/tokens.ts`, mirrored in `globals.css`). Neutrals are warm. Errors are a separate red-orange and always carry an icon and a label. Tests guard hue, AA contrast and leftover indigo (`src/design/tokens.test.ts`).
+
+## Ten out of ten pass
+- **Role switching:** the account menu now calls the switch from a click handler. The old form sat inside a menu portal that unmounted before it could submit. The deeper cause was the proxy: it reissued the session cookie on every request, so a late router prefetch from the old session could write the old cookie back over the new one. Only real page loads renew the cookie now, and a small activity ping keeps the idle timeout honest in one open tab. Background requests only read it.
+- **Chart:** full-width upper and lower arch, all 32 teeth with no sideways scroll from 1024px up; header, numbering toggle and legend stack. At phone width each arch is two rows of eight with 44px targets.
+- **Booking:** provider defaults to the signed-in dentist or hygienist, chair to that provider's usual chair. The form no longer resets after a refused booking (React reset the selects to their first option, which is why Length showed 15). A cleaning linked to a crown item is flagged and refused. Holidays show "Closed, name".
+- **Next free slot:** the earliest start that fits the visit for that provider and chair, never before opening or now. Tested.
+- **Allergy safety:** a note that mentions an allergy (saved, or being typed or drafted) offers "Add penicillin to the allergy list?". The panel says "Not confirmed" instead of "No known allergies" while a note records one. Button reads "Add allergy".
+- **Claim dates:** service dates use the practice zone everywhere; a test covers 9:14 PM Pacific on list and claim.
+- **Sidebar:** its own icon per item, and fixed in place (a sticky one was pushed up by the footer at the end of a page).
+- **Week view:** cards show patient and time; details on hover or focus; three or more overlapping visits collapse into one summary card.
+- **Cases:** a summary strip lists all eleven stages with counts, empty ones included; the board wraps instead of scrolling sideways.
+- **Notifications:** badge clears once read, caps at 9+.
+- **Start here:** a live checklist read from the audit log with a progress ring and a manager-only Reset demo data. **Today briefing** on every dashboard.
+- **States and motion:** designed error and not-found screens; all animation honors reduced motion. Seeded practice is now marked onboarded, so the manager login opens the dashboard and not the setup wizard.

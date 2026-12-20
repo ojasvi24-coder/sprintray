@@ -54,9 +54,9 @@ export function WeekGrid({ days, appts, timeZone, today, providers, onOpenDay }:
             const n = byDay.get(d)!.length;
             const hol = holidayName(d);
             return (
-              <button key={d} onClick={() => onOpenDay(d)} className={`min-h-11 px-2 py-2 border-l border-line text-left hover:bg-overlay ${d === today ? "bg-overlay" : ""}`} aria-label={`${formatDay(d)}, ${hol ? `closed, ${hol}` : `${n} visit${n === 1 ? "" : "s"}`}. Open day.`}>
+              <button key={d} onClick={() => onOpenDay(d)} className={`min-h-11 px-2 py-2 border-l border-line text-left hover:bg-overlay ${d === today ? "bg-overlay" : ""}`}>
                 <span className={`block text-sm font-medium ${d === today ? "text-link" : ""}`}>{formatDay(d)}</span>
-                <span className="block text-xs text-muted">{hol ? `Closed, ${hol}` : `${n} visit${n === 1 ? "" : "s"}`}</span>
+                <span className="block text-xs text-muted">{hol ? `Closed, ${hol}` : `${n} visit${n === 1 ? "" : "s"}`}<span className="sr-only">. Open day</span></span>
               </button>
             );
           })}
@@ -84,7 +84,7 @@ export function WeekGrid({ days, appts, timeZone, today, providers, onOpenDay }:
                         const en = Math.max(...g.map((a) => zonedParts(a.startsAt, timeZone).minutes + (new Date(a.endsAt).getTime() - new Date(a.startsAt).getTime()) / 6e4));
                         return (
                           <div key={`g${sorted[0].id}`} className="group absolute inset-x-0.5" style={{ top: top(st), height: Math.max(MIN_CARD, ((en - st) / 60) * HOUR_PX - 2) }}>
-                            <button onClick={() => onOpenDay(d)} aria-label={`${g.length} visits starting ${formatTime(sorted[0].startsAt, timeZone)}. Open day.`} className="h-full w-full overflow-hidden rounded-sm border border-line border-l-4 border-l-primary bg-raised px-1.5 py-1 text-left text-xs leading-tight hover:bg-overlay focus-visible:ring-2 focus-visible:ring-link outline-none">
+                            <button onClick={() => onOpenDay(d)} className="h-full w-full overflow-hidden rounded-sm border border-line border-l-4 border-l-primary bg-raised px-1.5 py-1 text-left text-xs leading-tight hover:bg-overlay focus-visible:ring-2 focus-visible:ring-link outline-none">
                               <span className="block font-medium">{g.length} visits</span>
                               <span className="block text-muted tabular-nums">{formatTime(sorted[0].startsAt, timeZone)}</span>
                             </button>
@@ -101,12 +101,12 @@ export function WeekGrid({ days, appts, timeZone, today, providers, onOpenDay }:
                         const tone = kindTone(a.kind);
                         return (
                           <div key={a.id} className="group absolute" style={{ top: top(st), height: Math.max(MIN_CARD, (mins / 60) * HOUR_PX - 2), left: `calc(${(lane / of) * 100}% + 2px)`, width: `calc(${100 / of}% - 4px)` }}>
-                            <button onClick={() => onOpenDay(d)} aria-label={`${a.patient}, ${formatTime(a.startsAt, timeZone)}, ${a.kind}`}
+                            <button onClick={() => onOpenDay(d)} aria-describedby={`wk-${a.id}`}
                               className={`h-full w-full overflow-hidden rounded-sm border border-line border-l-4 ${tone.bar} bg-raised px-1.5 py-1 text-left text-xs leading-tight hover:bg-overlay focus-visible:ring-2 focus-visible:ring-link outline-none`} style={{ borderLeftStyle: tone.style }}>
                               <span className="block font-medium break-words">{a.patient}</span>
                               <span className="block text-muted tabular-nums">{formatTime(a.startsAt, timeZone)}</span>
                             </button>
-                            <p role="tooltip" className="pointer-events-none invisible absolute left-0 top-full z-30 w-52 rounded-sm border border-line bg-raised p-2 text-xs shadow-pop group-hover:visible group-focus-within:visible">
+                            <p id={`wk-${a.id}`} role="tooltip" className="pointer-events-none invisible absolute left-0 top-full z-30 w-52 rounded-sm border border-line bg-raised p-2 text-xs shadow-pop group-hover:visible group-focus-within:visible">
                               <span className="block font-medium">{a.patient}</span>
                               <span className="block text-muted">{a.kind}</span>
                               <span className="block text-muted tabular-nums">{formatTime(a.startsAt, timeZone)} to {formatTime(a.endsAt, timeZone)}</span>

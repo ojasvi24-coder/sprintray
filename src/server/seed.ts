@@ -64,7 +64,7 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
   const extract: Extract = JSON.parse(fs.readFileSync("data/seed/synthea-extract.json", "utf-8"));
   const imaging: { id: string; kind: string; src: string; dataset: string; license: string; url: string }[] = JSON.parse(fs.readFileSync("src/data/imaging.json", "utf-8"));
 
-  const practiceId = (await db.practice.create({ data: { name: "Maple Street Dental (fictional)", timeZone: tz } })).id;
+  const practiceId = (await db.practice.create({ data: { name: "Maple Street Dental (fictional)", timeZone: tz, onboardedAt: now } })).id;
 
   // Staff (fictional)
   const users: Record<string, string> = {};
