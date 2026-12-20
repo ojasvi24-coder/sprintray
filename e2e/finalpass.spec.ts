@@ -44,7 +44,7 @@ test("a booking conflict names the visit, keeps the form, and one click takes th
   await signIn(page, "Sam Okafor");
   await page.goto("/patients");
   const hrefs = await page.locator('a[href^="/patients/"]:not([href="/patients/new"])').evaluateAll((as) => as.slice(0, 2).map((a) => (a as HTMLAnchorElement).getAttribute("href")!.split("/").pop()!));
-  const day = new Date(Date.now() + 14 * 86_400_000);
+  const day = new Date(Date.now() + 30 * 86_400_000);
   while ([0, 6].includes(day.getUTCDay())) day.setUTCDate(day.getUTCDate() + 1);
   const date = day.toISOString().slice(0, 10);
   const fill = async (patient: string, time: string, chair: number) => {
