@@ -2,8 +2,8 @@ export default function Privacy() {
   const rows: [string, string][] = [
     ["Patients", "Synthetic. Names, birth dates, payers, conditions, medications and allergies come from the public Synthea sample. No real person's name or record is used."],
     ["Schedule, plans, cases, claims, resin use", "Generated from a seeded random generator. No public dental PMS dataset exists."],
-    ["Radiographs", "Panoramic X-rays from one public research dataset (DENTEX, CC BY 4.0), whose record states ethics committee approval. Images are attached to fictional patients at random and are not that patient's images. Intraoral photos are not used: the one candidate dataset did not document consent on its official pages."],
-    ["3D scan meshes", "Synthetic and generated in code (src/lib/mesh-fixtures), deterministic from fixed seeds. No scan of any person is used. A public dental scan dataset was evaluated and not used, because it holds scans from real patients."],
+    ["Radiographs and intraoral photos", "Public research datasets (DENTEX, CC BY 4.0; AlphaDent, Apache-2.0). Their publishers report ethics approval and, for AlphaDent, written consent. Images are attached to fictional patients at random and are not that patient's images."],
+    ["3D scan meshes", "Eight public intraoral scans from the ProsthoObjects3D dataset (CC BY 4.0). They come from real patients; the dataset record does not state consent or ethics approval. They are attached to fictional patients at random. A few generated meshes (src/lib/mesh-fixtures) are used for tests."],
     ["AI output", "Demo output, labeled, never a diagnosis. Clinical writes need dentist approval. Every AI action is logged."],
     ["Printer and scan events", "Simulated. No SprintRay API was used. See ARCHITECTURE.md for what a real integration needs."],
   ];

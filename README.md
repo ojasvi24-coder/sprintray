@@ -144,8 +144,8 @@ Status as of 2026-12-17. Honest list, updated each phase.
 | | State |
 |---|---|
 | Real and tested | Case state machine, Postgres schema and seed, Auth.js sign-in, role permissions with field-level access, audit log with before and after, API authz, server-side booking conflicts, internal procedure catalog (own `SR-nnn` codes, no ADA CDT) and insurance estimator (fees and coverage are assumptions), copilot guardrails, redaction, retriever and approval flow (31 eval tests), portal abuse tests, note drafting rules |
-| Data from outside | 30 simulated patients from the public Synthea sample (MITRE). 28 panoramic radiographs from the public DENTEX dataset (CC BY 4.0, ethics approval reported in its paper), attached to fictional patients at random. Full source checks in [DATASETS](DATASETS.md) |
-| Generated here | About 170 more patients, 12 months of visits, the ledger, plans, recalls, cases, claims, resin use, all staff and practice details, all 3D meshes (seeded generators, no person involved) |
+| Data from outside | 30 simulated patients from the public Synthea sample (MITRE). 28 panoramic radiographs from the public DENTEX dataset (CC BY 4.0, ethics approval reported in its paper), 12 intraoral photos from AlphaDent, and 8 intraoral 3D scans from ProsthoObjects3D (CC BY 4.0), all of real people from public datasets, attached to fictional patients at random. Full source checks in [DATASETS](DATASETS.md) |
+| Generated here | About 170 more patients, 12 months of visits, the ledger, plans, recalls, cases, claims, resin use, all staff and practice details |
 | Built and checked in a browser | Design system and shell, dashboard, patient list and chart, odontogram, treatment plan with estimate, radiograph viewer, note drafting with signature, schedule, case pipeline and 3D viewer, copilot panel with approval cards, patient portal chat, staff inbox, Insights, Messages, claims and appeal drafts, audit log, light and dark themes |
 | Not built | Payments and statements, inventory reorder screen, live updates, printer simulator UI beyond case states, real integrations, deployment |
 | Cut | See [SCOPE.md](SCOPE.md) |

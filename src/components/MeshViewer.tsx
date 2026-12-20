@@ -30,7 +30,7 @@ class ViewerError extends Error {
  * Mount it with key={src}: a new file starts again from the loading state. Every failure is shown with its real cause and logged with console.error: a failed download is reported as a failed
  * download, not as missing WebGL. After loading, the mesh is checked for holes, flipped faces and degenerate triangles.
  */
-export function MeshViewer({ src, label, format = "glb" }: { src: string; label: string; format?: "glb" | "stl" | "ply" }) {
+export function MeshViewer({ src, label, format = "glb", checkMesh = true }: { src: string; label: string; format?: "glb" | "stl" | "ply"; checkMesh?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<State>({ kind: "loading" });
 
@@ -102,7 +102,7 @@ export function MeshViewer({ src, label, format = "glb" }: { src: string; label:
             geo = mergeVerticesOf(keep);
           }
           const pos = geo.getAttribute("position"), index = geo.getIndex();
-          if (pos && index && index.count / 3 <= CHECK_LIMIT) {
+          if (checkMesh && pos && index && index.count / 3 <= CHECK_LIMIT) {
             const report = analyze({ positions: Float32Array.from(pos.array as ArrayLike<number>), indices: Uint32Array.from(index.array as ArrayLike<number>), smooth: true });
             problems = problems.concat(describeProblems(report));
           }
@@ -122,7 +122,7 @@ export function MeshViewer({ src, label, format = "glb" }: { src: string; label:
       }
     })();
     return () => { disposed = true; cleanup(); };
-  }, [src, format]);
+  }, [src, format, checkMesh]);
 
   return (
     <div className="relative rounded-md border border-line bg-[#0d0d0d]" data-testid="mesh-viewer" data-state={state.kind} data-mesh={src}>

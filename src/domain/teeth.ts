@@ -4,6 +4,10 @@ export const LOWER = ["48", "47", "46", "45", "44", "43", "42", "41", "31", "32"
 export const ALL_TEETH: readonly string[] = [...UPPER, ...LOWER];
 export const isTooth = (t: string) => ALL_TEETH.includes(t);
 
+const QUADRANT: Record<string, "UR" | "UL" | "LL" | "LR"> = { "1": "UR", "2": "UL", "3": "LL", "4": "LR" };
+/** FDI to the quadrant and 1-8 position used by the ProsthoObjects3D annotations. */
+export function toDatasetNotation(fdi: string) { return { quadrant: QUADRANT[fdi[0]], tooth: Number(fdi[1]) }; }
+
 const NAMES = ["", "central incisor", "lateral incisor", "canine", "first premolar", "second premolar", "first molar", "second molar", "third molar"];
 export const toothName = (fdi: string) => `${["", "upper right", "upper left", "lower left", "lower right"][Number(fdi[0])]} ${NAMES[Number(fdi[1])]}`;
 

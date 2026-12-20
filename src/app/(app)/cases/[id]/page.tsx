@@ -54,10 +54,11 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <section aria-label="Scan">
           <h2 className="font-medium mb-2">Scan</h2>
-          {d.mesh ? <MeshViewer key={d.mesh.src} src={d.mesh.src} format={uploadedFormat(d.mesh.key) ?? "glb"} label={uploadedFormat(d.mesh.key) ? "3D scan, uploaded file" : "3D scan, generated sample mesh"} /> : <p className="text-muted">No scan attached yet. Upload an STL or PLY file to see it here.</p>}
+          {d.mesh ? <MeshViewer key={d.mesh.src} src={d.mesh.src} format={uploadedFormat(d.mesh.key) ?? "glb"} label={uploadedFormat(d.mesh.key) ? "3D scan, uploaded file" : d.mesh.key.startsWith("mesh_") ? "3D intraoral scan, public sample mesh" : "3D scan, generated sample mesh"} checkMesh={!d.mesh.key.startsWith("mesh_")} /> : <p className="text-muted">No scan attached yet. Upload an STL or PLY file to see it here.</p>}
           {can(actor.role, "case.advance") && <ScanUpload caseId={c.id} hasScan={!!d.mesh} />}
           {prep && <PrintPrepCard prep={prep} />}
-          {d.mesh && !uploadedFormat(d.mesh.key) && <p className="text-xs text-muted mt-2">Generated sample mesh, not a scan of this patient or of any person. <a className="underline" href="/privacy">Data and privacy</a></p>}
+          {d.mesh && d.mesh.key.startsWith("mesh_") && <p className="text-xs text-muted mt-2">Public sample scan from a real patient (ProsthoObjects3D, CC BY 4.0), not this patient. <a className="underline" href="/credits">Credits</a></p>}
+          {d.mesh && !uploadedFormat(d.mesh.key) && !d.mesh.key.startsWith("mesh_") && <p className="text-xs text-muted mt-2">Generated sample mesh, not a scan of this patient or of any person. <a className="underline" href="/privacy">Data and privacy</a></p>}
         </section>
         <div className="grid gap-5 content-start">
           <section aria-label="History" className="rounded-md border border-line bg-surface p-4">

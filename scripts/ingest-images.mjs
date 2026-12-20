@@ -14,6 +14,8 @@ const pick = (arr, n, seed) => { const r = rng(seed); return [...arr].sort(() =>
 const SOURCES = [
   { kind: "pano", dir: "data/raw/dentex", ext: /\.(png|jpe?g)$/i, count: 28, width: 2048, seed: 11,
     credit: { dataset: "DENTEX 2023", license: "CC BY 4.0", url: "https://zenodo.org/records/7812323", citation: "Hamamci et al., DENTEX challenge, MICCAI 2023 (arXiv 2305.19112)" } },
+  { kind: "intraoral", dir: "data/raw/alphadent/images", ext: /\.jpe?g$/i, count: 12, width: 1600, seed: 5,
+    credit: { dataset: "AlphaDent", license: "Apache-2.0", url: "https://github.com/ZFTurbo/AlphaDent", citation: "Sosnin et al., AlphaDent (arXiv 2507.22512)" } },
 ];
 
 const manifest = [];

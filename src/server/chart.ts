@@ -3,9 +3,9 @@ import { assertCan, can } from "@/lib/permissions";
 import { PROCEDURES, estimate, getProcedure, type ProcedureCode } from "@/domain/procedures";
 import { estimatePlan, type Benefits } from "@/domain/estimate";
 import { KIT_FOR_INDICATION, MATERIAL_FOR_INDICATION } from "@/domain/config";
-import { CONDITION_CHOICES, isTooth, normalizeSurfaces } from "@/domain/teeth";
+import { CONDITION_CHOICES, isTooth, normalizeSurfaces, toDatasetNotation } from "@/domain/teeth";
 import { zonedParts } from "@/domain/time";
-import { fixtureForIndication, fixtureKey } from "@/lib/mesh-fixtures";
+import meshes from "@/data/meshes.json";
 import { audit, created, removed, changes, type Actor } from "./audit";
 import { getDb } from "./db";
 import { latestSnapshots, snapshotIssues } from "./eligibility";
@@ -113,7 +113,7 @@ export async function acceptPlanItem(actor: Actor, itemId: string) {
 }
 
 /** Creates the lab case for a plan item that is produced in a case. One place, used by accepting and by the backfill. */
-async function openCaseFor(actor: Actor, item: { id: string; patientId: string; procedureCode: string }) {
+async function openCaseFor(actor: Actor, item: { id: string; patientId: string; procedureCode: string; tooth: string | null }) {
   const db = getDb();
   const def = getProcedure(item.procedureCode);
   if (!def.indication) return null;
@@ -121,7 +121,9 @@ async function openCaseFor(actor: Actor, item: { id: string; patientId: string; 
   const now = new Date(), tz = await getTimeZone(), today = zonedParts(now, tz).date;
   const upcoming = (await db.appointment.findMany({ where: { patientId: item.patientId, deletedAt: null, status: { notIn: ["CANCELLED", "MISSED"] } }, orderBy: { startsAt: "asc" } }))
     .find((a) => zonedParts(a.startsAt, tz).date >= today);
-  const asset = await db.imagingAsset.findUnique({ where: { key: fixtureKey(fixtureForIndication(def.indication)) } });
+  const want = item.tooth ? toDatasetNotation(item.tooth) : null;
+  const mesh = (want && meshes.meshes.find((m) => m.annotations.some((a) => a.quadrant === want.quadrant && a.tooth === want.tooth))) || meshes.meshes[0];
+  const asset = await db.imagingAsset.findUnique({ where: { key: mesh.id } });
   const practice = await db.practice.findFirstOrThrow();
   const data = {
     practiceId: practice.id, patientId: item.patientId, treatmentItemId: item.id, appointmentId: upcoming?.id ?? null, type: def.indication,

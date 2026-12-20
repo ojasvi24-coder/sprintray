@@ -13,6 +13,7 @@ import { DEMO_PASSWORD, DEMO_USERS } from "@/lib/demo";
 import type { AppointmentStatus } from "@/generated/prisma/enums";
 import type { Db } from "./db";
 import { generatePatients } from "./seedGenerated";
+import meshDoc from "@/data/meshes.json";
 import { FIXTURE_DATASET, FIXTURE_LICENSE, FIXTURE_NAMES, FIXTURE_SOURCE, fixtureForIndication, fixtureKey, fixtureSrc } from "@/lib/mesh-fixtures";
 
 const MIN = 60_000;
@@ -90,7 +91,8 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
   const assets = await db.imagingAsset.createManyAndReturn({
     data: [
       ...imaging.map((i) => ({ key: i.id, kind: i.kind, src: i.src, dataset: i.dataset, license: i.license, sourceUrl: i.url })),
-      // Scan meshes are generated in code (src/lib/mesh-fixtures) and served at /meshes/<key>.glb. No scan of a person is used.
+      // Scan meshes: 8 public ProsthoObjects3D scans (CC BY 4.0, real patients) in public/meshes, plus generated fixtures (src/lib/mesh-fixtures) used by tests and upload checks.
+      ...meshDoc.meshes.map((m) => ({ key: m.id, kind: "mesh", src: m.src, dataset: meshDoc.dataset, license: meshDoc.license, sourceUrl: meshDoc.url })),
       ...FIXTURE_NAMES.map((n) => ({ key: fixtureKey(n), kind: "mesh", src: fixtureSrc(n), dataset: FIXTURE_DATASET, license: FIXTURE_LICENSE, sourceUrl: FIXTURE_SOURCE })),
     ],
   });
@@ -199,7 +201,8 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
     if (k === 0) created = at(0, 8);
     const pickedTooth = pickOf(["36", "46", "16", "26", "14", "24"]);
     const tooth = ind === "crown" ? (k === 0 ? "36" : pickedTooth) : null;
-    const meshKey = fixtureKey(fixtureForIndication(ind));
+    const heroMesh = meshDoc.meshes.find((m) => m.annotations.some((a) => a.quadrant === "LL" && a.tooth === 6)) ?? meshDoc.meshes[0];
+    const meshKey = k === 0 ? heroMesh.id : meshDoc.meshes[k % meshDoc.meshes.length].id;
     const policy = await db.insurancePolicy.findFirstOrThrow({ where: { patientId } });
     const insuranceCents = estimate(code, policy).insuranceCents;
     const item = await db.treatmentItem.create({ data: { patientId, procedureTypeId: typeIds.get(code)!, phase: 1, tooth, procedureCode: code, label: def.label, feeCents: def.feeCents, insuranceCents, status: k === 0 ? "accepted" : "in_case" } });
