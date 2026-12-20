@@ -16,7 +16,7 @@ interface PlanItem { id: string; phase?: number; tooth: string | null; procedure
 interface CaseRow { id: string; indication: string; state: string }
 interface Props {
   patientId: string; conditions: Cond[]; plan: PlanItem[]; cases: CaseRow[]; canWrite: boolean; showMoney: boolean;
-  numbering: Numbering; pano: string | null; gaps?: string[]; history: string[]; policy: { carrier: string; annualMax: number; usedYtd: number } | null;
+  numbering: Numbering; pano: string | null; photos?: string[]; gaps?: string[]; history: string[]; policy: { carrier: string; annualMax: number; usedYtd: number } | null;
 }
 
 /** Shape plus colour, so the chart never relies on colour alone. */
@@ -145,6 +145,14 @@ export function ChartWorkspace(p: Props) {
           <div className="mt-5">
             <h2 className="font-medium">Radiograph <span className="text-muted font-normal text-sm">· public sample image, not this patient</span></h2>
             <RadiographViewer src={p.pano} alt="Panoramic radiograph (public sample dataset image)" />
+          </div>
+        )}
+        {!!p.photos?.length && (
+          <div className="mt-5" data-testid="intraoral-photos">
+            <h2 className="font-medium">Intraoral photos <span className="text-muted font-normal text-sm">· public sample images, not this patient</span></h2>
+            <div className="mt-2 grid grid-cols-3 gap-2">
+              {p.photos.map((src) => <a key={src} href={src} target="_blank" rel="noreferrer"><img src={src} alt="Intraoral photo (public sample dataset image)" className="rounded-md border border-line w-full h-auto" loading="lazy" /></a>)}
+            </div>
           </div>
         )}
       </section>

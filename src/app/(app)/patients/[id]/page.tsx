@@ -71,7 +71,7 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
         plan={chart.plan.map((i) => ({ id: i.id, phase: i.phase, tooth: i.tooth, procedureCode: i.procedureCode, label: i.label, status: i.status, feeCents: i.feeCents, estimate: i.estimate }))}
         cases={chart.cases.map((c) => ({ id: c.id, indication: c.indication, state: c.state }))}
         canWrite={can(actor.role, "clinical.write")} showMoney={can(actor.role, "patient.insurance.read")}
-        numbering={numbering} pano={chart.pano?.src ?? null} gaps={chart.gaps.map((g) => g.message)} history={[]}
+        numbering={numbering} pano={chart.pano?.src ?? null} photos={chart.photos} gaps={chart.gaps.map((g) => g.message)} history={[]}
         policy={policy ? { carrier: policy.carrier, annualMax: policy.annualMax, usedYtd: policy.usedYtd } : null}
       />
       {can(actor.role, "clinical.write") && flags.clinicalAssist() && <div className="mt-5"><SoapAssistant patientId={id} listedAllergies={(detail?.medical ?? []).filter((m) => m.kind === "allergy").map((m) => m.label)} /></div>}

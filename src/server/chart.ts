@@ -39,7 +39,13 @@ export async function getChart(actor: Actor, patientId: string) {
   const verification = snap ? { status: snap.status, verifiedAt: snap.verifiedAt.toISOString(), version: snap.version, issues: snapshotIssues(snap), remaining: snap.remaining } : null;
   const gaps = await gapsForPatient(patient.id, items.filter((i) => i.status === "proposed").map((i) => i.procedureCode));
   await audit(db, actor, "read", "chart", patient.id, `conditions=${conditions.length} plan=${items.length}`);
-  return { patient: { ...patient, syntheaId: undefined }, conditions, plan, cases: patientCases.map((c) => ({ ...c, indication: c.type })), pano: patient.imagingAsset, verification, gaps };
+  // Every chart shows sample images. Patients without an attached radiograph get a stable pick from the public samples, and each chart gets three intraoral photos.
+  const samples = await db.imagingAsset.findMany({ where: { kind: { in: ["pano", "intraoral"] } }, orderBy: { key: "asc" } });
+  const panos = samples.filter((a) => a.kind === "pano"), intraoral = samples.filter((a) => a.kind === "intraoral");
+  const h = [...patient.id].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);
+  const pano = patient.imagingAsset ?? (panos.length ? panos[h % panos.length] : null);
+  const photos = intraoral.length ? [0, 1, 2].map((i) => intraoral[(h + i * 4) % intraoral.length].src) : [];
+  return { patient: { ...patient, syntheaId: undefined }, conditions, plan, cases: patientCases.map((c) => ({ ...c, indication: c.type })), pano, photos, verification, gaps };
 }
 
 export async function addCondition(actor: Actor, patientId: string, toothNo: string, condition: string, detail: { surfaces?: string; note?: string } = {}) {
