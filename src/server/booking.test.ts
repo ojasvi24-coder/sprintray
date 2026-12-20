@@ -21,7 +21,7 @@ describe("booking against a treatment plan item", () => {
   const when = (h: number) => zonedToUtc("2027-03-02", h * 60).toISOString();
   it("links the visit to the item and copies the procedure type", async () => {
     const item = await t.db.treatmentItem.findFirstOrThrow({ where: { status: "proposed", deletedAt: null } });
-    const r = await bookAppointment(t.front, { patientId: item.patientId, providerId: t.ids.providerIds[0], operatoryId: t.ids.operatoryIds[0], startsAt: when(9), minutes: 90, kind: "Crown prep", treatmentItemId: item.id });
+    const r = await bookAppointment(t.front, { patientId: item.patientId, providerId: t.ids.providerIds[0], operatoryId: t.ids.operatoryIds[0], startsAt: when(9), minutes: 90, kind: kindForCode(item.procedureCode), treatmentItemId: item.id });
     const row = await t.db.appointment.findUniqueOrThrow({ where: { id: r.id } });
     expect(row.treatmentItemId).toBe(item.id);
     expect(row.procedureTypeId).toBe(item.procedureTypeId);
@@ -55,5 +55,18 @@ describe("working days", () => {
     expect(nextWorkingDay("2026-12-19")).toBe("2026-12-21"); // Saturday
     expect(nextWorkingDay("2026-12-20")).toBe("2026-12-21"); // Sunday
     expect(nextWorkingDay("2026-12-18")).toBe("2026-12-18"); // Friday
+  });
+});
+
+describe("a visit type must fit the plan item it is linked to", () => {
+  it("refuses a cleaning linked to a crown, and allows the crown visit", async () => {
+    const { planProcedure } = await import("./chart");
+    const patient = await t.db.patient.findFirstOrThrow();
+    const itemId = await planProcedure(t.dentist, patient.id, "36", "SR-401");
+    const base = { patientId: patient.id, providerId: t.ids.providerIds[0], operatoryId: t.ids.operatoryIds[2], minutes: 60, treatmentItemId: itemId };
+    const err = await bookAppointment(t.front, { ...base, startsAt: zonedToUtc("2027-04-06", 9 * 60).toISOString(), kind: "Hygiene visit" }).catch((e) => e);
+    expect(err).toBeInstanceOf(ValidationError);
+    expect(err.message).toMatch(/does not match the linked crown item/);
+    await bookAppointment(t.front, { ...base, startsAt: zonedToUtc("2027-04-06", 9 * 60).toISOString(), kind: "Crown prep" });
   });
 });

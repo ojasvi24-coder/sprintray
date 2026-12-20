@@ -72,9 +72,9 @@ export function WeekGrid({ days, appts, timeZone, today, providers, onOpenDay }:
                 {holidayName(d) && <div aria-hidden className="absolute inset-0 bg-[repeating-linear-gradient(135deg,transparent_0_8px,var(--color-line)_8px_9px)] opacity-40" />}
                 {list.length === 0 && <p className="absolute inset-x-0 top-6 px-2 text-center text-xs text-muted">{holidayName(d) ? `Closed, ${holidayName(d)}` : "No visits"}</p>}
                 {(() => {
-                  // Where three or more visits overlap, a column this narrow cannot show them side by side. One summary card stands in for the group.
+                  // Where two or more visits overlap, a column this narrow cannot show them side by side. One summary card stands in for the group.
                   const groups = new Map<number, Appt[]>();
-                  for (const a of list) { const p = pos.get(a.id)!; if (p.of >= 3) groups.set(p.cluster, [...(groups.get(p.cluster) ?? []), a]); }
+                  for (const a of list) { const p = pos.get(a.id)!; if (p.of >= 2) groups.set(p.cluster, [...(groups.get(p.cluster) ?? []), a]); }
                   const top = (m: number) => ((m - START_H * 60) / 60) * HOUR_PX + 1;
                   return (
                     <>
@@ -94,7 +94,7 @@ export function WeekGrid({ days, appts, timeZone, today, providers, onOpenDay }:
                           </div>
                         );
                       })}
-                      {list.filter((a) => pos.get(a.id)!.of < 3).map((a) => {
+                      {list.filter((a) => pos.get(a.id)!.of < 2).map((a) => {
                         const st = zonedParts(a.startsAt, timeZone).minutes;
                         const mins = (new Date(a.endsAt).getTime() - new Date(a.startsAt).getTime()) / 6e4;
                         const { lane, of } = pos.get(a.id)!;

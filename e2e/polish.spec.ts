@@ -144,7 +144,7 @@ test("holidays say closed with the holiday name", async ({ page }) => {
   await expect(page.getByText("Closed, Christmas Day").first()).toBeVisible();
   await page.getByRole("button", { name: "Week" }).click();
   await expect(page.getByText("Closed, Christmas Day").first()).toBeVisible();
-  await expect(page.getByText("Open day")).toHaveCount(0);
+  await expect(page.getByText("Open day", { exact: true })).toHaveCount(0);
 });
 
 test("week view stays readable at 1024px", async ({ page }) => {
