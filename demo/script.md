@@ -10,7 +10,7 @@ Card: SprintRay, Concept. Hook line: "A dentist's day, without the busywork."
 
 ## 1. Start here  (rail chip: Clinic)
 
-**Narration:** New here? Start here walks a first time visitor through six real tasks, and a short tour introduces the product.
+**Narration:** New here? Start here walks you through six real tasks, and a quick tour shows you around!
 
 **Captions, in order:**
 - A guided start for every new visitor
@@ -18,7 +18,7 @@ Card: SprintRay, Concept. Hook line: "A dentist's day, without the busywork."
 
 ## 2. Today  (rail chip: Clinic)
 
-**Narration:** Today gives the dentist a plain language morning briefing, and reads it aloud. Switch to front desk and the whole workspace adapts.
+**Narration:** Today gives the dentist a plain language morning briefing, and even reads it aloud. Switch to front desk, and watch the whole workspace adapt!
 
 **Captions, in order:**
 - A morning briefing in one sentence
@@ -26,7 +26,7 @@ Card: SprintRay, Concept. Hook line: "A dentist's day, without the busywork."
 
 ## 3. Patients and chart  (rail chip: Clinic)
 
-**Narration:** Find any patient in seconds. The chart shows all thirty two teeth, in Universal or FDI numbering. Chart a finding and it feeds the treatment plan.
+**Narration:** Find any patient in seconds! The chart shows all thirty two teeth, in Universal or FDI numbering. Chart a finding and it feeds the treatment plan.
 
 **Captions, in order:**
 - Search, open, chart
@@ -35,7 +35,7 @@ Card: SprintRay, Concept. Hook line: "A dentist's day, without the busywork."
 
 ## 4. Scribe  (rail chip: Clinic)
 
-**Narration:** Dictate a visit. The scribe sorts your words into a note, flags consent wording and prompts for allergies. You review, edit and sign.
+**Narration:** Dictate a visit. The scribe sorts your words into a note, flags consent wording and prompts for allergies. You just review, edit and sign!
 
 **Captions, in order:**
 - Dictate. Review. Sign.
@@ -49,9 +49,18 @@ Card: SprintRay, Concept. Hook line: "A dentist's day, without the busywork."
 - Demo overlay on the radiograph
 - X-ray attached, proof on the claim
 
-## 6. Lab cases  (rail chip: Lab)
+## 6. 3D scans  (rail chip: Clinic)
 
-**Narration:** Every case runs an eleven stage pipeline. See overdue work and the predicted ready time. Deliver it, and a claim drafts itself.
+**Narration:** Now the fun part, the 3D scan! This is a real intraoral scan from a public research dataset. Grab it, spin it, zoom right in on the preparation. The viewer checks the mesh for holes and flipped faces, and prepares it for printing.
+
+**Captions, in order:**
+- A real intraoral scan, in the browser
+- Drag to orbit, scroll to zoom
+- Print prep, ready for the lab
+
+## 7. Lab cases  (rail chip: Lab)
+
+**Narration:** Every case runs an eleven stage pipeline. See overdue work and the predicted ready time. Deliver it, and look at that, a claim drafts itself!
 
 **Captions, in order:**
 - Eleven stage lab pipeline
@@ -59,7 +68,7 @@ Card: SprintRay, Concept. Hook line: "A dentist's day, without the busywork."
 - Predicted ready time, an estimate
 - Delivered, and a claim drafts itself
 
-## 7. Schedule  (rail chip: Clinic)
+## 8. Schedule  (rail chip: Clinic)
 
 **Narration:** The schedule shows every chair and provider. Book a visit with provider and chair filled in, and a conflict names who is there and offers the next free slot.
 
@@ -68,16 +77,19 @@ Card: SprintRay, Concept. Hook line: "A dentist's day, without the busywork."
 - A conflict names who is there
 - Next free slot, offered
 
-## 8. Copilot and Control K  (rail chip: AI)
+## 9. Copilot and Control K  (rail chip: AI)
 
-**Narration:** Press Control K and ask in plain words. You get a Not done yet card. The AI proposes, and a human approves.
+**Narration:** Press Control K and ask in plain words. You get a Not done yet card, and a human approves. Then open Copilot, and just ask! Who owes the most, and it reads the balances. Ask about policy, and it answers from the practice documents, with the source. Ask for a reminder, and it drafts one that waits for your approval.
 
 **Captions, in order:**
 - Type a request
 - Not done yet. Approve, Edit, Cancel
 - AI proposes. People approve.
+- Who owes the most, from real balances
+- Policy answers, with the source
+- A drafted reminder. Approve or reject.
 
-## 9. Messages and inbox  (rail chip: Clinic)
+## 10. Messages and inbox  (rail chip: Clinic)
 
 **Narration:** Patient requests land in the inbox. A reply is drafted, but a person always reads it and sends it.
 
@@ -85,7 +97,7 @@ Card: SprintRay, Concept. Hook line: "A dentist's day, without the busywork."
 - Requests in one inbox
 - Drafted by the app, sent by a person
 
-## 10. Plan explainer  (rail chip: AI)
+## 11. Plan explainer  (rail chip: AI)
 
 **Narration:** Explain the plan to the patient, in plain English, in Spanish, or in Hindi. Template text, flagged for staff to check.
 
@@ -94,16 +106,16 @@ Card: SprintRay, Concept. Hook line: "A dentist's day, without the busywork."
 - Spanish
 - Hindi
 
-## 11. Claims  (rail chip: Billing)
+## 12. Claims  (rail chip: Billing)
 
-**Narration:** Claim Shield scores denial risk before you send. Fix all walks through every gap. Post the insurance payment and the claim flips to paid.
+**Narration:** Claim Shield scores denial risk before you send. Fix all walks through every gap. Post the insurance payment, and boom, the claim flips to paid!
 
 **Captions, in order:**
 - Denial risk, before sending
 - Fix all
 - Paid
 
-## 12. Money that reconciles  (rail chip: Billing)
+## 13. Money that reconciles  (rail chip: Billing)
 
 **Narration:** The ledger shows the payment just posted on the claim. The fee schedule and aging report read the same records, with search, age filter and CSV export.
 
@@ -112,7 +124,7 @@ Card: SprintRay, Concept. Hook line: "A dentist's day, without the busywork."
 - Fee schedule
 - Aging report, search, filter, CSV
 
-## 13. Insights  (rail chip: Billing)
+## 14. Insights  (rail chip: Billing)
 
 **Narration:** Insights turns the same records into production, collections, no show rates and case turnaround.
 
@@ -120,7 +132,7 @@ Card: SprintRay, Concept. Hook line: "A dentist's day, without the busywork."
 - Production and collections
 - Turnaround and no shows
 
-## 14. Trust  (rail chip: Trust)
+## 15. Trust  (rail chip: Trust)
 
 **Narration:** Every action lands in an append only audit log. Each role sees only what it needs. Every AI output is labeled, and works without a live model.
 
@@ -129,9 +141,9 @@ Card: SprintRay, Concept. Hook line: "A dentist's day, without the busywork."
 - Role based workspaces
 - Template, Demo, Estimate: every output labeled
 
-## 15. Speed  (rail chip: Trust)
+## 16. Speed  (rail chip: Trust)
 
-**Narration:** And it is quick. Pages open fast and navigation feels instant. These timings are measured on this screen.
+**Narration:** And it is quick! Pages open fast and navigation feels instant. These timings are measured on this screen.
 
 **Captions, in order:**
 - Measured page loads

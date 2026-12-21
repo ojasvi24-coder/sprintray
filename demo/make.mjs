@@ -59,15 +59,19 @@ async function renderFrames() {
   await b.close();
 }
 
-// ---- narration (local Windows speech, no network) ---------------------------------------------------------------------------
+const VOICE = process.env.DEMO_VOICE || 'en-US-AvaNeural', VOICE_RATE = process.env.DEMO_VOICE_RATE || '+17%', VOICE_PITCH = process.env.DEMO_VOICE_PITCH || '+2Hz';
+// ---- narration (Microsoft neural voice via edge-tts; falls back to the local Windows voice) ---------------------------------------------------------------------------
 function narrate() {
   const out = {};
   for (const s of SECTIONS) {
     const txt = path.join(AUD, s.id + ".txt"), wav = path.join(AUD, s.id + ".wav");
     fs.writeFileSync(txt, s.say, "utf8");
     if (!fs.existsSync(wav) || fs.statSync(wav).mtimeMs < fs.statSync(path.join(HERE, "script.mjs")).mtimeMs) {
-      const r = spawnSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(HERE, "stage", "tts.ps1"), "-TextFile", txt, "-Out", wav, "-Rate", "2"], { encoding: "utf8" });
-      if (r.status !== 0 || !fs.existsSync(wav)) throw new Error("narration failed for " + s.id + ": " + r.stderr);
+      const mp3 = wav.replace(/\.wav$/, ".mp3");
+      let r = spawnSync("python", [path.join(HERE, "stage", "etts.py"), txt, mp3, VOICE, VOICE_RATE, VOICE_PITCH], { encoding: "utf8" });
+      if (r.status === 0 && fs.existsSync(mp3)) ff(["-i", mp3, "-ar", "48000", "-ac", "1", wav]);
+      else { console.log("  neural voice unavailable, using the local Windows voice: " + (r.stderr || "").split("\n").slice(-2, -1)); r = spawnSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(HERE, "stage", "tts.ps1"), "-TextFile", txt, "-Out", wav, "-Rate", "2"], { encoding: "utf8" }); }
+      if (!fs.existsSync(wav)) throw new Error("narration failed for " + s.id + ": " + r.stderr);
     }
     out[s.id] = { wav, sec: dur(wav) };
   }

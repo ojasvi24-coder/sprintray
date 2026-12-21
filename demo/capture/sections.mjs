@@ -125,6 +125,49 @@ export const RUN = {
     t.mark("b"); return t.finish();
   },
 
+  async scan3d() {
+    const t = await take("scan3d", { role: "lab" });
+    await t.goto("/cases");
+    const links = t.page.locator('main a[href^="/cases/"]');
+    const n = await links.count(); let found = false;
+    for (let i = 0; i < Math.min(n, 12) && !found; i++) {
+      const href = await links.nth(i).getAttribute("href");
+      await t.goto(href);
+      const v = t.page.locator('[data-testid="mesh-viewer"][data-mesh*="mesh_"]');
+      if (await v.count()) { await t.page.waitForSelector('[data-testid="mesh-viewer"][data-state="ready"]', { timeout: 20000 }).catch(() => {}); found = true; }
+    }
+    if (!found) throw new Error("no case with a real scan");
+    const view = t.page.locator('[data-testid="mesh-viewer"]').first();
+    await view.scrollIntoViewIfNeeded(); await t.wait(600);
+    await t.mark("a");
+    await t.cap(label("scan3d"), caps("scan3d")[0]);
+    await t.zoom(view, 1.18, 900); await t.wait(900);
+    await t.cap(label("scan3d"), caps("scan3d")[1]);
+    const b = await view.boundingBox(), cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+    await t.move(cx, cy, 700);
+    t.mark("slowA");
+    await t.page.mouse.down();
+    for (let i = 0; i <= 40; i++) { const k = i / 40, e = k * k * (3 - 2 * k); await t.page.mouse.move(cx - 220 + 440 * e, cy + 20 * Math.sin(k * 6)); await sleep(30); }
+    await t.page.mouse.up(); t.mark("slowB");
+    await t.wait(300);
+    await t.page.mouse.down();
+    for (let i = 0; i <= 30; i++) { const k = i / 30, e = k * k * (3 - 2 * k); await t.page.mouse.move(cx + 40, cy - 90 + 170 * e); await sleep(30); }
+    await t.page.mouse.up(); await t.wait(300);
+    for (let i = 0; i < 6; i++) { await t.page.mouse.wheel(0, -120); await sleep(70); }
+    await t.wait(1100);
+    for (let i = 0; i < 6; i++) { await t.page.mouse.wheel(0, 120); await sleep(70); }
+    await t.page.mouse.down();
+    for (let i = 0; i <= 50; i++) { const k = i / 50, e = k * k * (3 - 2 * k); await t.page.mouse.move(cx + 200 - 400 * e, cy + 40 - 80 * e); await sleep(35); }
+    await t.page.mouse.up(); await t.wait(900);
+    await t.wait(500);
+    await t.zoomOff(600);
+    await t.cap(label("scan3d"), caps("scan3d")[2]);
+    const prep = t.page.getByText(/print prep|Print preparation|Print prep/i).first();
+    if (await prep.count()) { await t.hl(prep.locator("xpath=ancestor::*[self::section or self::div][1]"), false); await t.wait(1800); await t.hlOff(); }
+    await t.wait(600);
+    t.mark("b"); return t.finish();
+  },
+
   async cases() {
     const t = await take("cases", { role: "lab" });
     await t.goto("/cases"); await t.mark("a");
@@ -193,6 +236,17 @@ export const RUN = {
     await t.page.keyboard.type("Find gaps tomorrow and who to recall", { delay: 45 });
     await t.page.keyboard.press("Enter");
     await t.wait(3800);
+    const ask = async (q, capIdx, hold) => {
+      await t.cap(label("ai"), caps("ai")[capIdx]);
+      await t.page.locator("#copilot-input").click();
+      await t.page.keyboard.type(q, { delay: 35 }); await t.page.keyboard.press("Enter");
+      await t.wait(hold);
+    };
+    await ask("Who owes the most money?", 3, 3600);
+    await ask("What is our cancellation policy?", 4, 3800);
+    await ask("Draft a reminder for Marisol Iyer", 5, 3800);
+    const appr = t.page.getByRole("button", { name: "Approve" }).last();
+    if (await appr.count()) { await t.moveTo(appr, 800); await t.wait(700); }
     t.mark("b"); return t.finish();
   },
 
