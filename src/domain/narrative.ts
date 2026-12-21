@@ -8,8 +8,11 @@ export interface NarrativeLine { label: string; tooth: string | null }
  * and the procedure requested. Nothing is inferred or invented (no "extensive decay" or "little tooth remains"
  * unless the dentist wrote it), and text already in the box is never replaced: the draft is appended.
  */
-export function draftNarrative(lines: readonly NarrativeLine[], findings: readonly NarrativeFinding[], existing = "", show: (fdi: string) => string = (t) => t): { text: string; missing: string[] } {
+export interface Cited { text: string; source: string }
+
+export function draftNarrative(lines: readonly NarrativeLine[], findings: readonly NarrativeFinding[], existing = "", show: (fdi: string) => string = (t) => t): { text: string; missing: string[]; cited: Cited[] } {
   const parts: string[] = [];
+  const cited: Cited[] = [];
   const missing: string[] = [];
   for (const l of lines) {
     const where = l.tooth ? `tooth ${show(l.tooth)} (${toothName(l.tooth)})` : "the treated area";
@@ -21,9 +24,10 @@ export function draftNarrative(lines: readonly NarrativeLine[], findings: readon
     if (notes) s += ` Clinician note: ${notes}`;
     else missing.push(`Add the clinician's note on the remaining tooth structure for tooth ${show(l.tooth!)} if the payer needs it.`);
     parts.push(s);
+    cited.push({ text: s, source: `Chart, tooth ${show(l.tooth!)}: ${found}${notes ? `; note: ${notes}` : ""}` });
   }
   const draft = parts.join("\n");
   const kept = existing.trim();
   const text = kept ? (draft && !kept.includes(draft) ? `${kept}\n\n${draft}` : kept) : draft;
-  return { text, missing };
+  return { text, missing, cited };
 }

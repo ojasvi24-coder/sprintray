@@ -17,4 +17,6 @@ export async function insurancePaymentAction(input: unknown) {
   return runAction(async (a) => { const { postInsurancePayment } = await import("@/server/billing"); await postInsurancePayment(a, input); done(); revalidatePath("/insights"); revalidatePath("/patients", "layout"); revalidatePath("/billing", "layout"); });
 }
 
-export async function draftNarrativeAction(id: string, existing: string) { return runAction(async (a) => draftNarrativeFor(a, id, existing)); }
+export async function draftNarrativeAction(id: string, existing: string) {
+  return runAction(async (a) => { const r = await draftNarrativeFor(a, id, existing); const { logAiUse } = await import("@/modules/ai/claude"); await logAiUse(a, "claim-shield", "shown", "fallback", id); return r; });
+}

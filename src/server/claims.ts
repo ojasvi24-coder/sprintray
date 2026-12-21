@@ -108,7 +108,7 @@ export async function draftNarrativeFor(actor: Actor, claimId: string, existing:
   const { showTooth } = await import("@/domain/teeth");
   const r = draftNarrative(lines.map((l) => ({ label: getProcedure(l.procedureCode).label, tooth: l.tooth })), conds.map((c) => ({ tooth: c.tooth, condition: c.condition, surfaces: c.surfaces, note: c.note })), parse(z.string().max(2000), existing), (t) => showTooth(t, numbering));
   await audit(db, actor, "read", "claim", claim.id, "narrative draft (not saved)");
-  return { text: r.text.slice(0, 2000), missing: r.missing };
+  return { text: r.text.slice(0, 2000), missing: r.missing, cited: r.cited };
 }
 
 export async function attachRecord(actor: Actor, claimId: string, kind: Attachment) {
