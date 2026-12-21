@@ -222,6 +222,8 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
       events.push({ type: e.type, from: snap.state, to: nx.state, at: new Date(clock) }); snap = nx;
     }
     const pm = PRINT_MINUTES[ind];
+    // Cases still in production are due in the next few days. Two are a day or two late, so the overdue badge has something believable to show.
+    const dueFor = (state: string, idx: number, ready: Date) => ["delivered", "billed"].includes(state) ? ready : new Date(idx === 5 ? now.getTime() - 2 * 86_400_000 : idx === 11 ? now.getTime() - 86_400_000 : Math.max(ready.getTime(), now.getTime() + (1 + (idx % 4)) * 86_400_000));
     const readyAt = new Date(Math.min(clock, now.getTime()) + (["queued", "printing", "washing", "curing", "qc"].includes(snap.state) ? (pm + WASH_MINUTES + CURE_MINUTES + QC_MINUTES) * MIN : 0));
     const material = MATERIAL_FOR_INDICATION[ind], ml = RESIN_ML_PER_UNIT[ind];
     const printed = ["printing", "washing", "curing", "qc", "delivered", "billed"].includes(snap.state);
@@ -232,7 +234,7 @@ export async function seed(db: Db, opts: { now?: Date } = {}) {
         practiceId, patientId, treatmentItemId: item.id,
         appointmentId: k === 0 ? heroAppt.id : ["delivered", "billed"].includes(snap.state) ? null : nextVisit?.id ?? null,
         type: ind, kit: KIT_FOR_INDICATION[ind], material, state: snap.state, status: pipelineStatus(snap.state), reprintCount: snap.reprintCount,
-        dueAt: k === 0 ? at(0, 11, 30) : readyAt, sameDay: k === 0 || (ind === "crown" && k < 6), printJobId: job?.id, meshAssetId: assetId.get(meshKey), createdAt: created,
+        dueAt: k === 0 ? at(0, 11, 30) : dueFor(snap.state, k, readyAt), sameDay: k === 0 || (ind === "crown" && k < 6), printJobId: job?.id, meshAssetId: assetId.get(meshKey), createdAt: created,
         events: {
           create: [
             { type: "CREATED", toState: "planned", actor: "Dr. Priya Raman", reason: "From treatment plan", at: created },

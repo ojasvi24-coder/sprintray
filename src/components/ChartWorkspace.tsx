@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { btnPrimary } from "./ui";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { writeNumbering } from "@/lib/numbering";
@@ -15,6 +16,7 @@ interface Cond { id: string; tooth: string; condition: string; surfaces?: string
 interface PlanItem { id: string; phase?: number; tooth: string | null; procedureCode: string; label: string; status: string; feeCents: number; insuranceCents?: number; estimate: Estimate | null }
 interface CaseRow { id: string; indication: string; state: string }
 interface Props {
+  initialTooth?: string; backTo?: string;
   patientId: string; conditions: Cond[]; plan: PlanItem[]; cases: CaseRow[]; canWrite: boolean; showMoney: boolean;
   numbering: Numbering; pano: string | null; photos?: string[]; gaps?: string[]; history: string[]; policy: { carrier: string; annualMax: number; usedYtd: number } | null;
 }
@@ -25,7 +27,7 @@ const TONE: Record<ConditionTone, string> = { ok: "border-done text-done", warn:
 
 export function ChartWorkspace(p: Props) {
   const router = useRouter();
-  const [sel, setSel] = useState<string | null>(null);
+  const [sel, setSel] = useState<string | null>(p.initialTooth ?? null);
   const [toast, setToast] = useState<{ msg: string; undo?: () => Promise<unknown> } | null>(null);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 5000); return () => clearTimeout(t); }, [toast]);
   const [err, setErr] = useState<string | null>(null);
@@ -75,6 +77,12 @@ export function ChartWorkspace(p: Props) {
 
   return (
     <div className="mt-5 grid grid-cols-1 gap-5">
+      {p.backTo && (
+        <p role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary bg-surface p-3 text-sm">
+          <span>{p.initialTooth && (byTooth.get(p.initialTooth)?.length ?? 0) > 0 ? `Finding saved for tooth ${showTooth(p.initialTooth, p.numbering)}. You can go back to the claim.` : `Charting tooth ${p.initialTooth ? showTooth(p.initialTooth, p.numbering) : ""} for a claim. Record the finding below.`}</span>
+          <Link href={p.backTo} className={`${btnPrimary} no-underline`}>Back to claim</Link>
+        </p>
+      )}
       <section aria-label="Odontogram" className="-mx-4 rounded-none border-y border-line bg-surface p-3 sm:mx-0 sm:rounded-md sm:border sm:p-4">
         <div className="flex flex-col gap-3">
           <h2 className="font-medium">Chart <span className="text-muted font-normal text-sm">· {mode === "universal" ? "Universal" : "FDI"} numbering · tap a tooth</span></h2>

@@ -10,7 +10,7 @@ const SECONDS_PER_MIN = 1.5;
  * Print, wash and cure as a live animation with a countdown. It is a simulation of the time the case would take,
  * started when the page opens at the case's current stage. Nothing here talks to a printer.
  */
-export function PrintTheater({ steps, state, etaLabel, basis }: { steps: Step[]; state: string; etaLabel: string; basis: string[] }) {
+export function PrintTheater({ steps, state, etaLabel, basis, lateDays = 0 }: { steps: Step[]; state: string; etaLabel: string; basis: string[]; lateDays?: number }) {
   const startIdx = Math.max(0, steps.findIndex((s) => s.key === state));
   const active = steps.some((s) => s.key === state);
   const [t0] = useState(() => Date.now());
@@ -27,8 +27,8 @@ export function PrintTheater({ steps, state, etaLabel, basis }: { steps: Step[];
   const left = Math.max(0, Math.ceil(total - elapsedSimMin));
   return (
     <section aria-label="Print progress" className="mt-4 rounded-md border border-line bg-surface p-4 shadow-card">
-      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-medium">{active ? "Live run" : "Predicted ready time"}</h2><AiDraftBadge /></div>
-      <p className="mt-1 text-sm">Ready about <strong>{etaLabel}</strong>.</p>
+      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-medium">{active ? "Live run" : "Predicted ready time"}</h2><AiDraftBadge kind="estimate" /></div>
+      <p className="mt-1 text-sm">Ready about <strong>{etaLabel}</strong>.{lateDays > 0 && <span className="text-danger"> The due date passed {lateDays} {lateDays === 1 ? "day" : "days"} ago, so this is late.</span>}</p>
       {active ? (
         <>
           <ol className="mt-3 grid gap-3 sm:grid-cols-3">

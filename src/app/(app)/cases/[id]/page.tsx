@@ -16,6 +16,8 @@ import { LocalTime } from "@/components/LocalTime";
 import { can } from "@/lib/permissions";
 import { getTimeZone } from "@/server/practice";
 import { isId } from "@/server/validate";
+import { overdueDays } from "@/domain/overdue";
+import { OverdueBadge } from "@/components/ui";
 import { PrintTheater } from "@/components/PrintTheater";
 import { predictReady, runSteps } from "@/domain/labEta";
 import { Confetti } from "@/components/Confetti";
@@ -35,13 +37,14 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
   const c = d.case, idx = CASE_STATES.indexOf(c.state as (typeof CASE_STATES)[number]);
   const eta = predictReady(c.indication, c.state, new Date());
   const etaLabel = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", hour: "numeric", minute: "2-digit" }).format(eta.readyAt);
+  const late = overdueDays(c.dueAt, c.state, tz);
   const mins = (PRINT_MINUTES[c.indication] ?? 30) + WASH_MINUTES + CURE_MINUTES;
   return (
     <main className="mx-auto max-w-7xl p-4 md:p-6">
       <p className="text-sm text-muted"><Link className="underline" href="/cases">Cases</Link> / <span className="capitalize">{c.indication.replace("_", " ")}</span>, {d.patient.name}</p>
       <div className="flex flex-wrap items-end justify-between gap-3 mt-1">
         <h1 className="text-[32px] font-bold leading-tight capitalize">{c.indication.replace("_", " ")}{d.item?.tooth ? ` · tooth ${showTooth(d.item.tooth, numbering)}` : ""}</h1>
-        <p className="text-muted">{can(actor.role, "patient.read") ? <Link className="underline" href={`/patients/${d.patient.id}`}>{d.patient.name}</Link> : d.patient.name}{c.dueAt && <> · due <LocalTime tz={tz} iso={c.dueAt} /></>}{c.sameDay && <span className="text-warn"> · same day</span>}</p>
+        <p className="text-muted">{can(actor.role, "patient.read") ? <Link className="underline" href={`/patients/${d.patient.id}`}>{d.patient.name}</Link> : d.patient.name}{c.dueAt && <> · due <LocalTime tz={tz} iso={c.dueAt} /></>}{c.sameDay && <span className="text-warn"> · same day</span>}{late > 0 && <> · <OverdueBadge days={late} /></>}</p>
       </div>
 
       <ol aria-label="Progress" className="mt-4 flex gap-1 overflow-x-auto">
@@ -50,7 +53,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
         ))}
       </ol>
 
-      {!["delivered", "billed"].includes(c.state) && <PrintTheater steps={runSteps(c.indication)} state={c.state} etaLabel={etaLabel} basis={eta.basis} />}
+      {!["delivered", "billed"].includes(c.state) && <PrintTheater steps={runSteps(c.indication)} state={c.state} etaLabel={etaLabel} basis={eta.basis} lateDays={late} />}
       {c.state === "delivered" && <Confetti />}
 
       <section aria-label="Next step" className="mt-4 rounded-md border border-line bg-surface p-4">

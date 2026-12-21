@@ -7,7 +7,7 @@ import { useToast } from "@/ui/toast";
 
 interface Citation { label: string; href?: string }
 interface ProposalView { id: string; summary: string; state: "open" | "working" | "approved" | "rejected" | "error"; error?: string }
-interface Turn { role: "user" | "assistant"; text: string; tools?: { name: string; status: string }[]; citations?: Citation[]; proposals?: ProposalView[]; guard?: string; error?: boolean }
+interface Turn { role: "user" | "assistant"; mode?: "mock" | "live"; text: string; tools?: { name: string; status: string }[]; citations?: Citation[]; proposals?: ProposalView[]; guard?: string; error?: boolean }
 
 const KEY = "sp_copilot_v1";
 const TOOL_WORDS: Record<string, string> = {
@@ -16,11 +16,11 @@ const TOOL_WORDS: Record<string, string> = {
 };
 const SUGGESTIONS = ["Show tomorrow's gaps", "Who has an unpaid balance?", "Which cases are with the lab?", "What is the cancellation policy?", "List open treatment plans"];
 
-export function CopilotPanel({ onClose }: { onClose: () => void }) {
+export function CopilotPanel({ onClose, initialMode = "mock" }: { onClose: () => void; initialMode?: "mock" | "live" }) {
   const [turns, setTurns] = useState<Turn[]>(() => { try { return JSON.parse(sessionStorage.getItem(KEY) ?? "[]"); } catch { return []; } });
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
-  const [mode, setMode] = useState<"mock" | "live">("mock");
+  const [mode, setMode] = useState<"mock" | "live">(initialMode);
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const toast = useToast();
@@ -53,7 +53,7 @@ export function CopilotPanel({ onClose }: { onClose: () => void }) {
           else if (e.type === "citations") patchLast((t) => ({ ...t, citations: e.items }));
           else if (e.type === "proposal") patchLast((t) => ({ ...t, proposals: [...(t.proposals ?? []), { id: e.proposal.id, summary: e.proposal.summary, state: "open" }] }));
           else if (e.type === "guard") patchLast((t) => ({ ...t, guard: e.kind }));
-          else if (e.type === "done") setMode(e.mode);
+          else if (e.type === "done") { setMode(e.mode); patchLast((t) => ({ ...t, mode: e.mode })); }
           else if (e.type === "error") patchLast((t) => ({ ...t, text: e.message, error: true }));
         }
       }
@@ -67,7 +67,7 @@ export function CopilotPanel({ onClose }: { onClose: () => void }) {
     set("working");
     const res = await fetch(`/api/v1/copilot/proposals/${id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accept }) });
     const body = await res.json().catch(() => ({}));
-    if (!res.ok) { set("error", body.error ?? "Could not complete that."); toast("error", body.error ?? "Could not complete that."); return; }
+    if (!res.ok) { set("error", body.error ?? "Could not complete that."); return; } // shown once, on the card
     set(accept ? "approved" : "rejected");
     toast("success", accept ? "Approved and recorded in the audit log." : "Rejected. Nothing changed.");
   }
@@ -84,7 +84,7 @@ export function CopilotPanel({ onClose }: { onClose: () => void }) {
         {turns.length === 0 && (
           <div className="text-sm text-muted">
             <p>Ask about the schedule, patients, balances, cases or practice policies. I never diagnose. Anything that changes a record waits for your approval.</p>
-            <p className="mt-2">{mode === "mock" ? "Demo mode: answers come from a fixed keyword router, not a language model." : ""}</p>
+            {mode === "mock" ? <p className="mt-2">Demo mode: answers come from a fixed keyword router, not a language model.</p> : <p className="mt-2">Answers come from a language model that can only use the same tools you can. It can be wrong; check the records it links.</p>}
             <div className="mt-4 flex flex-wrap gap-2">{SUGGESTIONS.map((s) => <button key={s} className={btnSecondary} onClick={() => send(s)}>{s}</button>)}</div>
           </div>
         )}
@@ -92,7 +92,7 @@ export function CopilotPanel({ onClose }: { onClose: () => void }) {
           <div key={i} className="ml-8 rounded-md bg-primary/15 px-3 py-2 text-sm">{t.text}</div>
         ) : (
           <div key={i} className="space-y-2">
-            <AiChip />
+            <AiChip kind={t.mode === "live" ? "ai" : "template"} />
             {t.tools && t.tools.length > 0 && <p className="flex flex-wrap gap-1.5">{t.tools.map((x, n) => <span key={n} className={`rounded-sm border px-1.5 py-0.5 text-xs ${x.status === "denied" ? "border-danger text-danger" : "border-line text-muted"}`}>{x.status === "denied" ? "Not allowed for your role: " : ""}{TOOL_WORDS[x.name] ?? x.name}</span>)}</p>}
             <p className={`whitespace-pre-wrap text-sm ${t.error ? "text-danger" : ""}`}>{t.text || (busy && i === turns.length - 1 ? "Working" : "")}</p>
             {t.proposals?.map((p) => (

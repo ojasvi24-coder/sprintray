@@ -7,6 +7,7 @@ import { homeChairs, kindMismatch } from "@/domain/visits";
 import { earliestFreeSlot } from "@/domain/schedule";
 import { formatTime, zonedParts, zonedToUtc } from "@/domain/time";
 import { getTimeZone } from "./practice";
+import { CLOSE_MIN, OPEN_MIN } from "./availability";
 import { id as idSchema, parse, ValidationError } from "./validate";
 
 /** A booking that cannot happen because the chair or provider is busy. Says who and when, and where the next free slot starts. */
@@ -14,8 +15,6 @@ export class BookingConflict extends ValidationError {
   constructor(message: string, readonly next: { startsAt: string; time: string; label: string } | null) { super(message); }
 }
 
-const OPEN_MIN = 8 * 60;
-const CLOSE_MIN = 18 * 60;
 
 const bookInput = z.object({
   patientId: idSchema, operatoryId: idSchema, providerId: idSchema,

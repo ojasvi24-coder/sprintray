@@ -83,36 +83,34 @@ export const TOOLS: ToolDef[] = [
     },
   },
   {
-    name: "find_schedule_gaps", description: "Free time in each room on a day, with recall patients who could fill it.", kind: "read", permission: "schedule.read",
-    input: z.object({ day, minMinutes: z.number().int().min(15).max(180).default(45) }),
+    name: "find_schedule_gaps", description: "Open time in each room on a day that is long enough for a visit, with recall patients who could fill it. Pass `when` with the user's own words (for example 'tomorrow 2pm') so a day or time they mentioned is respected.", kind: "read", permission: "schedule.read",
+    input: z.object({ day, minMinutes: z.number().int().min(15).max(240).default(60), when: z.string().max(200).optional() }),
     async run(actor, i) {
-      const { tz, date, start, end } = await resolveDay(String(i.day ?? "tomorrow"));
+      const { parseWhen } = await import("@/domain/commandParse");
+      const { gapsOn, slotsOn, nearestSlots } = await import("@/server/availability");
+      const { tz, date: dayDate } = await resolveDay(String(i.day ?? "tomorrow"));
+      const today = zonedParts(new Date(), tz).date;
+      const asked = i.when ? parseWhen(String(i.when), today).when : { date: null, part: null, minute: null };
+      const date = asked.date ?? dayDate;
       if (isWeekend(date)) return { data: { date, closed: true, gaps: [], suggestions: [] }, citations: [] };
       const db = getDb();
-      const min = Number(i.minMinutes ?? 45);
-      const [ops, appts] = await Promise.all([
-        db.operatory.findMany({ orderBy: { sortOrder: "asc" } }),
-        db.appointment.findMany({ where: { deletedAt: null, startsAt: { gte: start, lt: end }, status: { notIn: ["CANCELLED", "MISSED"] } }, orderBy: { startsAt: "asc" } }),
+      const min = Number(i.minMinutes ?? 60);
+      // The same availability code the booking form and the command bar use: chair and provider both free for the whole visit.
+      const all = await gapsOn(db, date, min);
+      const fitting = asked.minute != null ? (await slotsOn(db, date, { minutes: min, minute: asked.minute })).map((s) => ({ operatoryId: s.operatoryId, room: s.room, providerId: s.providerId, startsAt: s.startsAt, from: s.label, to: formatTime(new Date(new Date(s.startsAt).getTime() + min * 60_000), tz), minutes: min })) : all.map((g) => ({ operatoryId: g.operatoryId, room: g.room, providerId: g.providerId, startsAt: g.startsAt, from: g.fromLabel, to: g.toLabel, minutes: g.minutes }));
+      const gaps = (asked.part && asked.minute == null ? (await slotsOn(db, date, { minutes: min, part: asked.part })).map((s) => ({ operatoryId: s.operatoryId, room: s.room, providerId: s.providerId, startsAt: s.startsAt, from: s.label, to: formatTime(new Date(new Date(s.startsAt).getTime() + min * 60_000), tz), minutes: s.gapMinutes })) : fitting).slice(0, 6);
+      const near = gaps.length === 0 ? (await nearestSlots(db, date, { minutes: min, minute: asked.minute, part: asked.part }, 3)).map((s) => ({ operatoryId: s.operatoryId, room: s.room, providerId: s.providerId, startsAt: s.startsAt, date: s.date, from: s.label, minutes: min })) : [];
+      // Open time at the asked time that is too short for this visit, so the answer can say why nothing fits.
+      const shorter = asked.minute != null && gaps.length === 0 ? (await gapsOn(db, date, 15)).filter((g) => g.from <= asked.minute! && asked.minute! < g.to).map((g) => ({ room: g.room, minutes: g.to - asked.minute! })) : [];
+      const [recalls, appts] = await Promise.all([
+        can(actor.role, "patient.read") ? db.recall.findMany({ where: { status: "due" }, orderBy: { dueDate: "asc" }, take: 6, include: { patient: { select: { id: true, firstName: true, lastName: true } } } }) : Promise.resolve([]),
+        db.appointment.findMany({ where: { deletedAt: null, startsAt: { gte: zonedToUtc(date, 0, tz), lt: zonedToUtc(addDays(date, 1), 0, tz) }, status: { notIn: ["CANCELLED", "MISSED"] } }, select: { patientId: true } }),
       ]);
-      const allProviders = await db.appointment.groupBy({ by: ["operatoryId", "providerId"], _count: true });
-      const providerFor = (opId: string) => allProviders.filter((g) => g.operatoryId === opId).sort((a, b) => b._count - a._count)[0]?.providerId;
-      const gaps: { operatoryId: string; room: string; providerId: string; startsAt: string; from: string; to: string; minutes: number }[] = [];
-      for (const op of ops) {
-        const pid = providerFor(op.id); if (!pid) continue;
-        let cursor = zonedToUtc(date, 8 * 60, tz).getTime(); const close = zonedToUtc(date, 17 * 60, tz).getTime();
-        for (const a of appts.filter((x) => x.operatoryId === op.id || x.providerId === pid)) {
-          if (a.startsAt.getTime() - cursor >= min * 60_000) gaps.push({ operatoryId: op.id, room: op.name, providerId: pid, startsAt: new Date(cursor).toISOString(), from: formatTime(new Date(cursor), tz), to: formatTime(a.startsAt, tz), minutes: Math.round((a.startsAt.getTime() - cursor) / 60_000) });
-          cursor = Math.max(cursor, a.endsAt.getTime());
-        }
-        if (close - cursor >= min * 60_000) gaps.push({ operatoryId: op.id, room: op.name, providerId: pid, startsAt: new Date(cursor).toISOString(), from: formatTime(new Date(cursor), tz), to: formatTime(new Date(close), tz), minutes: Math.round((close - cursor) / 60_000) });
-      }
-      const recalls = can(actor.role, "patient.read") ? await db.recall.findMany({ where: { status: "due" }, orderBy: { dueDate: "asc" }, take: 6, include: { patient: { select: { id: true, firstName: true, lastName: true } } } }) : [];
       const busy = new Set(appts.map((a) => a.patientId));
       const free = recalls.filter((r) => !busy.has(r.patientId));
-      const picked = gaps.slice(0, 6);
-      await audit(db, agentActor(actor), "read", "schedule", undefined, `gaps day=${date} n=${picked.length} for=${actor.id}`);
+      await audit(db, agentActor(actor), "read", "schedule", undefined, `gaps day=${date} n=${gaps.length} for=${actor.id}`);
       return {
-        data: { date, gaps: picked, suggestions: free.map((r) => ({ patientId: r.patient.id, patient: `${r.patient.firstName} ${r.patient.lastName}`, reason: `${r.kind}, due ${r.dueDate}` })) },
+        data: { date, visitMinutes: min, atMinute: asked.minute, gaps, nearest: near, shorterAtThatTime: shorter, suggestions: free.map((r) => ({ patientId: r.patient.id, patient: `${r.patient.firstName} ${r.patient.lastName}`, reason: `${r.kind}, due ${r.dueDate}` })) },
         citations: [{ label: "Open the schedule", href: "/schedule" }, ...free.map((r) => patientLink(r.patient.id, `${r.patient.firstName} ${r.patient.lastName}`))],
       };
     },
@@ -171,7 +169,7 @@ export const TOOLS: ToolDef[] = [
     },
   },
   {
-    name: "propose_booking", description: "Propose booking a patient into a free slot. A person must approve it before anything is booked.", kind: "write", permission: "schedule.write",
+    name: "propose_booking", description: "Propose booking a patient into a free slot. Refused when the visit does not fit the chair and provider. A person must approve it before anything is booked.", kind: "write", permission: "schedule.write",
     input: z.object({ patientId: z.string().min(1), operatoryId: z.string().min(1), providerId: z.string().min(1), startsAt: z.iso.datetime(), minutes: z.number().int().min(15).max(240).default(60), kind: z.string().min(2).max(60).default("Cleaning and exam") }),
     async run(actor, i) {
       const db = getDb();
@@ -179,6 +177,12 @@ export const TOOLS: ToolDef[] = [
       if (!p) return { data: { error: "Patient not found" }, citations: [] };
       const tz = await getTimeZone();
       const when = new Date(String(i.startsAt));
+      const { isFree, nearestSlots } = await import("@/server/availability");
+      // Same check the booking form runs. A proposal that cannot be approved is never shown.
+      if (!(await isFree(db, String(i.operatoryId), String(i.providerId), when, Number(i.minutes)))) {
+        const near = await nearestSlots(db, zonedParts(when, tz).date, { minutes: Number(i.minutes), minute: zonedParts(when, tz).minutes }, 3);
+        return { data: { error: "slot_not_free", message: `That time does not fit a ${Number(i.minutes)} minute visit, so I did not propose it.`, nearest: near.map((s) => ({ operatoryId: s.operatoryId, providerId: s.providerId, startsAt: s.startsAt, label: `${s.date} ${s.label}`, room: s.room })) }, citations: [], error: "slot_not_free" };
+      }
       const summary = `Book ${p.firstName} ${p.lastName} for ${String(i.kind)} on ${new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(when)} (${Number(i.minutes)} min)`;
       const proposal = await createProposal(actor, { type: "book_appointment", summary, payload: { patientId: p.id, operatoryId: String(i.operatoryId), providerId: String(i.providerId), startsAt: when.toISOString(), minutes: Number(i.minutes), kind: String(i.kind) } });
       return { data: { proposed: summary, status: "waiting for approval" }, citations: [patientLink(p.id, `${p.firstName} ${p.lastName}`)], proposal };

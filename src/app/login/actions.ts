@@ -8,10 +8,12 @@ import { resolveSwitch } from "@/server/demoAccounts";
 import { getActor } from "@/server/session";
 import { runWithPractice } from "@/server/tenancy";
 import { ValidationError } from "@/server/validate";
+import { ensureVisitor } from "@/server/visitor";
 
 const demoKey = z.enum(DEMO_USERS.map((u) => u.key) as [string, ...string[]]);
 
 async function enter(email: string, password: string, redirectTo: string) {
+  await ensureVisitor();
   try { await signIn("credentials", { email, password, redirectTo }); }
   catch (e) {
     if (e instanceof AuthError) redirect("/login?error=credentials");

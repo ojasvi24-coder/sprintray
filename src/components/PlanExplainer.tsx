@@ -8,6 +8,11 @@ import { Card, btnPrimary, btnSecondary } from "./ui";
 
 interface Item { id: string; tooth: string | null; label: string; feeCents: number; planCents: number | null; youCents: number }
 
+function amt(tpl: string, v: string) {
+  const [a, b] = tpl.split("{amt}");
+  return <>{a}<strong>{v}</strong>{b}</>;
+}
+
 export function PlanExplainer({ patientId, first, items, showMoney }: { patientId: string; first: string; items: Item[]; showMoney: boolean }) {
   const [lang, setLang] = useState<Lang>("en");
   const [level, setLevel] = useState<Level>("simple");
@@ -43,10 +48,10 @@ export function PlanExplainer({ patientId, first, items, showMoney }: { patientI
         {showMoney && items.length > 0 && (
           <div className="mt-4 rounded-sm bg-overlay p-3 text-sm" aria-live="polite">
             <p className="font-medium">{t.total}: {usd(sum.fee)}</p>
-            <div className="mt-2 h-3 overflow-hidden rounded-full bg-surface" role="img" aria-label={`${t.planPays} ${usd(sum.plan)}. ${t.youPay} ${usd(sum.you)}.`}>
+            <div className="mt-2 h-3 overflow-hidden rounded-full bg-surface" role="img" aria-label={`${t.planPays.replace("{amt}", usd(sum.plan))} ${t.youPay.replace("{amt}", usd(sum.you))}`}>
               <div className="h-full bg-done transition-[width] duration-700" style={{ width: `${sum.fee ? Math.min(100, (sum.plan / sum.fee) * 100) : 0}%` }} />
             </div>
-            <p className="mt-2">{t.planPays} <strong>{usd(sum.plan)}</strong>. {t.youPay} <strong>{usd(sum.you)}</strong>.</p>
+            <p className="mt-2">{amt(t.planPays, usd(sum.plan))} {amt(t.youPay, usd(sum.you))}</p>
             <p className="mt-1 text-xs text-muted">{t.note}</p>
           </div>
         )}

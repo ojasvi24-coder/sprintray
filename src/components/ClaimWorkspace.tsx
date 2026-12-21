@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { aiDecisionAction } from "@/app/(app)/ai-actions";
 import { claimRisk } from "@/domain/claimRisk";
@@ -13,7 +14,7 @@ import { Badge, Card, DemoBadge, btnPrimary, btnSecondary } from "./ui";
 
 interface Line { id: string; procedureCode: string; label: string; tooth: string | null; surfaces: string; feeCents: number }
 interface Props {
-  id: string; status: string; narrative: string; rejectReason: string | null; appealDraft: string | null; reference: string | null;
+  id: string; patientId: string; status: string; narrative: string; rejectReason: string | null; appealDraft: string | null; reference: string | null;
   lines: Line[]; attachments: string[]; issues: Issue[];
   suggestion: { id: string; output: { letter: string; missing: string[] }; version: string } | null; canWrite: boolean;
   /** The dentist writes and signs the narrative and attaches records. Front desk sends the claim and posts payments. */
@@ -27,6 +28,7 @@ export function ClaimWorkspace(p: Props) {
   const [narrative, setNarrative] = useState(p.narrative);
   const [hint, setHint] = useState<string[]>([]);
   const [cited, setCited] = useState<{ text: string; source: string }[]>([]);
+  const [chartTeeth, setChartTeeth] = useState<{ tooth: string; shown: string }[]>([]);
   const [walk, setWalk] = useState<number | null>(null);
   const open = p.status === "draft" || p.status === "rejected";
   const write = p.canWrite && open;
@@ -36,7 +38,7 @@ export function ClaimWorkspace(p: Props) {
   const blockers = issues.filter((i) => i.severity === "block");
   const risk = claimRisk(issues, p.status, p.rejectReason);
   const steps = issues.filter((i) => i.action); // the things a person can fix from here
-  const drafted = async () => { const r = await draftNarrativeAction(p.id, narrative); if (r.ok) { setNarrative(r.text); setHint(r.missing); setCited(r.cited); } };
+  const drafted = async () => { const r = await draftNarrativeAction(p.id, narrative); if (r.ok) { setNarrative(r.text); setHint(r.missing); setCited(r.cited); setChartTeeth(r.chartTeeth); } };
   const decide = (outcome: "accepted" | "rejected") => { void aiDecisionAction({ feature: "claim-shield", outcome, mode: "fallback", ref: p.id }); if (outcome === "rejected") { setCited([]); } };
 
   return (
@@ -61,10 +63,10 @@ export function ClaimWorkspace(p: Props) {
 
         <Card title="Narrative and records">
           <label htmlFor="narr" className="text-sm text-muted">Clinical narrative</label>
-          <textarea id="narr" value={narrative} onChange={(e) => { setNarrative(e.target.value); setHint([]); }} readOnly={!clinical} rows={4} className="mt-1 w-full rounded-sm border border-line bg-raised p-3 text-sm" />
-          {clinical && <button type="button" className={`${btnSecondary} mt-2 mr-2`} disabled={pending} onClick={drafted}>AI draft from chart</button>}
-          {clinical && <button className={`${btnSecondary} mt-2`} disabled={pending || narrative === p.narrative} onClick={() => run(async () => { const r = await saveNarrativeAction(p.id, narrative); if (r.ok) { setHint([]); if (cited.length) { decide("accepted"); setCited([]); } } return r; })}>Save and sign narrative</button>}
-          {hint.length > 0 && <ul className="mt-2 text-xs text-muted list-disc pl-5">{hint.map((h) => <li key={h}>{h}</li>)}</ul>}
+          <textarea id="narr" value={narrative} onChange={(e) => { setNarrative(e.target.value); setHint([]); setChartTeeth([]); }} readOnly={!clinical} rows={4} className="mt-1 w-full rounded-sm border border-line bg-raised p-3 text-sm" />
+          {clinical && <button type="button" className={`${btnSecondary} mt-2 mr-2`} disabled={pending} onClick={drafted}>Draft from chart</button>}
+          {clinical && <button className={`${btnSecondary} mt-2`} disabled={pending || narrative === p.narrative} onClick={() => run(async () => { const r = await saveNarrativeAction(p.id, narrative); if (r.ok) { setHint([]); setChartTeeth([]); if (cited.length) { decide("accepted"); setCited([]); } } return r; })}>Save and sign narrative</button>}
+          {hint.length > 0 && <ul className="mt-2 text-xs text-muted list-disc pl-5">{hint.map((h) => { const t = chartTeeth.find((x) => h.includes(`tooth ${x.shown}.`)); return <li key={h}>{h}{t && <> <Link className="ml-1 inline-flex min-h-9 items-center rounded-sm border border-line bg-overlay px-2 text-fg no-underline hover:border-link" href={`/patients/${p.patientId}?tooth=${t.tooth}&back=${encodeURIComponent(`/claims/${p.id}`)}`}>Chart tooth {t.shown}</Link></>}</li>; })}</ul>}
           {cited.length > 0 && (
             <div className="mt-3 rounded-sm border border-line bg-raised p-3 text-sm" data-testid="narrative-citations">
               <p className="flex flex-wrap items-center gap-2"><AiDraftBadge /> <span className="text-muted">Built only from charted facts. A dentist reviews, edits and signs it.</span></p>
@@ -106,7 +108,7 @@ export function ClaimWorkspace(p: Props) {
       </div>
 
       <aside className="grid gap-5 content-start">
-        <Card title="Denial risk" aside={<AiDraftBadge />}>
+        <Card title="Denial risk" aside={<AiDraftBadge kind="estimate" />}>
           <div role="img" aria-label={`Denial risk ${risk.level}`} className="flex gap-1" data-testid="risk-meter" data-level={risk.level}>
             {(["low", "medium", "high"] as const).map((l, n) => <span key={l} className={`h-2 flex-1 rounded-full transition-colors duration-300 ${n <= ["low", "medium", "high"].indexOf(risk.level) ? (risk.level === "high" ? "bg-danger" : risk.level === "medium" ? "bg-warn" : "bg-done") : "bg-line"}`} />)}
           </div>
@@ -120,7 +122,7 @@ export function ClaimWorkspace(p: Props) {
               <p className="text-muted">{steps[walk].fix}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {clinical && (steps[walk].action === "xray" || steps[walk].action === "perio_chart") && <button type="button" className={btnPrimary} disabled={pending} onClick={() => { run(() => attachAction(p.id, steps[walk].action as "xray" | "perio_chart")); setWalk(steps.length > 1 ? Math.min(walk, steps.length - 2) : null); /* the fixed item leaves the list, so the same position is the next item */ }}>Attach sample {steps[walk].action === "xray" ? "X-ray" : "perio chart"}</button>}
-                {clinical && steps[walk].action === "narrative" && <button type="button" className={btnPrimary} disabled={pending} onClick={async () => { await drafted(); document.getElementById("narr")?.focus(); }}>AI draft the narrative</button>}
+                {clinical && steps[walk].action === "narrative" && <button type="button" className={btnPrimary} disabled={pending} onClick={async () => { await drafted(); document.getElementById("narr")?.focus(); }}>Draft the narrative</button>}
                 {clinical && steps[walk].action === "surfaces" && <button type="button" className={btnPrimary} onClick={() => document.querySelector<HTMLInputElement>("input[maxlength='5']")?.focus()}>Go to the surface box</button>}
                 {!clinical && <span className="text-muted">Needs the dentist.</span>}
                 <button type="button" className={btnSecondary} onClick={() => setWalk(walk + 1 < steps.length ? walk + 1 : null)}>{walk + 1 < steps.length ? "Skip to next" : "Finish"}</button>
@@ -160,6 +162,7 @@ export function ClaimWorkspace(p: Props) {
                 <Badge tone={i.severity === "block" ? "error" : "warn"}>{i.severity === "block" ? "Must fix" : "Check"}</Badge>
                 <p className="mt-1 font-medium">{i.message}</p>
                 <p className="text-muted">{i.fix}</p>
+                {!i.action && <Link className="mt-2 inline-flex min-h-9 items-center rounded-sm border border-line bg-overlay px-2 text-fg no-underline hover:border-link" href={`/patients/${p.patientId}`}>Open the patient chart</Link>}
                 {clinical && (i.action === "xray" || i.action === "perio_chart") && (
                   <button className={`${btnSecondary} mt-2`} disabled={pending} onClick={() => run(() => attachAction(p.id, i.action as "xray" | "perio_chart"))}>Attach sample {i.action === "xray" ? "X-ray" : "perio chart"}</button>
                 )}

@@ -1,14 +1,17 @@
 import { getDb } from "./db";
+import { visitorId } from "./visitor";
 
 export type StepId = "chart" | "note" | "case" | "claim" | "payment" | "booking";
 /**
- * Which guided steps have been done in this practice. It reads the audit log, which records every change and every claim view,
- * so a step ticks itself as soon as someone does it. The seed writes no audit rows, so a freshly reset practice starts at zero.
+ * Which guided steps this demo visitor has done. It reads the audit log rows tagged with the visitor's cookie, so other people on
+ * the same demo and the seeded data do not count, and a step ticks itself as soon as the visitor does it. The seed writes no audit
+ * rows and a reset empties the log, so a new visitor starts at zero.
  */
-export async function startProgress(): Promise<Record<StepId, boolean>> {
+export async function startProgress(vid?: string | null): Promise<Record<StepId, boolean>> {
   const db = getDb();
+  const sessionId = vid === undefined ? await visitorId() : vid;
   const rows = await db.auditLog.findMany({
-    where: { OR: [
+    where: { sessionId, OR: [
       { entity: "tooth_condition", action: "create" },
       { entity: "clinical_note", action: { in: ["create", "update"] } },
       { entity: "case", action: "update", detail: "DELIVERED" },

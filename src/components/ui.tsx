@@ -21,6 +21,11 @@ export function Badge({ tone = "muted", children }: { tone?: Tone; children: Rea
   return <span className={`inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-xs ${cls}`}><Icon aria-hidden className="size-3 shrink-0" />{children}</span>;
 }
 
+/** Shown on a case that is past its due date and not yet delivered. */
+export function OverdueBadge({ days }: { days: number }) {
+  return days > 0 ? <Badge tone="error">Overdue by {days} {days === 1 ? "day" : "days"}</Badge> : null;
+}
+
 export function DemoBadge() { return <Badge tone="info">Demo mode</Badge>; }
 
 export function Card({ title, aside, children, className = "" }: { title?: React.ReactNode; aside?: React.ReactNode; children: React.ReactNode; className?: string }) {
@@ -71,6 +76,7 @@ export function PageSkeleton() {
 }
 
 /** Marks anything an AI produced. Required on every AI output. A person must accept it before it changes a record. */
-export function AiChip() {
-  return <span className="inline-flex items-center gap-1 rounded-sm border border-line bg-overlay px-1.5 py-0.5 text-xs font-medium text-fg"><span aria-hidden className="size-1.5 rounded-full bg-primary" />AI draft</span>;
+export function AiChip({ kind = "template" }: { kind?: "ai" | "template" | "demo" | "estimate" }) {
+  const text = { ai: "AI draft", template: "Template", demo: "Demo", estimate: "Estimate" }[kind];
+  return <span className="inline-flex items-center gap-1 rounded-sm border border-line bg-overlay px-1.5 py-0.5 text-xs font-medium text-fg"><span aria-hidden className="size-1.5 rounded-full bg-primary" />{text}</span>;
 }

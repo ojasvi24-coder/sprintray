@@ -1,5 +1,6 @@
 import type { Role } from "@/lib/permissions";
 import type { Db } from "./db";
+import { visitorId } from "./visitor";
 
 export interface Actor { id: string; role: Role; name: string }
 export type Diff = { before: Record<string, unknown> | null; after: Record<string, unknown> | null };
@@ -34,7 +35,7 @@ export async function audit(db: Pick<Db, "auditLog">, actor: Actor, action: stri
   if (isRepeatRead(actor, action, entity, entityId, detail)) return;
   await db.auditLog.create({
     data: {
-      actorId: actor.id, role: actor.role, action, entity, entityId: entityId ?? null, detail: detail ?? null,
+      actorId: actor.id, role: actor.role, action, entity, entityId: entityId ?? null, detail: detail ?? null, sessionId: await visitorId(),
       diff: diff ? JSON.parse(JSON.stringify(diff)) : undefined,
     },
   });

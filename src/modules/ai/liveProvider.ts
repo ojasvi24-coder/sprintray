@@ -29,7 +29,7 @@ export const liveProvider: CopilotProvider = {
     const messages: { role: "user" | "assistant"; content: string | Block[] }[] = ctx.history.slice(-10).map((m) => ({ role: m.role, content: scrubText(m.content) }));
     for (let round = 0; round < 5; round++) {
       const res = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST", headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
+        method: "POST", signal: AbortSignal.timeout(12_000), headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
         body: JSON.stringify({ model: process.env.COPILOT_MODEL ?? "claude-sonnet-5-5", max_tokens: 800, system: SYSTEM, tools, messages }),
       });
       if (!res.ok) throw new Error(`Model provider returned HTTP ${res.status}`);

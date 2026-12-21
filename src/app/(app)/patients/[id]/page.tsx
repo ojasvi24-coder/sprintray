@@ -23,8 +23,12 @@ import { isId } from "@/server/validate";
 
 export const dynamic = "force-dynamic";
 
-export default async function PatientPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function PatientPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tooth?: string; back?: string }> }) {
   const { id } = await params;
+  const sp = await searchParams;
+  // A link from a claim can open the chart on one tooth, with a way back. Only a plain FDI tooth and a claim path are accepted.
+  const initialTooth = sp.tooth && /^[1-4][1-8]$/.test(sp.tooth) ? sp.tooth : undefined;
+  const backTo = sp.back && /^\/claims\/[A-Za-z0-9]{8,40}$/.test(sp.back) ? sp.back : undefined;
   if (!isId(id)) notFound();
   const actor = await requireActor();
   const chart = await getChart(actor, id);
@@ -67,7 +71,7 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
         </div>
       )}
       <ChartWorkspace
-        patientId={id} conditions={chart.conditions.map((c) => ({ id: c.id, tooth: c.tooth, condition: c.condition, surfaces: c.surfaces, note: c.note }))}
+        initialTooth={initialTooth} backTo={backTo} patientId={id} conditions={chart.conditions.map((c) => ({ id: c.id, tooth: c.tooth, condition: c.condition, surfaces: c.surfaces, note: c.note }))}
         plan={chart.plan.map((i) => ({ id: i.id, phase: i.phase, tooth: i.tooth, procedureCode: i.procedureCode, label: i.label, status: i.status, feeCents: i.feeCents, insuranceCents: i.insuranceCents, estimate: i.estimate }))}
         cases={chart.cases.map((c) => ({ id: c.id, indication: c.indication, state: c.state }))}
         canWrite={can(actor.role, "clinical.write")} showMoney={can(actor.role, "patient.insurance.read")}

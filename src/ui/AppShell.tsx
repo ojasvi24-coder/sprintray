@@ -128,7 +128,7 @@ function NavLinks({ nav, collapsed, onNavigate }: { nav: NavItem[]; collapsed: b
   );
 }
 
-export function AppShell(props: { name: string; role: Role; homePath: string; theme: "dark" | "light"; demo: boolean; switchOptions: SwitchOption[]; nav: NavItem[]; collapsedInitial: boolean; copilotOn: boolean; children: React.ReactNode }) {
+export function AppShell(props: { name: string; role: Role; homePath: string; theme: "dark" | "light"; demo: boolean; switchOptions: SwitchOption[]; nav: NavItem[]; collapsedInitial: boolean; copilotOn: boolean; copilotMode?: "mock" | "live"; children: React.ReactNode }) {
   const { name, role, homePath, theme, demo, nav, children } = props;
   const [collapsed, setCollapsed] = useState(props.collapsedInitial);
   const [drawer, setDrawer] = useState(false);
@@ -180,7 +180,7 @@ export function AppShell(props: { name: string; role: Role; homePath: string; th
           <div id="main" tabIndex={-1} className="flex-1 outline-none"><PageTransition>{children}</PageTransition></div>
         </div>
       </div>
-      {copilot && <CopilotPanel onClose={() => setCopilot(false)} />}
+      {copilot && <CopilotPanel onClose={() => setCopilot(false)} initialMode={props.copilotMode} />}
       <Shortcuts nav={nav} open={keys} setOpen={setKeys} />
       <Tour />
       <ActivityPing />

@@ -492,7 +492,9 @@ model AuditLog {
   entityId String?
   detail   String?
   diff     Json?
+  sessionId String? // the demo visitor, from the sr_vid cookie; null outside a request
 
+  @@index([sessionId])
   @@index([at])
   @@index([entity, entityId])
   @@index([actorId, at])

@@ -6,6 +6,8 @@ import { advanceCaseAction } from "@/app/(app)/cases/actions";
 import { CASE_STATES, stageLabel, transition, type CaseEvent, type CaseState } from "@/domain/caseMachine";
 import { showTooth, type Numbering } from "@/domain/teeth";
 import { LocalTime } from "./LocalTime";
+import { overdueDays } from "@/domain/overdue";
+import { OverdueBadge } from "./ui";
 
 interface Row { id: string; patient: string; indication: string; tooth: string | null; state: CaseState; dueAt: string | null; sameDay: boolean; reprints: number; next: { type: CaseEvent["type"]; label: string; allowed: boolean } | null }
 const BUSY = new Set<string>(["printing", "washing", "curing"]);
@@ -87,6 +89,7 @@ export function CasesBoard({ rows, tz, numbering }: { rows: Row[]; tz: string; n
                       <p className="text-xs mt-1 flex gap-2 flex-wrap">
                         {r.sameDay && <span className="text-warn">Same day</span>}
                         {r.reprints > 0 && <span className="text-danger">{r.reprints} reprint{r.reprints > 1 ? "s" : ""}</span>}
+                        {overdueDays(r.dueAt, r.state, tz) > 0 && <OverdueBadge days={overdueDays(r.dueAt, r.state, tz)} />}
                         {r.dueAt && <span className="text-muted"><LocalTime tz={tz} iso={r.dueAt} /></span>}
                       </p>
                     </Link>

@@ -25,18 +25,29 @@ export const mockProvider: CopilotProvider = {
   async respond(ctx) {
     const m = ctx.history.filter((x) => x.role === "user").at(-1)?.content ?? "";
 
-    if (/\b(gap|gaps|open slot|free slot|openings?|fill (the|my) schedule)\b/i.test(m)) {
-      const o = await ctx.call("find_schedule_gaps", { day: day(m), minMinutes: 45 });
+    if (/\b(gap|gaps|open slot|free slot|openings?|fill (the|my|tomorrow'?s|today'?s) |fill .{0,20}schedule)\b/i.test(m)) {
+      const n = /\b(\d{2,3})\s*-?\s*min/i.exec(m);
+      const minutes = n ? Math.min(240, Math.max(15, Math.round(Number(n[1]) / 15) * 15)) : 60;
+      const o = await ctx.call("find_schedule_gaps", { day: day(m), minMinutes: minutes, when: m });
       if (denied(o)) return denied(o)!;
-      const d = o.data as { date: string; closed?: boolean; gaps: { room: string; from: string; to: string; minutes: number; operatoryId: string; providerId: string; startsAt: string }[]; suggestions: { patientId: string; patient: string; reason: string }[] };
+      type G = { room: string; from: string; to: string; minutes: number; operatoryId: string; providerId: string; startsAt: string };
+      const d = o.data as { date: string; closed?: boolean; atMinute: number | null; gaps: G[]; nearest: (G & { date: string })[]; shorterAtThatTime: { room: string; minutes: number }[]; suggestions: { patientId: string; patient: string; reason: string }[] };
       if (d.closed) return `The office is closed on ${d.date}, so there are no gaps to fill.`;
-      if (d.gaps.length === 0) return `No open gaps of 45 minutes or more on ${d.date}.`;
-      let text = `Open time on ${d.date}:\n${list(d.gaps.map((g) => `${g.room}, ${g.from} to ${g.to} (${g.minutes} min)`))}`;
+      const at = d.atMinute != null ? `${((d.atMinute / 60 + 11) % 12) + 1 | 0}:${String(d.atMinute % 60).padStart(2, "0")} ${d.atMinute < 720 ? "AM" : "PM"}` : null;
+      let text: string;
+      if (d.gaps.length === 0) {
+        text = `There is no open gap${at ? ` at ${at}` : ""} on ${d.date} that fits a ${minutes}-minute visit.`;
+        if (d.shorterAtThatTime.length) text += ` ${d.shorterAtThatTime[0].room} is free then, but only for ${d.shorterAtThatTime[0].minutes} minutes. A shorter visit, such as an exam, would fit; say "${d.shorterAtThatTime[0].minutes} min" and I will look again.`;
+        if (d.nearest.length) text += `\n\nNearest times that do fit a ${minutes}-minute visit:\n${list(d.nearest.map((g) => `${g.date}, ${g.from}, ${g.room}`))}`;
+        else text += " Nothing in the next two weeks fits either.";
+        return text;
+      }
+      text = `Open time on ${d.date} that fits a ${minutes}-minute visit${at ? ` at ${at}` : ""}:\n${list(d.gaps.map((g) => `${g.room}, ${g.from} to ${g.to} (${g.minutes} min)`))}`;
       if (d.suggestions.length) {
         text += `\n\nRecall patients who could fill it:\n${list(d.suggestions.map((s) => `${s.patient} (${s.reason})`))}`;
         const g = d.gaps[0], s = d.suggestions[0];
-        const p = await ctx.call("propose_booking", { patientId: s.patientId, operatoryId: g.operatoryId, providerId: g.providerId, startsAt: g.startsAt, minutes: 60, kind: "Cleaning and exam" });
-        text += denied(p) ? `\n\n${denied(p)}` : `\n\nI drafted one booking for you to approve below. Nothing is booked until you approve it.`;
+        const p = await ctx.call("propose_booking", { patientId: s.patientId, operatoryId: g.operatoryId, providerId: g.providerId, startsAt: g.startsAt, minutes, kind: "Cleaning and exam" });
+        text += denied(p) ? `\n\n${denied(p)}` : (p.data as { error?: string }).error ? `\n\nI did not draft a booking: that time no longer fits.` : `\n\nI drafted one booking for you to approve below. Nothing is booked until you approve it.`;
       }
       return text;
     }

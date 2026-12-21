@@ -113,7 +113,7 @@ export function RadiographViewer({ src, alt }: { src: string; alt: string }) {
       </p>
       {sim && (
         <div className="mt-2 rounded-sm border border-line bg-overlay p-3 text-sm">
-          <p className="flex flex-wrap items-center gap-2 font-medium">Areas to review <AiDraftBadge /></p>
+          <p className="flex flex-wrap items-center gap-2 font-medium">Areas to review <AiDraftBadge kind="demo" /></p>
           <p className="mt-1 text-xs text-muted">Demo only. These circles are placed by a fixed pattern, not found by analysis, and are not findings. A dentist decides what is on the image.</p>
           <ul className="mt-2 grid gap-2">{demoAreas(src).map((a) => (
             <li key={a.id} className="flex flex-wrap items-center justify-between gap-2"><span>Area {String.fromCharCode(65 + a.id)}{verdict[a.id] ? <span className="text-muted"> · {verdict[a.id] === "accepted" ? "kept for the dentist to look at" : "dismissed"}</span> : null}</span>

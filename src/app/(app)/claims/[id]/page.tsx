@@ -26,7 +26,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
       <p className="text-sm text-muted"><Link className="underline" href="/claims">Claims</Link> / {d.patient.name}, {friendlyDate((d.claim.dateOfService ?? d.claim.createdAt).slice(0, 10))}</p>
       <PageHeader title={d.patient.name} sub={`${d.claim.carrier}, service ${friendlyDate((d.claim.dateOfService ?? d.claim.createdAt).slice(0, 10))}`}><DemoBadge /></PageHeader>
       <ClaimWorkspace
-        id={d.claim.id} status={d.claim.status} narrative={d.claim.narrative ?? ""} rejectReason={d.claim.rejectReason} appealDraft={d.claim.appealDraft}
+        id={d.claim.id} patientId={d.claim.patientId} status={d.claim.status} narrative={d.claim.narrative ?? ""} rejectReason={d.claim.rejectReason} appealDraft={d.claim.appealDraft}
         reference={d.claim.payload ? (JSON.parse(d.claim.payload) as { reference?: string }).reference ?? null : null}
         lines={d.lines.map((l) => ({ id: l.id, procedureCode: l.procedureCode, label: getProcedure(l.procedureCode).label, tooth: l.tooth ? showTooth(l.tooth, numbering) : null, surfaces: l.surfaces ?? "", feeCents: l.feeCents }))}
         attachments={d.attachments.map((a) => a.kind)} issues={d.issues} suggestion={suggestion} canWrite={can(actor.role, "billing.write")}

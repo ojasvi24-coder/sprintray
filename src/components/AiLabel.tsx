@@ -1,10 +1,23 @@
 import { Sparkles } from "lucide-react";
 
-/** Every AI output wears this label. "mode" says whether a model wrote it or the built-in template did. */
-export function AiDraftBadge({ mode = "fallback" }: { mode?: "ai" | "fallback" }) {
+export type PathKind = "ai" | "template" | "demo" | "estimate";
+const LABEL: Record<PathKind, { text: string; tip: string }> = {
+  ai: { text: "AI draft", tip: "Written by an AI model. A person must review it." },
+  template: { text: "Template", tip: "Built from your records by a fixed template, not a model. A person must review it." },
+  demo: { text: "Demo", tip: "A fixed pattern for the demo, not an analysis of anything." },
+  estimate: { text: "Estimate", tip: "Computed from assumed times, not from live equipment data." },
+};
+
+/**
+ * Says how a piece of text or a number was produced. "AI draft" is used only when a model wrote it on this request.
+ * Use `mode` for text that has a model path and a fallback; use `kind` for things that never involve a model.
+ */
+export function AiDraftBadge({ mode = "fallback", kind }: { mode?: "ai" | "fallback"; kind?: PathKind }) {
+  const k: PathKind = kind ?? (mode === "ai" ? "ai" : "template");
+  const l = LABEL[k];
   return (
-    <span className="inline-flex items-center gap-1 rounded-sm border border-line bg-overlay px-1.5 py-0.5 text-xs text-muted" title={mode === "ai" ? "Written by an AI model. A person must review it." : "Built from your records by a template. A person must review it."}>
-      <Sparkles aria-hidden className="size-3 text-link" />AI draft<span className="sr-only">{mode === "ai" ? ", written by a model" : ", built by a template"}</span>
+    <span className="inline-flex items-center gap-1 rounded-sm border border-line bg-overlay px-1.5 py-0.5 text-xs text-muted" title={l.tip}>
+      {k === "ai" && <Sparkles aria-hidden className="size-3 text-link" />}{l.text}<span className="sr-only">. {l.tip}</span>
     </span>
   );
 }

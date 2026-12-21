@@ -5,7 +5,7 @@ import { flags, liveKey } from "./flags";
 import { guard } from "./guardrails";
 import { liveProvider } from "./liveProvider";
 import { mockProvider } from "./mockProvider";
-import type { CopilotProvider, Msg } from "./provider";
+import type { CopilotProvider, Msg, ProviderContext } from "./provider";
 import type { Proposal } from "./proposals";
 import { callTool, toolsFor, type Citation } from "./tools";
 
@@ -37,7 +37,7 @@ export async function runCopilot(actor: Actor, history: Msg[], emit: (e: Copilot
     return result;
   }
   const tools = toolsFor(actor);
-  const text = await provider.respond({
+  const ctxFor = (): ProviderContext => ({
     actor, history: [...history.slice(0, -1), { role: "user", content: last }], tools,
     async call(name, input) {
       const out = await callTool(actor, name, input);
@@ -49,8 +49,17 @@ export async function runCopilot(actor: Actor, history: Msg[], emit: (e: Copilot
       return out;
     },
   });
+  let text: string;
+  try { text = await provider.respond(ctxFor()); }
+  catch (e) {
+    // The model could not be reached (no network, an error, a timeout). The built-in router answers instead, and the answer says so.
+    if (provider.mode === "mock") throw e;
+    await audit(db, agentActor(actor), "ai_fallback", "copilot", undefined, `model failed for=${actor.id}`);
+    result.tools = []; result.citations = []; result.proposals = []; result.mode = "mock";
+    text = `${await mockProvider.respond(ctxFor())}\n\n(The language model could not be reached, so this answer came from the built-in demo router.)`;
+  }
   result.text = text;
   if (result.citations.length) emit({ type: "citations", items: result.citations.slice(0, 8) });
-  emit({ type: "text", text }); emit({ type: "done", mode: provider.mode });
+  emit({ type: "text", text }); emit({ type: "done", mode: result.mode });
   return result;
 }
