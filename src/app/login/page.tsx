@@ -39,21 +39,12 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           </ul>
         </>
       )}
-      <div className="mt-8 grid gap-6 sm:grid-cols-2 sm:items-start">
-        <form action={login} className="max-w-sm space-y-3">
-          <h2 className="font-medium">Sign in with email</h2>
-          <label className="block text-sm">Email<input name="email" type="email" required autoComplete="username" className={field} /></label>
-          <label className="block text-sm">Password<input name="password" type="password" required autoComplete="current-password" className={field} /></label>
-          <button className={btnPrimary}>Sign in</button>
-        </form>
-        <aside aria-label="Demo video" className="rounded-md border border-line bg-surface p-2 shadow-card sm:mt-8 self-start">
-          <video controls preload="metadata" poster="/video/sprintray-demo-poster.jpg" className="w-full rounded-sm bg-black" aria-label="SprintRay product demo video, under three minutes">
-            <source src="/video/sprintray-demo.mp4" type="video/mp4" />
-            Your browser cannot play this video.
-          </video>
-          <p className="mt-1 px-1 text-xs text-muted">3 minute tour. Fictional data.</p>
-        </aside>
-      </div>
+      <form action={login} className="mt-8 max-w-sm space-y-3">
+        <h2 className="font-medium">Sign in with email</h2>
+        <label className="block text-sm">Email<input name="email" type="email" required autoComplete="username" className={field} /></label>
+        <label className="block text-sm">Password<input name="password" type="password" required autoComplete="current-password" className={field} /></label>
+        <button className={btnPrimary}>Sign in</button>
+      </form>
       <p className="mt-6 text-sm text-muted">New here? <Link className="underline" href="/signup">Create your practice</Link></p>
     </main>
   );
