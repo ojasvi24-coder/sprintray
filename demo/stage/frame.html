@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8"><style>@font-face{font-family:"Geist";src:url("FONT_URL") format("woff2");font-weight:100 900}html,body{margin:0;background:transparent}canvas{display:block}</style>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+const P = new URLSearchParams(location.search), chip = P.get("chip") || "", label = P.get("label") || "", CH = ["Clinic","Lab","Billing","AI","Trust"];
+const WX = 120, WY = 104, WW = 1680, WH = 945, R = 20;
+function rr(x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+(async () => {
+  await document.fonts.load('600 26px Geist'); await document.fonts.load('700 30px Geist');
+  const c = document.getElementById("c").getContext("2d"); window.c = c;
+  const g = c.createLinearGradient(0, 0, 1920, 1080); g.addColorStop(0, "#2b0b14"); g.addColorStop(.5, "#120a0c"); g.addColorStop(1, "#1d0810");
+  c.fillStyle = g; c.fillRect(0, 0, 1920, 1080);
+  const rg = c.createRadialGradient(960, 40, 10, 960, 40, 900); rg.addColorStop(0, "rgba(200,16,46,.38)"); rg.addColorStop(1, "rgba(200,16,46,0)"); c.fillStyle = rg; c.fillRect(0, 0, 1920, 1080);
+  // brand
+  c.fillStyle = "#c8102e"; c.beginPath(); c.roundRect(120, 30, 44, 44, 12); c.fill();
+  c.fillStyle = "#fff"; c.font = "700 26px Geist"; c.textBaseline = "middle"; c.textAlign = "center"; c.fillText("S", 142, 53);
+  c.textAlign = "left"; c.font = "700 30px Geist"; c.fillText("SprintRay", 178, 52);
+  c.font = "500 20px Geist"; c.fillStyle = "rgba(255,255,255,.55)"; c.fillText("Concept", 318, 54);
+  // chips
+  c.font = "600 24px Geist"; const pad = 30, gap = 14; const ws = CH.map((n) => c.measureText(n).width + pad * 2);
+  let x = 960 - (ws.reduce((a, b) => a + b, 0) + gap * (CH.length - 1)) / 2;
+  CH.forEach((n, i) => {
+    const on = n === chip;
+    c.save();
+    if (on) { c.shadowColor = "rgba(255,74,99,.9)"; c.shadowBlur = 26; const gg = c.createLinearGradient(x, 30, x, 76); gg.addColorStop(0, "#ff4a63"); gg.addColorStop(1, "#c8102e"); c.fillStyle = gg; rr(x, 30, ws[i], 46, 23); c.fill(); }
+    else { c.strokeStyle = "rgba(255,255,255,.2)"; c.lineWidth = 1.5; rr(x, 30, ws[i], 46, 23); c.stroke(); }
+    c.restore();
+    c.fillStyle = on ? "#fff" : "rgba(255,255,255,.55)"; c.textAlign = "center"; c.fillText(n, x + ws[i] / 2, 54); x += ws[i] + gap;
+  });
+  // section label
+  c.textAlign = "right"; c.fillStyle = "#ff6b80"; c.font = "600 22px Geist"; c.fillText(label.toUpperCase().split("").join(String.fromCharCode(8202)), 1800, 54);
+  // window: shadow then punch the hole
+  c.save(); c.shadowColor = "rgba(0,0,0,.85)"; c.shadowBlur = 70; c.shadowOffsetY = 26; c.fillStyle = "#000"; rr(WX, WY, WW, WH, R); c.fill(); c.restore();
+  c.globalCompositeOperation = "destination-out"; c.fillStyle = "#000"; rr(WX, WY, WW, WH, R); c.fill(); c.globalCompositeOperation = "source-over";
+  c.strokeStyle = "rgba(255,255,255,.14)"; c.lineWidth = 2; rr(WX - 1, WY - 1, WW + 2, WH + 2, R + 1); c.stroke();
+  window.__ready = true;
+})();
+</script>

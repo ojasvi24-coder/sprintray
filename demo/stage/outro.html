@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="common.css"><style>
+.logo .name { font-size: 88px; } .logo .mark { width: 80px; height: 80px; font-size: 50px; }
+.logo, .url, .disc { opacity: 0; transform: translateY(20px); animation: in .8s cubic-bezier(.2,.8,.2,1) forwards; }
+.logo { animation-delay: .15s; } .url { animation-delay: .8s; } .disc { animation-delay: 1.4s; }
+.url { font-size: 54px; font-weight: 600; padding: 14px 40px; border-radius: 18px; background: rgba(200,16,46,.18); border: 2px solid rgba(255,74,99,.6); box-shadow: 0 0 60px rgba(230,30,60,.35); letter-spacing: -.01em; }
+.disc { font-size: 30px; color: var(--muted); }
+@keyframes in { to { opacity: 1; transform: none; } }
+</style><div class="glow"></div><div class="grid"></div>
+<div class="center"><div class="logo"><div class="mark">S</div><div class="name">SprintRay</div><div class="tag">Concept</div></div>
+<div class="url" id="u">URL</div><div class="disc">Independent concept project, not affiliated with SprintRay.</div></div>
+<script>document.getElementById("u").textContent = new URLSearchParams(location.search).get("url") || ""; window.__ready = true;</script>

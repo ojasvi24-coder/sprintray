@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="common.css"><style>
+body { background: radial-gradient(1300px 800px at 50% 10%, #2a0d14, #0D0A0A 70%); }
+.win { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .25s; transform: scale(1.22); transform-origin: 50% 0; }
+video.on { opacity: 1; }
+.shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.0) 62%, rgba(8,4,6,.92) 100%); }
+.cap { position: absolute; left: 150px; right: 150px; bottom: 80px; display: flex; gap: 26px; align-items: center; opacity: 0; transform: translateY(24px); transition: .45s cubic-bezier(.2,.8,.2,1); }
+.cap.on { opacity: 1; transform: none; }
+.cap i { width: 8px; align-self: stretch; border-radius: 4px; background: linear-gradient(#ff4a63,#c8102e); box-shadow: 0 0 24px rgba(230,30,60,.8); }
+.cap b { font-size: 58px; line-height: 1.12; letter-spacing: -.02em; font-weight: 650; text-shadow: 0 4px 24px rgba(0,0,0,.7); }
+.cap .n { font-size: 120px; font-weight: 750; color: #ff4a63; min-width: 190px; text-shadow: 0 0 40px rgba(230,30,60,.7); text-align: right; }
+.cap .u { display: block; font-size: 26px; color: var(--muted); font-weight: 500; margin-top: 4px; letter-spacing: .1em; text-transform: uppercase; }
+.top { position: absolute; left: 120px; top: 28px; font-size: 26px; letter-spacing: .18em; text-transform: uppercase; color: #ff6b80; font-weight: 600; }
+</style><div class="win"><video id="v0" muted playsinline></video><video id="v1" muted playsinline></video><div class="shade"></div>
+<div class="cap" id="cap"><div class="n" id="n"></div><i></i><b id="t"></b></div></div>
+<script>
+const P = new URLSearchParams(location.search), D = JSON.parse(decodeURIComponent(P.get("d")));
+const vids = [v0, v1]; let cur = 0, step = 0;
+function show() {
+  if (step >= D.length) return;
+  const s = D[step], v = vids[cur], o = vids[1 - cur];
+  v.src = s.src; v.playbackRate = s.rate || 2;
+  v.onloadedmetadata = () => { v.currentTime = s.t; v.play(); v.classList.add("on"); o.classList.remove("on"); };
+  cap.classList.remove("on");
+  setTimeout(() => {
+    t.textContent = s.text;
+    if (s.count != null) { n.style.display = ""; n.innerHTML = '<span id="c">0</span><span class="u">' + s.unit + '</span>'; const t0 = performance.now(); const tick = () => { const k = Math.min(1, (performance.now() - t0) / 900); document.getElementById("c").textContent = Math.round(s.count * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); }; tick(); } else n.style.display = "none";
+    cap.classList.add("on");
+  }, 280);
+  cur = 1 - cur; step++; setTimeout(show, s.ms);
+}
+window.__ready = true; show();
+</script>

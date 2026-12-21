@@ -16,7 +16,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:reset": "tsx prisma/seed.ts --force",
     "test:e2e": "playwright test",
-    "db:refresh-dates": "tsx scripts/refresh-dates.ts"
+    "db:refresh-dates": "tsx scripts/refresh-dates.ts",
+    "demo:video": "node demo/make.mjs all"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
