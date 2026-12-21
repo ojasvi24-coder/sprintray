@@ -3,6 +3,7 @@ import { useState } from "react";
 import { aiDecisionAction } from "@/app/(app)/ai-actions";
 import { claimRisk } from "@/domain/claimRisk";
 import { AiDraftBadge, DemoDataNote } from "./AiLabel";
+import { Confetti } from "./Confetti";
 import { attachAction, decideAppealAction, draftNarrativeAction, draftAppealAction, insurancePaymentAction, saveNarrativeAction, submitClaimAction, surfacesAction } from "@/app/(app)/claims/actions";
 import type { Issue } from "@/domain/claimRules";
 import { usd } from "@/domain/money";
@@ -136,6 +137,7 @@ export function ClaimWorkspace(p: Props) {
             </form>
           </Card>
         )}
+        {p.status === "paid" && <Confetti onceKey={`paid-${p.id}`} />}
         {p.status === "paid" && (
           <Card title="Payment">
             <p className="text-sm"><Badge tone="ok">Paid</Badge> <span className="text-muted">Posted to the patient ledger.</span></p>

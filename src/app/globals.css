@@ -14,12 +14,12 @@
   color-scheme: dark;
 }
 [data-theme="light"] {
-  --bg:#FAF7F5; --surface:#FFFFFF; --raised:#FFFFFF; --overlay:#F2ECE9; --border:#E1D6D2;
+  --bg:#F5F0ED; --surface:#FFFFFF; --raised:#FFFFFF; --overlay:#EFE8E4; --border:#D8CBC6;
   --text:#1C1412; --text-muted:#645450; --primary:#B01030; --primary-hover:#8F0C27; --primary-text:#FFFFFF; --link:#A30F2B;
   --progress:#A30F2B; --done:#047857; --warn:#92400E; --error:#B03A00;
   --accent-rgb: 176 16 48;
-  --glow: radial-gradient(60% 50% at 20% 0%, rgb(176 16 48 / 0.09), transparent 70%);
-  --shadow-1: 0 1px 2px rgb(28 20 18 / 0.07);
+  --glow: radial-gradient(70% 40% at 30% 0%, rgb(176 16 48 / 0.10), transparent 70%);
+  --shadow-1: 0 1px 2px rgb(28 20 18 / 0.08), 0 6px 16px -6px rgb(28 20 18 / 0.10);
   --shadow-2: 0 8px 24px rgb(28 20 18 / 0.09), 0 1px 2px rgb(28 20 18 / 0.05);
   --shadow-3: 0 24px 64px rgb(28 20 18 / 0.2);
   color-scheme: light;
@@ -78,3 +78,19 @@ a { text-underline-offset: 3px; }
   body:has([data-sidebar="open"]) > footer { padding-left: calc(15rem + 1rem); }
   body:has([data-sidebar="collapsed"]) > footer { padding-left: calc(72px + 1rem); }
 }
+
+/* Light theme depth: tinted sidebar and top bar, a clear card edge, and cards that lift on hover. */
+[data-theme="light"] aside.fixed { background: linear-gradient(180deg, #FFFFFF, #FBF6F4); box-shadow: 1px 0 0 var(--border), 4px 0 24px -12px rgb(28 20 18 / 0.15); }
+[data-theme="light"] header.sticky, [data-theme="light"] body > div > header { background: color-mix(in srgb, #fff 80%, transparent); backdrop-filter: blur(12px); }
+[data-theme="light"] .border-line { border-color: var(--border); }
+[data-theme="light"] .hero { border-color: color-mix(in srgb, var(--primary) 14%, var(--border)); }
+a.shadow-card, button.shadow-card { transition: transform 160ms var(--ease), box-shadow 160ms var(--ease), border-color 160ms var(--ease); }
+a.shadow-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); }
+@media (prefers-reduced-motion: reduce) { a.shadow-card:hover { transform: none; } }
+/* Tooth hover: the hero tooth leans toward the pointer. */
+.hero-tooth { transition: transform 300ms var(--ease); transform-origin: 50% 90%; }
+.hero-tooth:hover { transform: rotate(-4deg) scale(1.05); }
+.tooth-pulse { transform-origin: 50% 60%; animation: tooth-pop 2.4s ease-in-out infinite; }
+@keyframes tooth-pop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+.wave { animation: wave 900ms ease-in-out infinite alternate; transform-origin: bottom; }
+@keyframes wave { from { transform: scaleY(0.35); } to { transform: scaleY(1); } }

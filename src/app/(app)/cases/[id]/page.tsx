@@ -16,6 +16,9 @@ import { LocalTime } from "@/components/LocalTime";
 import { can } from "@/lib/permissions";
 import { getTimeZone } from "@/server/practice";
 import { isId } from "@/server/validate";
+import { PrintTheater } from "@/components/PrintTheater";
+import { predictReady, runSteps } from "@/domain/labEta";
+import { Confetti } from "@/components/Confetti";
 
 export const dynamic = "force-dynamic";
 const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
@@ -30,6 +33,8 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
   const tz = await getTimeZone();
   const prep = d.mesh ? await getPrintPrep(actor, d.mesh.id, d.mesh.key) : null;
   const c = d.case, idx = CASE_STATES.indexOf(c.state as (typeof CASE_STATES)[number]);
+  const eta = predictReady(c.indication, c.state, new Date());
+  const etaLabel = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", hour: "numeric", minute: "2-digit" }).format(eta.readyAt);
   const mins = (PRINT_MINUTES[c.indication] ?? 30) + WASH_MINUTES + CURE_MINUTES;
   return (
     <main className="mx-auto max-w-7xl p-4 md:p-6">
@@ -44,6 +49,9 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
           <li key={s} aria-current={i === idx ? "step" : undefined} className={`shrink-0 rounded-sm px-3 min-h-9 inline-flex items-center text-xs border ${i < idx ? "border-done text-done" : i === idx ? "border-progress bg-overlay text-fg font-medium" : "border-line text-muted"}`}>{stageLabel(s)}</li>
         ))}
       </ol>
+
+      {!["delivered", "billed"].includes(c.state) && <PrintTheater steps={runSteps(c.indication)} state={c.state} etaLabel={etaLabel} basis={eta.basis} />}
+      {c.state === "delivered" && <Confetti />}
 
       <section aria-label="Next step" className="mt-4 rounded-md border border-line bg-surface p-4">
         <h2 className="font-medium">Next step</h2>

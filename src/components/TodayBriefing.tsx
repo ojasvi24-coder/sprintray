@@ -4,13 +4,14 @@ import { usdShort } from "@/domain/money";
 import type { Briefing } from "@/server/briefing";
 import { AiDraftBadge } from "./AiLabel";
 import { ReadAloud } from "./ReadAloud";
+import { Counter } from "@/ui/Counter";
 
 /** Four numbers, each a link to the page that fixes it. A card is left out when the signed-in role may not read its data. */
 export function TodayBriefing({ b }: { b: Briefing }) {
-  const cards: { key: string; icon: typeof Wallet; label: string; value: string; note: string; href: string; warn: boolean }[] = [];
-  if (b.patientsToday !== null) cards.push({ key: "patients", icon: CalendarClock, label: "Patients today", value: String(b.patientsToday), note: b.patientsToday === 0 ? "Nothing booked" : "Open the schedule", href: "/schedule", warn: false });
-  if (b.claimsAtRisk) { const n = b.claimsAtRisk.denied + b.claimsAtRisk.stale; cards.push({ key: "claims", icon: ShieldAlert, label: "Claims at risk", value: String(n), note: n === 0 ? "None need work" : `${b.claimsAtRisk.denied} denied, ${b.claimsAtRisk.stale} unsent over a week`, href: "/claims", warn: n > 0 }); }
-  if (b.casesWithLab !== null) cards.push({ key: "lab", icon: FlaskConical, label: "Cases with the lab", value: String(b.casesWithLab), note: b.casesWithLab === 0 ? "Nothing in production" : "Open the pipeline", href: "/cases", warn: false });
+  const cards: { key: string; icon: typeof Wallet; label: string; value: React.ReactNode; note: string; href: string; warn: boolean }[] = [];
+  if (b.patientsToday !== null) cards.push({ key: "patients", icon: CalendarClock, label: "Patients today", value: <Counter value={b.patientsToday} />, note: b.patientsToday === 0 ? "Nothing booked" : "Open the schedule", href: "/schedule", warn: false });
+  if (b.claimsAtRisk) { const n = b.claimsAtRisk.denied + b.claimsAtRisk.stale; cards.push({ key: "claims", icon: ShieldAlert, label: "Claims at risk", value: <Counter value={n} />, note: n === 0 ? "None need work" : `${b.claimsAtRisk.denied} denied, ${b.claimsAtRisk.stale} unsent over a week`, href: "/claims", warn: n > 0 }); }
+  if (b.casesWithLab !== null) cards.push({ key: "lab", icon: FlaskConical, label: "Cases with the lab", value: <Counter value={b.casesWithLab} />, note: b.casesWithLab === 0 ? "Nothing in production" : "Open the pipeline", href: "/cases", warn: false });
   if (b.overdueCents !== null) cards.push({ key: "overdue", icon: Wallet, label: "Balance over 30 days", value: usdShort(b.overdueCents), note: b.overdueCents === 0 ? "Nothing overdue" : "Open the aging report", href: "/billing/aging", warn: b.overdueCents > 0 });
   if (cards.length === 0) return null;
   // Built from the same four numbers shown below, so every sentence has a card to check it against.

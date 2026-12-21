@@ -42,7 +42,7 @@ export async function askClaude(opts: { actor: Actor; feature: AiFeature; system
     });
     if (!res.ok) return null;
     const body = (await res.json()) as { content?: { type: string; text?: string }[] };
-    const text = (body.content ?? []).filter((b) => b.type === "text").map((b) => b.text ?? "").join("\n").replace(/\u2014/g, ", ").trim();
+    const text = (body.content ?? []).filter((b) => b.type === "text").map((b) => b.text ?? "").join("\n").replace(/\s*\u2014\s*/g, ", ").trim();
     return text ? { text, mode: "ai" } : null;
   } catch { return null; }
   finally {

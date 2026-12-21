@@ -161,7 +161,7 @@ export function ChartWorkspace(p: Props) {
 
       <aside className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <section aria-label="Treatment plan" className="rounded-md border border-line bg-surface p-4 lg:row-span-3">
-          <h2 className="font-medium">Treatment plan</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-medium">Treatment plan</h2><Link href={`/patients/${p.patientId}/explain`} className="text-sm text-link underline">Explain this plan to the patient</Link></div>
           {p.plan.length === 0 && <p className="text-muted text-sm mt-2">Nothing planned yet. Select a tooth and plan a procedure.</p>}
           <ul className="mt-2 divide-y divide-line">
             {p.plan.map((i) => (

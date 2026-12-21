@@ -31,9 +31,9 @@ export async function RoleHome({ home }: { home: keyof typeof COPY }) {
   const open = lab ? (await listCases(actor)).filter((c) => !["delivered", "billed"].includes(c.state)) : [];
   return (
     <main className="mx-auto max-w-6xl p-4 sm:p-6">
-      <div className="flex items-center justify-between gap-4"><PageHeader title={COPY[home].title} sub={COPY[home].sub} /><HeroArt className="hidden w-44 shrink-0 sm:block" /></div>
+      <div className="flex items-center gap-4"><div className="min-w-0 flex-1"><PageHeader title={COPY[home].title} sub={COPY[home].sub} /></div><HeroArt className="hero-tooth hidden w-44 shrink-0 sm:block" /></div>
       <TodayBriefing b={briefing} />
-      <Dashboard stats={stats} />
+      <Dashboard stats={stats} tiles={false} />
       {!lab && <TodayBoard sections={sections} canVerify={can(actor.role, "eligibility.verify")} canSign={can(actor.role, "clinical.write")} />}
       {lab && (
         <ul className="mt-6 divide-y divide-line rounded-md border border-line bg-raised">

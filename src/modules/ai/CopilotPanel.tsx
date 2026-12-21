@@ -14,7 +14,7 @@ const TOOL_WORDS: Record<string, string> = {
   find_schedule_gaps: "Checked schedule gaps", todays_schedule: "Read the schedule", open_treatment_plans: "Read treatment plans", unpaid_balances: "Read balances", cases_and_printers: "Read cases and printers",
   summarize_case_timeline: "Read a case timeline", practice_policy: "Searched practice documents", search_patients: "Searched patients", propose_booking: "Drafted a booking", draft_patient_message: "Drafted a message",
 };
-const SUGGESTIONS = ["Show tomorrow's gaps", "Who has an unpaid balance?", "What is the cancellation policy?", "List open treatment plans"];
+const SUGGESTIONS = ["Show tomorrow's gaps", "Who has an unpaid balance?", "Which cases are with the lab?", "What is the cancellation policy?", "List open treatment plans"];
 
 export function CopilotPanel({ onClose }: { onClose: () => void }) {
   const [turns, setTurns] = useState<Turn[]>(() => { try { return JSON.parse(sessionStorage.getItem(KEY) ?? "[]"); } catch { return []; } });
@@ -105,7 +105,8 @@ export function CopilotPanel({ onClose }: { onClose: () => void }) {
                 {p.error && <p role="alert" className="mt-2 text-danger">{p.error}</p>}
               </div>
             ))}
-            {t.citations && t.citations.length > 0 && <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">Records: {t.citations.filter((c) => c.href).map((c, n) => <Link key={n} href={c.href!} className="text-link underline">{c.label}</Link>)}</p>}
+            {t.citations && t.citations.length > 0 && <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted">Records: {t.citations.filter((c) => c.href).map((c, n) => <Link key={n} href={c.href!} className="rounded-full border border-line bg-overlay px-2 py-0.5 text-fg hover:border-link">{c.label}</Link>)}</p>}
+            {!t.error && t.text && !t.proposals?.length && /\b(gap|open slot|opening)\b/i.test(t.text) && <p><Link href="/schedule/new" className="inline-flex min-h-9 items-center rounded-sm border border-line px-3 text-xs hover:border-link">Open the booking form</Link></p>}
           </div>
         ))}
         <div ref={end} />

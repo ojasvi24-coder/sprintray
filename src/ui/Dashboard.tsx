@@ -24,14 +24,14 @@ function Stat({ icon: Icon, label, value, note, href }: { icon: typeof CalendarD
 }
 
 /** Bento grid of live counts. Every number comes from the database for the signed-in role. */
-export function Dashboard({ stats }: { stats: DashboardStats }) {
+export function Dashboard({ stats, tiles = true }: { stats: DashboardStats; tiles?: boolean }) {
   const { appointments: a, cases: c, claims: cl } = stats;
   if (!a && !c && !cl) return null;
   return (
     <motion.section aria-label="Practice at a glance" variants={container} initial="hidden" animate="show" className="mt-6 grid gap-4 md:grid-cols-6">
-      {a && <div className="md:col-span-2"><Stat icon={CalendarDays} label="Appointments today" value={a.today} note="Excludes cancelled and missed" href="/schedule" /></div>}
-      {c && <div className="md:col-span-2"><Stat icon={ClipboardList} label="Cases in production" value={c.open} note="Scan to delivery" href="/cases" /></div>}
-      {cl && <div className="md:col-span-2"><Stat icon={ReceiptText} label="Open claims" value={cl.open} note={cl.rejected > 0 ? `${cl.rejected} rejected, needs a fix` : "None rejected"} href="/claims" /></div>}
+      {tiles && a && <div className="md:col-span-2"><Stat icon={CalendarDays} label="Appointments today" value={a.today} note="Excludes cancelled and missed" href="/schedule" /></div>}
+      {tiles && c && <div className="md:col-span-2"><Stat icon={ClipboardList} label="Cases in production" value={c.open} note="Scan to delivery" href="/cases" /></div>}
+      {tiles && cl && <div className="md:col-span-2"><Stat icon={ReceiptText} label="Open claims" value={cl.open} note={cl.rejected > 0 ? `${cl.rejected} rejected, needs a fix` : "None rejected"} href="/claims" /></div>}
       {a && (
         <motion.div variants={tile} className={`${card} md:col-span-3`}>
           <h2 className="font-medium">Appointments, next 7 days</h2>

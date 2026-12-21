@@ -13,7 +13,7 @@ export const tokens = {
     progress: "#FF8A9B", done: "#34D399", warn: "#FBBF24", error: "#FF8F5C",
   },
   light: {
-    bg: "#FAF7F5", surface: "#FFFFFF", raised: "#FFFFFF", overlay: "#F2ECE9", border: "#E1D6D2",
+    bg: "#F5F0ED", surface: "#FFFFFF", raised: "#FFFFFF", overlay: "#EFE8E4", border: "#D8CBC6",
     text: "#1C1412", textMuted: "#645450", primary: "#B01030", primaryText: "#FFFFFF", link: "#A30F2B",
     progress: "#A30F2B", done: "#047857", warn: "#92400E", error: "#B03A00",
   },

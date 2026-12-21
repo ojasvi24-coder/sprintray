@@ -13,3 +13,12 @@ Checked on 2026-12-19 against each repository's GitHub page, README and LICENSE 
 | OpenDental/opendental | yes | GPL-2.0 | Reference only, by name. No code read or copied. No live connection. |
 
 Rules kept: no ADA CDT code text is embedded (the app keeps its own SR codes, decision 31); no Open Dental branding; synthetic patients only. If any code is adapted from an MIT or Apache project later, it must be listed here with the repository, license and what was reused.
+
+## Services and APIs used by the AI features (added 2026-12-21)
+
+| Item | Use | Terms |
+|---|---|---|
+| Anthropic Messages API (model set by COPILOT_MODEL, default claude-sonnet-5-5) | Optional. Server side only, used when ANTHROPIC_API_KEY is set, for the Copilot and short drafts such as recall texts. Fictional demo data only. | Anthropic commercial terms. No key means no calls. |
+| Web Speech API (browser built in) | Optional dictation in the note drafter and read aloud on the briefing. Runs in the browser. Some browsers send audio to their vendor's speech service. | Browser vendor terms. Both are off until a person clicks. |
+
+No new npm packages were added for these features.
