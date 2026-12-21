@@ -5,7 +5,7 @@ import { authConfig } from "@/auth.config";
 import { can, routePermission, type Role } from "@/lib/permissions";
 
 const { auth } = NextAuth(authConfig);
-const OPEN = ["/login", "/signup", "/invite", "/api/auth", "/_next", "/imaging", "/favicon.ico", "/privacy", "/credits", "/about", "/portal", "/api/v1/portal/", "/api/v1/cron/"]; // cron checks its own secret
+const OPEN = ["/login", "/signup", "/invite", "/api/auth", "/_next", "/imaging", "/video", "/favicon.ico", "/privacy", "/credits", "/about", "/portal", "/api/v1/portal/", "/api/v1/cron/"]; // cron checks its own secret
 const FORBIDDEN = `<!doctype html><html lang="en" data-theme="dark" style="color-scheme:dark;background:#0D0A0A"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>403</title><body style="margin:0;font-family:system-ui,sans-serif;padding:2rem;background:#0D0A0A;color:#F4EDEA"><h1>403</h1><p>Your role cannot open this page.</p><p><a href="/" style="color:#FF6B80">Back to your home screen</a></p>`;
 
 type Gate = { role: Parameters<typeof can>[0] } | null;

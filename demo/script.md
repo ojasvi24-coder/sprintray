@@ -162,4 +162,4 @@ Counters in the montage are facts from the app: 11 lab stages, 3 plan languages,
 
 ## Outro (4.4 s)
 
-SprintRay Concept, https://sprintray.vercel.app, and the line: "Independent concept project, not affiliated with SprintRay."
+SprintRay and https://sprintray.vercel.app

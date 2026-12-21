@@ -19,6 +19,13 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       <p className="flex items-center gap-2 font-semibold"><span aria-hidden className="grid size-8 place-items-center rounded-sm bg-primary text-sm font-bold text-white">S</span>SprintRay <span className="rounded-sm border border-line px-1.5 py-0.5 text-xs font-normal text-muted">Concept</span></p>
       <h1 className="text-3xl sm:text-4xl font-semibold mt-6">{demoMode() ? "Pick a role to start the demo" : "Sign in"}</h1>
       <p className="mt-2 max-w-xl text-muted">Practice management where the digital lab is part of the day: scan, design, print and bill in one place, so the team spends less time on repeat work.</p>
+      <section aria-label="Demo video" className="mt-6">
+        <video controls preload="metadata" poster="/video/sprintray-demo-poster.jpg" className="w-full rounded-md border border-line bg-black shadow-card" aria-label="SprintRay product demo video, under three minutes">
+          <source src="/video/sprintray-demo.mp4" type="video/mp4" />
+          Your browser cannot play this video.
+        </video>
+        <p className="mt-2 text-sm text-muted">A 3 minute tour: chart, scan, lab, claim. Fictional data throughout.</p>
+      </section>
       {error && <p role="status" className="mt-4 rounded-sm border border-warn px-3 py-2 text-sm">{error}</p>}
       {demoMode() && (
         <>

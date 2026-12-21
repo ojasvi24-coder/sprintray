@@ -29,7 +29,7 @@ function fontUrl() {
 }
 function prepStage() {
   const font = fontUrl();
-  for (const n of ["common.css", "intro.html", "outro.html", "montage.html", "frame.html", "vert.html"]) fs.writeFileSync(path.join(STAGE, n), fs.readFileSync(path.join(HERE, "stage", n), "utf8").replaceAll("FONT_URL", font));
+  for (const n of ["common.css", "intro.html", "outro.html", "montage.html", "frame.html", "vert.html"]) fs.writeFileSync(path.join(STAGE, n), fs.readFileSync(path.join(HERE, "stage", n), "utf8").replaceAll("FONT_URL", font).replaceAll("LIVE_URL_TEXT", LIVE_URL.replace(/^https?:\/\//, "")));
 }
 const pageUrl = (n, qs = "") => pathToFileURL(path.join(STAGE, n)).href + qs;
 
@@ -148,7 +148,7 @@ function writeScriptMd() {
     "## Intro (2.5 s)", "", `Card: SprintRay, Concept. Hook line: "${HOOK}"`, ""];
   SECTIONS.forEach((s, i) => lines.push(`## ${i + 1}. ${s.label}  (rail chip: ${s.chip})`, "", `**Narration:** ${s.say}`, "", "**Captions, in order:**", ...s.caps.map((c) => `- ${c}`), ""));
   lines.push("## Why it stands out (montage, about 12 s, captions only)", "", ...MONTAGE.map((m) => `- ${m}`), "", "Counters in the montage are facts from the app: 11 lab stages, 3 plan languages, 5 roles.", "",
-    "## Outro (4.4 s)", "", `SprintRay Concept, ${LIVE_URL}, and the line: "Independent concept project, not affiliated with SprintRay."`, "");
+    "## Outro (4.4 s)", "", `SprintRay and ${LIVE_URL}`, "");
   fs.writeFileSync(path.join(HERE, "script.md"), lines.join("\n"));
 }
 

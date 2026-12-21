@@ -30,4 +30,4 @@ export const MONTAGE = [
 ];
 export const MONTAGE_SAY = "Why it stands out. AI that proposes and people approve. Denials prevented before submission. One workflow from chart to scan to lab to billing. Plans in the patient's language. Roles and an audit trail. Fast, clean, and it works without a live model.";
 export const INTRO_SAY = "A dentist's day, without the busywork.";
-export const OUTRO_SAY = "Independent concept project, not affiliated with SprintRay.";
+export const OUTRO_SAY = "SprintRay.";
